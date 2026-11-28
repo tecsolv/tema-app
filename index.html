@@ -2043,10 +2043,11 @@
     <div class="page" id="page-annuaire">
       <div class="search-bar">
         <input type="text" class="search-input" id="annuaire-search" placeholder="🔍 Rechercher un prestataire, spécialité..." oninput="filtrerAnnuaire()">
+        <button class="btn btn-outline" id="btn-annuaire-vue" onclick="toggleVueAnnuaire()" title="Changer de vue" style="white-space:nowrap;padding:0 14px">☰ Liste</button>
         <button class="btn btn-primary" id="btn-annuaire-add" onclick="ouvrirFormulairePrestataire()" style="white-space:nowrap">+ Ajouter</button>
       </div>
       <div id="annuaire-filtres" style="padding:0 24px 12px;display:flex;gap:8px;flex-wrap:wrap"></div>
-      <div id="annuaire-liste" style="padding:0 24px 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px"></div>
+      <div id="annuaire-liste" style="padding:0 24px 24px"></div>
     </div>
 
     <!-- MODAL : Ajout / Édition prestataire -->
@@ -2065,7 +2066,7 @@
             </div>
             <div class="form-group" style="flex:1">
               <label>Spécialité *</label>
-              <select class="form-control" id="presta-specialite" required>
+              <select class="form-control" id="presta-specialite" onchange="toggleSpecialiteAutre(this)">
                 <option value="">— Choisir —</option>
                 <option>Électricité</option>
                 <option>Plomberie</option>
@@ -2078,8 +2079,9 @@
                 <option>Transport / Livraison</option>
                 <option>Imprimerie / Signalétique</option>
                 <option>Maçonnerie / BTP</option>
-                <option>Autre</option>
+                <option value="Autre">Autre / Personnalisée…</option>
               </select>
+              <input class="form-control" id="presta-specialite-autre" placeholder="Ex : Vitrier, Serrurier…" style="margin-top:6px;display:none">
             </div>
           </div>
           <div class="form-row">
@@ -8160,6 +8162,20 @@ function showPostPurchaseSummary(firstName,earned,total,tierKey,newVouchers) {
 // ══════════════════════════════════════════════════════════════
 let prestataires = [];
 let filtreSpecialiteActif = '';
+let annuaireVueListe = false;
+
+function toggleVueAnnuaire() {
+  annuaireVueListe = !annuaireVueListe;
+  const btn = document.getElementById('btn-annuaire-vue');
+  if (btn) btn.innerHTML = annuaireVueListe ? '⊞ Cartes' : '☰ Liste';
+  renderAnnuaire();
+}
+
+function toggleSpecialiteAutre(sel) {
+  const inp = document.getElementById('presta-specialite-autre');
+  inp.style.display = sel.value === 'Autre' ? '' : 'none';
+  if (sel.value !== 'Autre') inp.value = '';
+}
 
 function peutGererPrestataires() {
   const r = (currentUser?.role || '').toLowerCase();
@@ -8199,8 +8215,11 @@ function renderAnnuaire() {
   const listeEl = document.getElementById('annuaire-liste');
   if (!listeEl) return;
 
+  const emojiSpec = { 'Électricité':'⚡','Plomberie':'🔧','Climatisation / Froid':'❄️','Menuiserie':'🪚','Peinture':'🎨','Informatique / Réseau':'💻','Sécurité / Vidéosurveillance':'📷','Nettoyage':'🧹','Transport / Livraison':'🚐','Imprimerie / Signalétique':'🖨️','Maçonnerie / BTP':'🏗️' };
+
   if (!liste.length) {
-    listeEl.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--text-muted)">
+    listeEl.style.cssText = 'padding:0 24px 24px';
+    listeEl.innerHTML = `<div style="text-align:center;padding:60px 20px;color:var(--text-muted)">
       <div style="font-size:48px;margin-bottom:12px">📋</div>
       <p style="font-size:15px;font-weight:600;margin-bottom:4px">${q || filtreSpecialiteActif ? 'Aucun résultat' : 'Aucun prestataire enregistré'}</p>
       ${peutGerer && !q && !filtreSpecialiteActif ? '<p style="font-size:13px">Cliquez sur <strong>+ Ajouter</strong> pour enregistrer votre premier prestataire.</p>' : ''}
@@ -8208,38 +8227,71 @@ function renderAnnuaire() {
     return;
   }
 
-  const emojiSpec = { 'Électricité':'⚡','Plomberie':'🔧','Climatisation / Froid':'❄️','Menuiserie':'🪚','Peinture':'🎨','Informatique / Réseau':'💻','Sécurité / Vidéosurveillance':'📷','Nettoyage':'🧹','Transport / Livraison':'🚐','Imprimerie / Signalétique':'🖨️','Maçonnerie / BTP':'🏗️','Autre':'🔨' };
-
-  listeEl.innerHTML = liste.map(p => {
-    const ico = emojiSpec[p.specialite] || '🔨';
-    const tel1 = (p.mobile||'').replace(/\s/g,'');
-    const tel2 = (p.tel2||'').replace(/\s/g,'');
-    return `<div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px;transition:box-shadow .2s" onmouseenter="this.style.boxShadow='0 4px 16px rgba(0,0,0,.12)'" onmouseleave="this.style.boxShadow=''">
-      <div style="display:flex;align-items:flex-start;gap:12px">
-        <div style="width:46px;height:46px;border-radius:12px;background:var(--accent-light,rgba(200,152,26,.12));display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">${ico}</div>
-        <div style="flex:1;min-width:0">
-          <div style="font-weight:700;font-size:15px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.nom}</div>
-          <div style="font-size:12px;color:var(--accent);font-weight:600;margin-top:2px">${p.specialite||'—'}</div>
+  if (annuaireVueListe) {
+    listeEl.style.cssText = 'padding:0 24px 24px;overflow-x:auto';
+    listeEl.innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:14px">
+      <thead>
+        <tr style="border-bottom:2px solid var(--border)">
+          <th style="text-align:left;padding:8px 12px;font-size:11px;text-transform:uppercase;color:var(--text-muted);font-weight:600">Spécialité</th>
+          <th style="text-align:left;padding:8px 12px;font-size:11px;text-transform:uppercase;color:var(--text-muted);font-weight:600">Nom</th>
+          <th style="text-align:left;padding:8px 12px;font-size:11px;text-transform:uppercase;color:var(--text-muted);font-weight:600">Mobile</th>
+          <th style="text-align:left;padding:8px 12px;font-size:11px;text-transform:uppercase;color:var(--text-muted);font-weight:600">Fixe / WhatsApp</th>
+          <th style="text-align:left;padding:8px 12px;font-size:11px;text-transform:uppercase;color:var(--text-muted);font-weight:600">Notes</th>
+          ${peutGerer ? '<th style="text-align:center;padding:8px 12px;font-size:11px;text-transform:uppercase;color:var(--text-muted);font-weight:600">Actions</th>' : ''}
+        </tr>
+      </thead>
+      <tbody>
+        ${liste.map(p => {
+          const ico = emojiSpec[p.specialite] || '🔨';
+          const tel1 = (p.mobile||'').replace(/\s/g,'');
+          const notesEsc = (p.notes||'').replace(/"/g,'&quot;');
+          return `<tr style="border-bottom:1px solid var(--border)" onmouseenter="this.style.background='var(--surface-2)'" onmouseleave="this.style.background=''">
+            <td style="padding:10px 12px;white-space:nowrap">${ico} <span style="color:var(--accent);font-weight:600;font-size:12px">${p.specialite||'—'}</span></td>
+            <td style="padding:10px 12px;font-weight:700;color:var(--text)">${p.nom}</td>
+            <td style="padding:10px 12px"><a href="tel:${tel1}" style="color:var(--success,#22c55e);font-weight:600;text-decoration:none">${p.mobile||'—'}</a></td>
+            <td style="padding:10px 12px;color:var(--text-muted)">${p.tel2||'—'}</td>
+            <td style="padding:10px 12px;color:var(--text-muted);font-size:12px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${notesEsc}">${p.notes||'—'}</td>
+            ${peutGerer ? `<td style="padding:10px 12px;text-align:center;white-space:nowrap">
+              <button onclick="ouvrirFormulairePrestataire('${p.id}')" title="Modifier" style="background:none;border:1px solid var(--border);border-radius:6px;padding:4px 8px;cursor:pointer;font-size:12px;color:var(--text-muted);margin-right:4px">✏️</button>
+              <button onclick="archiverPrestataire('${p.id}','${(p.nom||'').replace(/'/g,"\\'")}')" title="Archiver" style="background:none;border:1px solid var(--border);border-radius:6px;padding:4px 8px;cursor:pointer;font-size:12px;color:var(--text-muted)">🗑️</button>
+            </td>` : ''}
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+  } else {
+    listeEl.style.cssText = 'padding:0 24px 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px';
+    listeEl.innerHTML = liste.map(p => {
+      const ico = emojiSpec[p.specialite] || '🔨';
+      const tel1 = (p.mobile||'').replace(/\s/g,'');
+      const tel2 = (p.tel2||'').replace(/\s/g,'');
+      return `<div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px;transition:box-shadow .2s" onmouseenter="this.style.boxShadow='0 4px 16px rgba(0,0,0,.12)'" onmouseleave="this.style.boxShadow=''">
+        <div style="display:flex;align-items:flex-start;gap:12px">
+          <div style="width:46px;height:46px;border-radius:12px;background:var(--accent-light,rgba(200,152,26,.12));display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">${ico}</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:700;font-size:15px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.nom}</div>
+            <div style="font-size:12px;color:var(--accent);font-weight:600;margin-top:2px">${p.specialite||'—'}</div>
+          </div>
+          ${peutGerer ? `<div style="display:flex;gap:6px">
+            <button onclick="ouvrirFormulairePrestataire('${p.id}')" title="Modifier" style="background:none;border:1px solid var(--border);border-radius:8px;padding:5px 8px;cursor:pointer;font-size:13px;color:var(--text-muted)">✏️</button>
+            <button onclick="archiverPrestataire('${p.id}','${(p.nom||'').replace(/'/g,"\\'")}')" title="Archiver" style="background:none;border:1px solid var(--border);border-radius:8px;padding:5px 8px;cursor:pointer;font-size:13px;color:var(--text-muted)">🗑️</button>
+          </div>` : ''}
         </div>
-        ${peutGerer ? `<div style="display:flex;gap:6px">
-          <button onclick="ouvrirFormulairePrestataire('${p.id}')" title="Modifier" style="background:none;border:1px solid var(--border);border-radius:8px;padding:5px 8px;cursor:pointer;font-size:13px;color:var(--text-muted)">✏️</button>
-          <button onclick="archiverPrestataire('${p.id}','${(p.nom||'').replace(/'/g,"\\'")}')" title="Archiver" style="background:none;border:1px solid var(--border);border-radius:8px;padding:5px 8px;cursor:pointer;font-size:13px;color:var(--text-muted)">🗑️</button>
-        </div>` : ''}
-      </div>
-      <div style="display:flex;flex-direction:column;gap:6px">
-        <a href="tel:${tel1}" style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:rgba(34,197,94,.08);border-radius:8px;text-decoration:none;color:var(--text)">
-          <span style="font-size:16px">📱</span>
-          <span style="font-weight:600;font-size:14px">${p.mobile||'—'}</span>
-          <span style="margin-left:auto;font-size:11px;color:var(--success);font-weight:700">APPELER</span>
-        </a>
-        ${tel2 ? `<a href="tel:${tel2}" style="display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--surface-2);border-radius:8px;text-decoration:none;color:var(--text-muted)">
-          <span style="font-size:14px">📞</span>
-          <span style="font-size:13px">${p.tel2}</span>
-        </a>` : ''}
-        ${p.notes ? `<div style="font-size:12px;color:var(--text-muted);padding:6px 2px;border-top:1px solid var(--border);margin-top:2px;line-height:1.5">${p.notes}</div>` : ''}
-      </div>
-    </div>`;
-  }).join('');
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <a href="tel:${tel1}" style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:rgba(34,197,94,.08);border-radius:8px;text-decoration:none;color:var(--text)">
+            <span style="font-size:16px">📱</span>
+            <span style="font-weight:600;font-size:14px">${p.mobile||'—'}</span>
+            <span style="margin-left:auto;font-size:11px;color:var(--success);font-weight:700">APPELER</span>
+          </a>
+          ${tel2 ? `<a href="tel:${tel2}" style="display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--surface-2);border-radius:8px;text-decoration:none;color:var(--text-muted)">
+            <span style="font-size:14px">📞</span>
+            <span style="font-size:13px">${p.tel2}</span>
+          </a>` : ''}
+          ${p.notes ? `<div style="font-size:12px;color:var(--text-muted);padding:6px 2px;border-top:1px solid var(--border);margin-top:2px;line-height:1.5">${p.notes}</div>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+  }
 }
 
 function filtrerAnnuaire() { renderAnnuaire(); }
@@ -8249,19 +8301,40 @@ function ouvrirFormulairePrestataire(id) {
   document.getElementById('modal-presta-titre').textContent = p ? 'Modifier le Prestataire' : 'Nouveau Prestataire';
   document.getElementById('presta-id').value = id || '';
   document.getElementById('presta-nom').value = p?.nom || '';
-  document.getElementById('presta-specialite').value = p?.specialite || '';
   document.getElementById('presta-mobile').value = p?.mobile || '';
   document.getElementById('presta-tel2').value = p?.tel2 || '';
   document.getElementById('presta-notes').value = p?.notes || '';
+
+  const sel = document.getElementById('presta-specialite');
+  const autreInp = document.getElementById('presta-specialite-autre');
+  const spec = p?.specialite || '';
+  const predefined = [...sel.options].map(o => o.value).filter(v => v && v !== 'Autre');
+  if (!spec) {
+    sel.value = '';
+    autreInp.style.display = 'none';
+    autreInp.value = '';
+  } else if (predefined.includes(spec)) {
+    sel.value = spec;
+    autreInp.style.display = 'none';
+    autreInp.value = '';
+  } else {
+    sel.value = 'Autre';
+    autreInp.style.display = '';
+    autreInp.value = spec;
+  }
   openModal('modal-prestataire');
 }
 
 async function sauvegarderPrestataire(e) {
   e.preventDefault();
   const id = document.getElementById('presta-id').value;
+  const selVal = document.getElementById('presta-specialite').value;
+  const autreVal = document.getElementById('presta-specialite-autre').value.trim();
+  const specialite = (selVal === 'Autre') ? autreVal : selVal;
+  if (!specialite) { showToast('Veuillez choisir ou saisir une spécialité.', 'error'); return; }
   const data = {
     nom: document.getElementById('presta-nom').value.trim(),
-    specialite: document.getElementById('presta-specialite').value,
+    specialite,
     mobile: document.getElementById('presta-mobile').value.trim(),
     tel2: document.getElementById('presta-tel2').value.trim(),
     notes: document.getElementById('presta-notes').value.trim(),
