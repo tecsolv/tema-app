@@ -5720,8 +5720,9 @@ async function seConnecter() {
   try {
     assurerFirebaseInit();
 
-    await assurerCompteAdmin();
-    await assurerCaissesInitiales();
+    // Ces vérifications initiales ne bloquent plus la connexion
+    assurerCompteAdmin().catch(e => console.warn('assurerCompteAdmin:', e));
+    assurerCaissesInitiales().catch(e => console.warn('assurerCaissesInitiales:', e));
 
     const snap = await db.collection('users').where('username', '==', username).limit(1).get();
     if (snap.empty) { showLoginError('Identifiant ou mot de passe incorrect.'); resetLoginBtn(); return; }
@@ -6486,7 +6487,7 @@ function demarrerListeners() {
   let loadCount = 0;
   const checkLoaded = () => {
     loadCount++;
-    if (loadCount >= 4) afficherApp();
+    if (loadCount >= 2) afficherApp();
   };
 
   // Listener produits (temps réel)
@@ -9102,7 +9103,12 @@ function posFinService() {
 
 async function confirmerFinService() {
   closePosModal('modal-fin-service');
-  if (!posSessionActive) return;
+  if (!posSessionActive) {
+    showToast('Aucune session active à clôturer.', 'error');
+    goScreen('screen-select-caisse');
+    renderSelectCaisseGrid();
+    return;
+  }
   const session = posSessionActive;
   const fin = posDateHeure(), finTS = Date.now();
   let pauses = session.pauses || [];
@@ -9115,14 +9121,14 @@ async function confirmerFinService() {
   const dureeTravailMin = Math.max(0, Math.round((finTS - debutTS) / 60000));
   const dureePauseMin = pauses.reduce((s,p) => s + (p.dureeMin||0), 0);
   const dureeEffectiveMin = Math.max(0, dureeTravailMin - dureePauseMin);
-  const sessionRef = db.collection('sessions_caisse').doc(session.id);
-  // Résolution de la caisse : par caisseId (cas normal) ou par sessionActiveId (fallback)
-  let caisseRef = session.caisseId ? db.collection('caisses').doc(session.caisseId) : null;
-  if (!caisseRef) {
-    const snap = await db.collection('caisses').where('sessionActiveId', '==', session.id).limit(1).get();
-    if (!snap.empty) caisseRef = snap.docs[0].ref;
-  }
   try {
+    const sessionRef = db.collection('sessions_caisse').doc(session.id);
+    // Résolution de la caisse : par caisseId (cas normal) ou par sessionActiveId (fallback)
+    let caisseRef = session.caisseId ? db.collection('caisses').doc(session.caisseId) : null;
+    if (!caisseRef) {
+      const snap = await db.collection('caisses').where('sessionActiveId', '==', session.id).limit(1).get();
+      if (!snap.empty) caisseRef = snap.docs[0].ref;
+    }
     await db.runTransaction(async (tx) => {
       const sessionSnap = await tx.get(sessionRef);
       const sData = sessionSnap.data() || {};
@@ -9148,12 +9154,13 @@ async function confirmerFinService() {
     goScreen('screen-select-caisse');
     renderSelectCaisseGrid();
   } catch(err) {
+    console.error('confirmerFinService:', err);
     if (err.message === 'SESSION_DEJA_FERMEE') {
       posSessionActive = null;
       showToast('Votre session a déjà été clôturée par un Gérant/Admin','error');
       goScreen('screen-select-caisse');
       renderSelectCaisseGrid();
-    } else { showToast('Erreur : '+err.message,'error'); }
+    } else { showToast('Erreur clôture : ' + err.message, 'error'); }
   }
 }
 
