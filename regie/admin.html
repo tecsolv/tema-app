@@ -1121,16 +1121,16 @@ let emergencyActive = false;
 let emDuration      = 15;
 let galleryFilter   = 'all';
 
-// ── AUTH ANONYME
-auth.signInAnonymously().catch(() => {});
+// ── AUTH (optionnelle — règles Firestore sont "if true", pas de blocage)
+auth.signInAnonymously().catch(e => console.warn('Anonymous auth:', e.code));
 auth.onAuthStateChanged(user => {
-  if (user) {
-    requestNotificationPermission();
-    listenScreens();
-    listenPlaylist();
-    listenEmergency();
-  }
+  if (user) requestNotificationPermission();
 });
+
+// Démarrer les listeners immédiatement sans attendre l'auth
+listenScreens();
+listenPlaylist();
+listenEmergency();
 
 // ════════════════════════════════════════
 //  FIRESTORE LISTENERS
