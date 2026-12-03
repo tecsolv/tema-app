@@ -539,6 +539,11 @@
       "label": "Jouets & Cadeaux",
       "icons": [
         {
+          "id": "cadeau",
+          "file": "Cadeau.png",
+          "label": "Cadeau"
+        },
+        {
           "id": "jouet",
           "file": "Jouet.png",
           "label": "Jouet enfant"
