@@ -3682,6 +3682,19 @@
           </label>
         </div>
       </div>
+      <!-- Boutique en ligne -->
+      <div class="kiosk-toggle-zone" style="border-color:#C8981A22;background:#FDF6E366">
+        <div class="kiosk-toggle-row">
+          <div>
+            <div class="kiosk-toggle-label">🛍️ Visible sur la Boutique en ligne</div>
+            <div class="kiosk-toggle-sub">Le client peut commander cet article sur boutique.tema-app.vercel.app</div>
+          </div>
+          <label class="kiosk-switch">
+            <input type="checkbox" id="p-boutique">
+            <span class="kiosk-switch-slider" style="background:#94a3b8"></span>
+          </label>
+        </div>
+      </div>
       <!-- Image produit -->
       <div class="form-group">
         <label>Image / Icône</label>
@@ -10282,6 +10295,7 @@ function nouveauProduit() {
   majAperçuImageProduit();
   populateFournSelects();
   document.getElementById('p-kiosk').checked = false;
+  document.getElementById('p-boutique').checked = false;
   majZoneKiosk('');
   openModal('modal-produit');
 }
@@ -10306,8 +10320,8 @@ function editProduit(id) {
   populateFournSelects();
   document.getElementById('p-fourn').value = p.fournId||'';
   document.getElementById('btn-delete-produit').style.display = '';
-  // Kiosk toggle
   document.getElementById('p-kiosk').checked = p.kiosk === true;
+  document.getElementById('p-boutique').checked = p.boutique === true;
   majZoneKiosk(p.cat||'');
   openModal('modal-produit');
 }
@@ -10332,6 +10346,7 @@ async function saveProduit(e) {
     kiosk: KIOSK_CATEGORIES.includes(document.getElementById('p-cat').value)
            ? (document.getElementById('p-kiosk').checked === true)
            : false,
+    boutique: document.getElementById('p-boutique').checked === true,
     updatedBy: currentUser.label,
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   };
