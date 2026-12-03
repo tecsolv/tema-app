@@ -1976,6 +1976,12 @@
         <div class="nav-item" id="nav-media-center" onclick="navigate('media-center')" style="display:none"><span class="icon">🎵</span> Media Center</div>
       </div>
     </div>
+    <div class="nav-group" data-group="boutique-en-ligne">
+      <div class="nav-section" onclick="toggleNavGroup(this)"><span class="nav-group-arrow">▶</span>Boutique en Ligne</div>
+      <div class="nav-group-body">
+        <div class="nav-item" id="nav-boutique" onclick="navigate('boutique')" style="display:none"><span class="icon">🛍️</span> Commandes Boutique <span class="badge" id="boutique-badge" style="display:none">0</span></div>
+      </div>
+    </div>
   </div>
   <!-- Bouton Kiosk Self-Service -->
   <div style="padding:10px 14px;border-top:1px solid rgba(255,255,255,0.08)">
@@ -3366,6 +3372,58 @@
           </div>
           <button class="btn btn-danger" id="btn-reinit-confirmer" disabled onclick="purgerDonneesAvantOuverture()">🗑 Réinitialiser maintenant</button>
           <div id="reinit-resultat" style="margin-top:16px;display:none"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODULE BOUTIQUE EN LIGNE — Commandes clients web (B-3) -->
+    <div class="page" id="page-boutique">
+      <div class="alert alert-info no-print">🛍️ Commandes passées sur la Boutique en Ligne — visualisation, traitement et suivi. Accessible aux Gérants et Administrateurs.</div>
+
+      <!-- KPIs -->
+      <div class="kpi-grid" id="boutique-kpis" style="margin-bottom:18px"></div>
+
+      <!-- Filtres -->
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+        <select id="boutique-filtre-statut" onchange="renderBoutique()" style="padding:7px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:var(--surface-1);color:var(--text)">
+          <option value="">Tous les statuts</option>
+          <option value="reserved">⏳ En attente de paiement</option>
+          <option value="pending">⏳ En cours de paiement</option>
+          <option value="paid">✅ Payée</option>
+          <option value="fulfilled">📦 Livrée</option>
+          <option value="failed">❌ Échouée</option>
+          <option value="cancelled">🚫 Annulée</option>
+        </select>
+        <input id="boutique-search" type="search" placeholder="Rechercher client / référence…" oninput="renderBoutique()" style="padding:7px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:var(--surface-1);color:var(--text);min-width:220px;flex:1">
+      </div>
+
+      <!-- Tableau commandes -->
+      <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:14px" id="boutique-table">
+          <thead>
+            <tr style="border-bottom:2px solid var(--border)">
+              <th style="text-align:left;padding:8px 12px;font-size:11px;text-transform:uppercase;color:var(--text-muted);font-weight:600">Référence</th>
+              <th style="text-align:left;padding:8px 12px;font-size:11px;text-transform:uppercase;color:var(--text-muted);font-weight:600">Client</th>
+              <th style="text-align:left;padding:8px 12px;font-size:11px;text-transform:uppercase;color:var(--text-muted);font-weight:600">Téléphone</th>
+              <th style="text-align:left;padding:8px 12px;font-size:11px;text-transform:uppercase;color:var(--text-muted);font-weight:600">Articles</th>
+              <th style="text-align:right;padding:8px 12px;font-size:11px;text-transform:uppercase;color:var(--text-muted);font-weight:600">Total</th>
+              <th style="text-align:left;padding:8px 12px;font-size:11px;text-transform:uppercase;color:var(--text-muted);font-weight:600">Livraison</th>
+              <th style="text-align:left;padding:8px 12px;font-size:11px;text-transform:uppercase;color:var(--text-muted);font-weight:600">Statut</th>
+              <th style="text-align:left;padding:8px 12px;font-size:11px;text-transform:uppercase;color:var(--text-muted);font-weight:600">Date</th>
+              <th style="text-align:center;padding:8px 12px;font-size:11px;text-transform:uppercase;color:var(--text-muted);font-weight:600">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="boutique-tbody">
+            <tr><td colspan="9" style="text-align:center;padding:40px;color:var(--text-muted)">Chargement…</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Modal détail / action -->
+      <div id="boutique-modal-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center" onclick="fermerModalBoutique(event)">
+        <div style="background:var(--surface-1);border-radius:16px;padding:28px;max-width:540px;width:92%;max-height:80vh;overflow-y:auto;position:relative" onclick="event.stopPropagation()">
+          <button onclick="fermerModalBoutique()" style="position:absolute;top:16px;right:16px;background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-muted)">✕</button>
+          <div id="boutique-modal-content"></div>
         </div>
       </div>
     </div>
@@ -5486,6 +5544,7 @@ const FB_CONFIGURED = FIREBASE_CONFIG.apiKey !== "VOTRE_API_KEY";
 
 // ===== DONNÉES EN MÉMOIRE (miroir temps réel) =====
 let produits = [], fournisseurs = [], commandes = [], utilisateurs = [], journal = [], paiements = [], ventesCaisse = [], supportMessages = [];
+let boutique_commandes = [];
 
 // ===== TEMA MEDIA CENTER — centre de contrôle uniquement (Firestore).
 // Le navigateur n'envoie QUE des commandes ; il ne lit, ne décode, ni ne joue jamais
@@ -6747,6 +6806,18 @@ function demarrerListeners() {
     if (document.getElementById('page-annuaire')?.classList.contains('active')) renderAnnuaire();
   }, err => console.error('prestataires:', err));
   unsubscribers.push(uPrestataires);
+
+  // Listener Boutique en Ligne — commandes clients web (Gérant/Admin)
+  if (estGerantOuAdmin()) {
+    const uBoutiqueCmd = db.collection('boutique_commandes')
+      .orderBy('createdAt', 'desc').limit(200)
+      .onSnapshot(snap => {
+        boutique_commandes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        majBadgeBoutique();
+        if (document.getElementById('page-boutique')?.classList.contains('active')) renderBoutique();
+      }, err => console.error('boutique_commandes:', err));
+    unsubscribers.push(uBoutiqueCmd);
+  }
 }
 
 // ── Listeners RH (Phase RH-A) ─────────────────────────────────
@@ -6977,6 +7048,7 @@ function appliquerFiltreNavigation(isAdmin, isGerant, isComptable, isMagasinier)
   // Menu Ressources Humaines (Phase RH-A)
   // Admin/Gérant : accès complet. Comptable seul : Contrats en lecture uniquement. Autres : aucun accès.
   if (estGerantOuAdmin()) {
+    document.getElementById('nav-boutique').style.display = 'flex';
     document.getElementById('nav-section-rh').style.display = 'flex';
     document.getElementById('nav-rh-employes').style.display = 'flex';
     document.getElementById('nav-rh-contrats').style.display = 'flex';
@@ -9946,7 +10018,8 @@ const pageTitles = {
   'rh-paie':'Ressources Humaines — Paie',
   'rh-formations':'Ressources Humaines — Formations',
   'club-tema':'Club TeMa Family — Programme de Fidélité',
-  annuaire:'Annuaire Prestataires'
+  annuaire:'Annuaire Prestataires',
+  boutique:'Boutique en Ligne — Commandes'
 };
 
 function toggleUserMenu(e) {
@@ -10130,6 +10203,7 @@ function rafraichirPage(page) {
   else if (page === 'rh-formations') renderRHFormations();
   else if (page === 'club-tema') renderClubTema();
   else if (page === 'annuaire') renderAnnuaire();
+  else if (page === 'boutique') renderBoutique();
 }
 
 // ===== RAPPORTS (initialisation des dates par défaut) =====
@@ -18263,6 +18337,138 @@ function renderRHFormations() {
     <td>${f.coutPaye ? '✅' : '—'}</td>
     ${peutGerer ? `<td><button class="btn btn-sm btn-outline" onclick="ouvrirModifierFormation('${f.id}')">✏ Modifier</button></td>` : '<td style="display:none"></td>'}
   </tr>`).join('') || `<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:30px">Aucune formation enregistrée</td></tr>`;
+}
+
+// ===== BOUTIQUE EN LIGNE — Commandes clients web (B-3) =====
+
+function majBadgeBoutique() {
+  const badge = document.getElementById('boutique-badge');
+  if (!badge) return;
+  const nb = boutique_commandes.filter(c => c.status === 'paid').length;
+  badge.textContent = nb;
+  badge.style.display = nb > 0 ? 'inline-block' : 'none';
+}
+
+const BOUTIQUE_STATUS = {
+  reserved:  { label: '⏳ Att. paiement', color: '#C8981A', bg: '#FDF6E3' },
+  pending:   { label: '⏳ En cours',      color: '#C8981A', bg: '#FDF6E3' },
+  paid:      { label: '✅ Payée',         color: '#1A5E3A', bg: '#E8F5EE' },
+  fulfilled: { label: '📦 Livrée',        color: '#1A6494', bg: '#E8F3FD' },
+  failed:    { label: '❌ Échouée',       color: '#DC2626', bg: '#FEE2E2' },
+  cancelled: { label: '🚫 Annulée',      color: '#6B7280', bg: '#F3F4F6' },
+};
+
+function renderBoutique() {
+  const q = (document.getElementById('boutique-search')?.value || '').toLowerCase();
+  const filtreStatut = document.getElementById('boutique-filtre-statut')?.value || '';
+  const tbody = document.getElementById('boutique-tbody');
+  if (!tbody) return;
+
+  let liste = [...boutique_commandes];
+  if (filtreStatut) liste = liste.filter(c => c.status === filtreStatut);
+  if (q) liste = liste.filter(c =>
+    (c.ref || '').toLowerCase().includes(q) ||
+    (c.client?.nom || '').toLowerCase().includes(q) ||
+    (c.client?.telephone || '').includes(q)
+  );
+
+  // KPIs
+  const today = new Date().toISOString().slice(0, 10);
+  const cmdAujourdhui = boutique_commandes.filter(c => (c.createdAt?.toDate?.() || new Date(c.createdAt || 0)).toISOString().slice(0, 10) === today);
+  const revAujourdhui = cmdAujourdhui.filter(c => c.status === 'paid' || c.status === 'fulfilled').reduce((s, c) => s + (c.montantTotal || 0), 0);
+  const nbPayees = boutique_commandes.filter(c => c.status === 'paid').length;
+  const nbLivrees = boutique_commandes.filter(c => c.status === 'fulfilled').length;
+  document.getElementById('boutique-kpis').innerHTML = `
+    <div class="kpi-card"><div class="kpi-value">${boutique_commandes.length}</div><div class="kpi-label">Commandes total</div></div>
+    <div class="kpi-card"><div class="kpi-value" style="color:var(--success)">${nbPayees}</div><div class="kpi-label">Payées (à traiter)</div></div>
+    <div class="kpi-card"><div class="kpi-value" style="color:#1A6494">${nbLivrees}</div><div class="kpi-label">Livrées / Retirées</div></div>
+    <div class="kpi-card"><div class="kpi-value" style="color:var(--success)">${revAujourdhui.toLocaleString('fr-FR')} F</div><div class="kpi-label">Revenus du jour</div></div>`;
+
+  if (!liste.length) {
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:48px 20px;color:var(--text-muted)">
+      <div style="font-size:40px;margin-bottom:10px">🛍️</div>
+      <p>${q || filtreStatut ? 'Aucune commande correspondante.' : 'Aucune commande boutique pour l\'instant.'}</p>
+    </td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = liste.map(c => {
+    const st = BOUTIQUE_STATUS[c.status] || BOUTIQUE_STATUS.pending;
+    const date = c.createdAt?.toDate ? c.createdAt.toDate().toLocaleString('fr-FR') : (c.createdAt ? new Date(c.createdAt).toLocaleString('fr-FR') : '—');
+    const nbArticles = (c.articles || []).reduce((s, a) => s + (a.qte || 1), 0);
+    const livraison = c.livraison?.type === 'domicile' ? '🏠 Domicile' : '🏪 Retrait';
+    return `<tr style="border-bottom:1px solid var(--border);cursor:pointer" onclick="ouvrirDetailBoutiqueCommande('${c.id}')" onmouseover="this.style.background='var(--surface-2)'" onmouseout="this.style.background=''">
+      <td style="padding:10px 12px;font-weight:700;color:var(--accent);font-size:12px">${c.ref || c.id.slice(0, 8)}</td>
+      <td style="padding:10px 12px">${c.client?.nom || '—'}</td>
+      <td style="padding:10px 12px;font-size:13px;color:var(--text-muted)">${c.client?.telephone || '—'}</td>
+      <td style="padding:10px 12px;text-align:center">${nbArticles} art.</td>
+      <td style="padding:10px 12px;text-align:right;font-weight:600">${(c.montantTotal || 0).toLocaleString('fr-FR')} F</td>
+      <td style="padding:10px 12px;font-size:12px">${livraison}</td>
+      <td style="padding:10px 12px"><span style="font-size:12px;font-weight:600;color:${st.color};background:${st.bg};padding:3px 8px;border-radius:6px">${st.label}</span></td>
+      <td style="padding:10px 12px;font-size:12px;color:var(--text-muted)">${date}</td>
+      <td style="padding:10px 12px;text-align:center">
+        ${c.status === 'paid' ? `<button onclick="event.stopPropagation();marquerBoutiqueCommande('${c.id}','fulfilled')" style="background:var(--accent);color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer;font-weight:600">📦 Livrer</button>` : ''}
+        ${c.status === 'paid' || c.status === 'reserved' ? `<button onclick="event.stopPropagation();marquerBoutiqueCommande('${c.id}','cancelled')" style="background:#fee2e2;color:#dc2626;border:none;border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer;font-weight:600;margin-left:4px">🚫 Annuler</button>` : ''}
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function ouvrirDetailBoutiqueCommande(id) {
+  const c = boutique_commandes.find(x => x.id === id);
+  if (!c) return;
+  const st = BOUTIQUE_STATUS[c.status] || BOUTIQUE_STATUS.pending;
+  const date = c.createdAt?.toDate ? c.createdAt.toDate().toLocaleString('fr-FR') : (c.createdAt ? new Date(c.createdAt).toLocaleString('fr-FR') : '—');
+  const overlay = document.getElementById('boutique-modal-overlay');
+  overlay.style.display = 'flex';
+  document.getElementById('boutique-modal-content').innerHTML = `
+    <h3 style="font-size:18px;font-weight:700;margin-bottom:16px">🛍️ Commande <span style="color:var(--accent)">${c.ref || c.id.slice(0,8)}</span></h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;font-size:14px">
+      <div><span style="color:var(--text-muted)">Statut</span><br><span style="font-weight:600;color:${st.color}">${st.label}</span></div>
+      <div><span style="color:var(--text-muted)">Date</span><br><span style="font-weight:600">${date}</span></div>
+      <div><span style="color:var(--text-muted)">Client</span><br><span style="font-weight:600">${c.client?.nom || '—'}</span></div>
+      <div><span style="color:var(--text-muted)">Téléphone</span><br><span style="font-weight:600">${c.client?.telephone || '—'}</span></div>
+      <div><span style="color:var(--text-muted)">Livraison</span><br><span style="font-weight:600">${c.livraison?.type === 'domicile' ? '🏠 Domicile' : '🏪 Retrait boutique'}</span></div>
+      ${c.livraison?.adresse ? `<div><span style="color:var(--text-muted)">Adresse</span><br><span style="font-weight:600">${c.livraison.adresse}</span></div>` : ''}
+      <div><span style="color:var(--text-muted)">Total</span><br><span style="font-weight:700;font-size:16px;color:var(--accent)">${(c.montantTotal || 0).toLocaleString('fr-FR')} F CFA</span></div>
+    </div>
+    <div style="border-top:1px solid var(--border);padding-top:12px;margin-bottom:16px">
+      <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px">Articles</div>
+      ${(c.articles || []).map(a => `
+        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:14px">
+          <span>${a.nom} × ${a.qte}</span>
+          <span style="font-weight:600">${(a.total || 0).toLocaleString('fr-FR')} F</span>
+        </div>`).join('')}
+    </div>
+    ${c.status === 'paid' ? `
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <button onclick="marquerBoutiqueCommande('${c.id}','fulfilled');fermerModalBoutique()" style="flex:1;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:11px;font-size:14px;font-weight:700;cursor:pointer">📦 Marquer Livrée / Retirée</button>
+      <button onclick="marquerBoutiqueCommande('${c.id}','cancelled');fermerModalBoutique()" style="flex:1;background:#fee2e2;color:#dc2626;border:none;border-radius:8px;padding:11px;font-size:14px;font-weight:700;cursor:pointer">🚫 Annuler</button>
+    </div>` : ''}
+    ${c.status === 'reserved' ? `
+    <div style="margin-top:16px">
+      <button onclick="marquerBoutiqueCommande('${c.id}','cancelled');fermerModalBoutique()" style="width:100%;background:#fee2e2;color:#dc2626;border:none;border-radius:8px;padding:11px;font-size:14px;font-weight:700;cursor:pointer">🚫 Annuler cette commande</button>
+    </div>` : ''}`;
+}
+
+function fermerModalBoutique(event) {
+  if (event && event.target !== document.getElementById('boutique-modal-overlay')) return;
+  document.getElementById('boutique-modal-overlay').style.display = 'none';
+}
+
+async function marquerBoutiqueCommande(id, newStatus) {
+  if (!confirm(`Confirmer : marquer cette commande comme "${newStatus === 'fulfilled' ? 'Livrée / Retirée' : 'Annulée'}" ?`)) return;
+  try {
+    await db.collection('boutique_commandes').doc(id).update({
+      status: newStatus,
+      [`${newStatus}At`]: firebase.firestore.FieldValue.serverTimestamp(),
+      [`${newStatus}Par`]: currentUser.nom || currentUser.id,
+    });
+    showToast(newStatus === 'fulfilled' ? '📦 Commande marquée livrée.' : '🚫 Commande annulée.', 'success');
+  } catch (err) {
+    console.error('marquerBoutiqueCommande:', err);
+    showToast('Erreur lors de la mise à jour.', 'error');
+  }
 }
 
 // ===== INIT PAGE =====
