@@ -4035,7 +4035,7 @@
       <button type="button" class="btn btn-sm caisse-tab-btn" id="rhemp-tab-btn-competences" onclick="rhEmpNavigate('competences')" style="flex:1;min-width:120px">🛠️ Compétences</button>
       <button type="button" class="btn btn-sm caisse-tab-btn" id="rhemp-tab-btn-documents" onclick="rhEmpNavigate('documents')" style="flex:1;min-width:120px">📁 Documents</button>
     </div>
-    <form onsubmit="enregistrerEmploye(event)">
+    <form onsubmit="enregistrerEmploye(event)" novalidate>
       <!-- ONGLET INFORMATIONS -->
       <div class="caisse-tab active" id="rhemp-tab-infos">
         <div class="form-row">
@@ -16850,45 +16850,53 @@ function genererMatriculeRH() {
 // ── Fiche Employé : ouverture / enregistrement / suppression ──
 function ouvrirNouvelEmploye() {
   if (!requireRH()) return;
-  document.getElementById('modal-rh-employe-title').textContent = 'Nouvel Employé';
-  document.querySelector('#modal-rh-employe form').reset();
-  document.getElementById('rhemp-edit-id').value = '';
-  document.getElementById('rhemp-matricule').value = genererMatriculeRH();
-  document.getElementById('rhemp-enfants').value = 0;
-  document.querySelectorAll('.rhemp-competence-check').forEach(cb => cb.checked = false);
-  rhEmpCompetencesTemp = [];
-  rhEmpDocumentsTemp = [];
-  renderRHEmpCompetencesChips();
-  renderRHEmpDocumentsList();
-  document.getElementById('btn-delete-rhemp').style.display = 'none';
-  rhEmpNavigate('infos');
-  openModal('modal-rh-employe');
+  try {
+    document.getElementById('modal-rh-employe-title').textContent = 'Nouvel Employé';
+    document.querySelector('#modal-rh-employe form').reset();
+    document.getElementById('rhemp-edit-id').value = '';
+    document.getElementById('rhemp-matricule').value = genererMatriculeRH();
+    document.getElementById('rhemp-enfants').value = 0;
+    document.querySelectorAll('.rhemp-competence-check').forEach(cb => cb.checked = false);
+    rhEmpCompetencesTemp = [];
+    rhEmpDocumentsTemp = [];
+    renderRHEmpCompetencesChips();
+    renderRHEmpDocumentsList();
+    document.getElementById('btn-delete-rhemp').style.display = 'none';
+    rhEmpNavigate('infos');
+    openModal('modal-rh-employe');
+  } catch(err) { showToast('Erreur ouverture fiche: ' + err.message, 'error'); console.error('ouvrirNouvelEmploye:', err); }
 }
 
 function ouvrirModifierEmploye(id) {
   if (!requireRH()) return;
-  const e = rhEmployes.find(x => x.id === id); if (!e) return;
-  document.getElementById('modal-rh-employe-title').textContent = `Modifier — ${e.prenom||''} ${e.nom||''}`;
-  RH_EMP_FIELDS.forEach(([suf,key]) => {
-    const el = document.getElementById('rhemp-'+suf);
-    if (el) el.value = key==='nbEnfants' ? (e[key]||0) : (e[key]||'');
-  });
-  const urg = e.contactUrgence || {};
-  ['nom','telephone','lien'].forEach(k => { document.getElementById('rhemp-urgence-'+k).value = urg[k] || ''; });
+  const e = rhEmployes.find(x => x.id === id);
+  if (!e) { showToast('Employé introuvable — rechargez la page', 'error'); return; }
+  try {
+    document.getElementById('modal-rh-employe-title').textContent = `Modifier — ${e.prenom||''} ${e.nom||''}`;
+    RH_EMP_FIELDS.forEach(([suf,key]) => {
+      const el = document.getElementById('rhemp-'+suf);
+      if (el) el.value = key==='nbEnfants' ? (e[key]||0) : (e[key]||'');
+    });
+    // Si l'employé n'a pas encore de matricule (créé avant ce champ), en générer un automatiquement
+    const matriculeEl = document.getElementById('rhemp-matricule');
+    if (matriculeEl && !matriculeEl.value) matriculeEl.value = genererMatriculeRH();
+    const urg = e.contactUrgence || {};
+    ['nom','telephone','lien'].forEach(k => { document.getElementById('rhemp-urgence-'+k).value = urg[k] || ''; });
 
-  const checks = document.querySelectorAll('.rhemp-competence-check');
-  checks.forEach(cb => { cb.checked = (e.competences||[]).includes(cb.value); });
-  const predefinies = Array.from(checks).map(cb => cb.value);
-  rhEmpCompetencesTemp = (e.competences||[]).filter(c => !predefinies.includes(c));
-  renderRHEmpCompetencesChips();
+    const checks = document.querySelectorAll('.rhemp-competence-check');
+    checks.forEach(cb => { cb.checked = (e.competences||[]).includes(cb.value); });
+    const predefinies = Array.from(checks).map(cb => cb.value);
+    rhEmpCompetencesTemp = (e.competences||[]).filter(c => !predefinies.includes(c));
+    renderRHEmpCompetencesChips();
 
-  rhEmpDocumentsTemp = JSON.parse(JSON.stringify(e.documents || []));
-  renderRHEmpDocumentsList();
+    rhEmpDocumentsTemp = JSON.parse(JSON.stringify(e.documents || []));
+    renderRHEmpDocumentsList();
 
-  document.getElementById('rhemp-edit-id').value = id;
-  document.getElementById('btn-delete-rhemp').style.display = '';
-  rhEmpNavigate('infos');
-  openModal('modal-rh-employe');
+    document.getElementById('rhemp-edit-id').value = id;
+    document.getElementById('btn-delete-rhemp').style.display = '';
+    rhEmpNavigate('infos');
+    openModal('modal-rh-employe');
+  } catch(err) { showToast('Erreur ouverture fiche: ' + err.message, 'error'); console.error('ouvrirModifierEmploye:', err); }
 }
 
 async function enregistrerEmploye(event) {
