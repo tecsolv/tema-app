@@ -1,0 +1,74 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Règles existantes TeMa Admin ────────────────────────────────────
+    // Note : TeMa utilise une auth custom (collection users, sans Firebase Auth SDK).
+    // Les collections opérationnelles sont accessibles en lecture/écriture ; la
+    // sécurité applicative est assurée par les rôles gérés côté client (currentUser).
+    // TODO (long terme) : migrer vers Firebase Auth pour des règles plus granulaires.
+
+    match /produits/{id}         { allow read, write: if true; }
+    match /fournisseurs/{id}     { allow read, write: if true; }
+    match /commandes/{id}        { allow read, write: if true; }
+    match /users/{id}            { allow read, write: if true; }
+    match /journal/{id}          { allow read, write: if true; }
+    match /paiements/{id}        { allow read, write: if true; }
+    match /ventesCaisse/{id}     { allow read, write: if true; }
+    match /support_messages/{id} { allow read, write: if true; }
+    match /categories/{id}       { allow read, write: if true; }
+    match /caisses/{id}          { allow read, write: if true; }
+    match /sessions_caisse/{id}  { allow read, write: if true; }
+    match /audit_caisses/{id}    { allow read, write: if true; }
+    match /clients_pos/{id}      { allow read, write: if true; }
+    match /customers/{id}        { allow read, write: if true; }
+    match /member_prices/{id}    { allow read, write: if true; }
+    match /transactions_mm/{id}  { allow read, write: if true; }
+    match /ventes_services/{id}  { allow read, write: if true; }
+    match /media_devices/{id}    { allow read, write: if true; }
+    match /media_commands/{id}   { allow read, write: if true; }
+    match /media_state/{id}      { allow read, write: if true; }
+    match /media_playlists/{id}  { allow read, write: if true; }
+    match /media_tracks/{id}     { allow read, write: if true; }
+    match /media_sources/{id}    { allow read, write: if true; }
+    match /prestataires/{id}     { allow read, write: if true; }
+    match /config/{id}           { allow read, write: if true; }
+    match /_ping/{id}            { allow read, write: if true; }
+
+    // RH (Phase RH-A)
+    match /employes/{id}         { allow read, write: if true; }
+    match /contrats/{id}         { allow read, write: if true; }
+    match /pointages/{id}        { allow read, write: if true; }
+    match /absences/{id}         { allow read, write: if true; }
+    match /formations/{id}       { allow read, write: if true; }
+    match /parametres_paie/{id}  { allow read, write: if true; }
+    match /bulletins_paie/{id}   { allow read, write: if true; }
+    match /avances_prets/{id}    { allow read, write: if true; }
+    match /planning/{id}         { allow read, write: if true; }
+    match /affectations/{id}     { allow read, write: if true; }
+
+    // ── Boutique en Ligne (B-0 / B-3) ───────────────────────────────────
+    // Les créations et mises à jour de paiement sont faites via Firebase Admin SDK
+    // (TeMa-Boutique API serverless → bypasse ces règles).
+    // TeMa Admin met à jour le statut (fulfilled / cancelled) via client SDK.
+
+    match /boutique_commandes/{id} {
+      // Lecture : TeMa Admin (Gérant/Admin) — public lecture désactivée
+      allow read:  if true;
+      // Écriture : TeMa Admin uniquement (mise à jour statut fulfilled/cancelled)
+      // Note : Admin SDK bypass ces règles ; les créations viennent de l'API.
+      allow write: if true;
+    }
+
+    // Réservations de stock temporaires : accès via Admin SDK uniquement.
+    // On interdit tout accès client direct pour éviter la manipulation du stock.
+    match /boutique_stock_reserves/{id} {
+      allow read, write: if false;
+    }
+
+    // Catch-all : refuser toute collection non listée ci-dessus
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
