@@ -3634,10 +3634,21 @@
       <div class="form-row">
         <div class="form-group"><label>Nom de l'article *</label><input class="form-control" id="p-nom" required placeholder="Ex: Stylo Bic"></div>
         <div class="form-group"><label>Référence</label>
+          <input class="form-control" id="p-ref" placeholder="Auto-généré selon la catégorie" readonly style="background:var(--bg-secondary,#f1f5f9);color:var(--text-muted,#64748b);cursor:default">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Code-barres EAN</label>
           <div style="display:flex;gap:6px">
-            <input class="form-control" id="p-ref" placeholder="Auto-généré selon la catégorie" readonly style="background:var(--bg-secondary,#f1f5f9);color:var(--text-muted,#64748b);cursor:default" onkeydown="gererScanDouchette(event)">
-            <button type="button" class="btn btn-outline" title="Scanner un code-barres" onclick="ouvrirScanProduit()" style="white-space:nowrap">📷 Scanner</button>
+            <input class="form-control" id="p-codeBarre" placeholder="Scanner ou saisir manuellement" onkeydown="gererScanDouchetteCB(event)">
+            <button type="button" class="btn btn-outline" title="Scanner avec la caméra" onclick="ouvrirScanProduit()" style="white-space:nowrap">📷</button>
           </div>
+        </div>
+        <div class="form-group" style="display:flex;align-items:flex-end;padding-bottom:6px">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <input type="checkbox" id="p-serialise" style="width:16px;height:16px;cursor:pointer">
+            <span>Produit serialisé <span style="font-size:11px;color:var(--text-muted)">(TV, PC, Téléphone...)</span></span>
+          </label>
         </div>
       </div>
       <div class="form-row">
@@ -3751,6 +3762,27 @@
     </div>
     <div class="modal-footer">
       <button type="button" class="btn btn-outline" onclick="fermerScanProduit()">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Numéro de série (POS — produits serialisés) -->
+<div class="modal-overlay" id="modal-pos-numserie">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-header">
+      <h3>🔢 Numéro de série</h3>
+      <button class="modal-close" onclick="closeModal('modal-pos-numserie')">×</button>
+    </div>
+    <div style="padding:16px 20px">
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">Scannez ou saisissez le numéro de série de l'unité vendue.</p>
+      <input class="form-control" id="pos-numserie-input" placeholder="Ex : R3CN01234ABC"
+             onkeydown="if(event.key==='Enter'){event.preventDefault();confirmerNumSerie();}"
+             style="font-size:15px;letter-spacing:0.03em">
+      <input type="hidden" id="pos-numserie-prodid">
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline" onclick="closeModal('modal-pos-numserie')">Annuler</button>
+      <button type="button" class="btn btn-primary" onclick="confirmerNumSerie()">Confirmer</button>
     </div>
   </div>
 </div>
@@ -7307,6 +7339,7 @@ function ajouterAuPanier(id) {
   const p = produits.find(x => x.id === id);
   if (!p) return;
   if ((p.stock||0) <= 0) { showToast('🚫 Rupture de stock — article non disponible', 'error'); return; }
+  if (p.serialise) { ouvrirModalNumSerie(id); return; }
   const exist = posPanier.find(item => item.id === id && !item.serviceType);
   if (exist) {
     if ((p.stock||0) > 0 && exist.qte >= (p.stock||0)) { showToast('Stock insuffisant', 'error'); return; }
@@ -7316,6 +7349,26 @@ function ajouterAuPanier(id) {
     posPanier.push({id, nom:p.nom, prix, qte:1, total:prix, cat:p.cat||'', codeBarre:p.codeBarre||''});
   }
   renderPanier();
+}
+
+function ouvrirModalNumSerie(id) {
+  document.getElementById('pos-numserie-prodid').value = id;
+  document.getElementById('pos-numserie-input').value = '';
+  openModal('modal-pos-numserie');
+  setTimeout(() => document.getElementById('pos-numserie-input').focus(), 150);
+}
+
+function confirmerNumSerie() {
+  const id = document.getElementById('pos-numserie-prodid').value;
+  const sn = document.getElementById('pos-numserie-input').value.trim();
+  if (!sn) { showToast('Veuillez saisir ou scanner le numéro de série', 'error'); return; }
+  const p = produits.find(x => x.id === id);
+  if (!p) return;
+  const prix = p.pvente||p.prix||0;
+  posPanier.push({id, nom:p.nom, prix, qte:1, total:prix, cat:p.cat||'', codeBarre:p.codeBarre||'', numSerie:sn});
+  closeModal('modal-pos-numserie');
+  renderPanier();
+  showToast(`✅ ${p.nom} — S/N : ${sn}`);
 }
 
 function ajouterServiceDirectPOS(nom, prix) {
@@ -8713,7 +8766,8 @@ function afficherTicketPOS(data) {
   // Bug 2 : sanitiser les deux-points dans les noms d'articles
   const lignes = data.items.map(i => {
     const nom = (i.nom || '').replace(/:/g, ' ');
-    return `<div class="r-item"><span>${nom} &times;${i.qte}</span><span>${posF0(i.total)} F</span></div>`;
+    const snLine = i.numSerie ? `<div style="font-size:10px;color:#555;padding-left:8px;line-height:1.4">S/N : ${i.numSerie}</div>` : '';
+    return `<div class="r-item"><span>${nom} &times;${i.qte}</span><span>${posF0(i.total)} F</span></div>${snLine}`;
   }).join('');
 
   // Date JJ/MM/AAAA
@@ -10236,6 +10290,8 @@ function editProduit(id) {
   document.getElementById('modal-produit-title').textContent = 'Modifier le Produit';
   document.getElementById('p-nom').value = p.nom||'';
   document.getElementById('p-ref').value = p.ref||'';
+  document.getElementById('p-codeBarre').value = p.codeBarre||'';
+  document.getElementById('p-serialise').checked = p.serialise===true;
   document.getElementById('p-cat').value = p.cat||'';
   document.getElementById('p-stock').value = p.stock||0;
   document.getElementById('p-stockmin').value = p.stockMin||5;
@@ -10261,6 +10317,8 @@ async function saveProduit(e) {
   const data = {
     nom: document.getElementById('p-nom').value.trim(),
     ref: document.getElementById('p-ref').value.trim(),
+    codeBarre: document.getElementById('p-codeBarre').value.trim(),
+    serialise: document.getElementById('p-serialise').checked,
     cat: document.getElementById('p-cat').value,
     fournId: document.getElementById('p-fourn').value || null,
     stock: parseInt(document.getElementById('p-stock').value)||0,
@@ -15663,6 +15721,22 @@ function gererScanDouchette(event) {
   }
 }
 
+function gererScanDouchetteCB(event) {
+  if (event.key !== 'Enter') return;
+  event.preventDefault();
+  const code = event.target.value.trim();
+  if (!code) return;
+  const existant = produits.find(p => (p.codeBarre||'').toLowerCase() === code.toLowerCase() || (p.ref||'').toLowerCase() === code.toLowerCase());
+  if (existant) {
+    document.getElementById('p-nom').value = existant.nom || '';
+    showToast(`Article existant trouvé : ${existant.nom} (stock : ${existant.stock||0})`, 'info');
+    document.getElementById('p-pvente').focus();
+  } else {
+    showToast(`Code EAN "${code}" — complétez les informations de l'article`, 'success');
+    document.getElementById('p-nom').focus();
+  }
+}
+
 let scannerCodeBarres = null;
 
 function ouvrirScanProduit() {
@@ -15674,12 +15748,12 @@ function ouvrirScanProduit() {
     { facingMode: 'environment' },
     { fps: 10, qrbox: { width: 250, height: 150 } },
     (texteDecode) => {
-      document.getElementById('p-ref').value = texteDecode;
-      showToast(`Code scanné: ${texteDecode}`, 'success');
-      const existant = produits.find(p => (p.ref||'').toLowerCase() === texteDecode.toLowerCase());
+      document.getElementById('p-codeBarre').value = texteDecode;
+      showToast(`Code scanné : ${texteDecode}`, 'success');
+      const existant = produits.find(p => (p.codeBarre||'').toLowerCase() === texteDecode.toLowerCase() || (p.ref||'').toLowerCase() === texteDecode.toLowerCase());
       if (existant) {
         document.getElementById('p-nom').value = existant.nom || '';
-        showToast(`Article existant trouvé: ${existant.nom}`, 'info');
+        showToast(`Article existant trouvé : ${existant.nom}`, 'info');
       }
       fermerScanProduit();
     },
