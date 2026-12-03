@@ -5565,7 +5565,7 @@ const posF0 = n => new Intl.NumberFormat('fr-FR').format(Math.round(n||0));
 const posNow = () => new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 const posDateHeure = () => new Date().toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
 const CAT_ZONE = {'Accessoires Informatiques':'A','Fournitures Scolaires':'B','Habits Enfants':'C','Épicerie':'D','Toutes catégories':'D','Services':'E'};
-const CAT_EMOJI = {'Accessoires Informatiques':'🖥️','Habits Enfants':'👕','Fournitures Scolaires':'📚','Épicerie':'🛒','Services':'🖨️','Pâtisserie':'🧁','Électroménager':'🔌','Beauté & Bien-Être':'💄','Boissons Spiritueuses':'🥃','Boissons Rafraîchissantes':'🧃'};
+const CAT_EMOJI = {'Accessoires Informatiques':'🖥️','Habits Enfants':'👕','Fournitures Scolaires':'📚','Épicerie':'🛒','Services':'🖨️','Pâtisserie':'🧁','Électroménager':'🔌','Beauté & Bien-Être':'💄','Boissons Spiritueuses':'🥃','Boissons Rafraîchissantes':'🧃','Jouets & Cadeaux':'🎁'};
 
 const CAT_REF_PREFIX = {
   'Beauté & Bien-Être':        'BBE',
@@ -5583,6 +5583,7 @@ const CAT_REF_PREFIX = {
   'Services':                  'SRV',
   'Informatique':              'INF',
   'Habits':                    'HAB',
+  'Jouets & Cadeaux':          'JOC',
 };
 
 function _prefixeDepuisCategorie(cat) {
@@ -10600,7 +10601,8 @@ const DEFAULT_CATS = [
   {nom:'Accessoires Informatiques', icon:'💻', color:'#2e86c1'},
   {nom:'Habits Enfants',            icon:'👕', color:'#8e44ad'},
   {nom:'Fournitures Scolaires',     icon:'📚', color:'#27ae60'},
-  {nom:'Épicerie',                  icon:'🛒', color:'#f39c12'}
+  {nom:'Épicerie',                  icon:'🛒', color:'#f39c12'},
+  {nom:'Jouets & Cadeaux',          icon:'🎁', color:'#e91e8c'}
 ];
 let customCats = [];
 
