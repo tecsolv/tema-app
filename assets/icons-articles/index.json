@@ -525,13 +525,19 @@
     },
     {
       "id": "vetements",
-      "label": "Vêtements & Jouets",
+      "label": "Vêtements",
       "icons": [
         {
           "id": "veste_dame",
           "file": "Veste dame.png",
           "label": "Veste dame"
-        },
+        }
+      ]
+    },
+    {
+      "id": "jouets-cadeaux",
+      "label": "Jouets & Cadeaux",
+      "icons": [
         {
           "id": "jouet",
           "file": "Jouet.png",
