@@ -1872,8 +1872,8 @@
     <h2 id="login-modal-title">Connexion</h2>
     <p>Entrez vos identifiants pour accéder à cet espace</p>
     <div class="wlogin-error" id="login-error"></div>
-    <input type="text" id="login-user" class="wlogin-input" placeholder="Identifiant" maxlength="30" autocomplete="username">
-    <input type="password" id="login-pass" class="wlogin-input" placeholder="Mot de passe" autocomplete="current-password" onkeydown="if(event.key==='Enter')seConnecter()">
+    <input type="text" id="login-user" class="wlogin-input" placeholder="Identifiant" maxlength="30" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')">
+    <input type="password" id="login-pass" class="wlogin-input" placeholder="Mot de passe" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')" onkeydown="if(event.key==='Enter')seConnecter()">
     <button class="wlogin-btn" id="login-btn" onclick="seConnecter()">Se connecter →</button>
   </div>
   <p class="login-modal-note">🔒 Accès restreint — Comptes gérés par l'administrateur</p>
