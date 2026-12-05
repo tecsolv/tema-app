@@ -6548,9 +6548,7 @@ function auditDigital(action, detail) {
 
 function seDeconnecter() {
   if (posSessionActive && posSessionActive.caisseId) {
-    if (!confirm('⚠️ Votre session de caisse est encore ouverte.\n\nSe déconnecter maintenant laissera la caisse bloquée — un Gérant devra la libérer manuellement.\n\nUtilisez le bouton 🔴 "Fin de service" pour clôturer proprement avant de quitter.\n\nSe déconnecter quand même ?')) return;
-  } else {
-    if (!confirm('Se déconnecter ?')) return;
+    showToast('⚠️ Caisse non clôturée — un Gérant devra libérer la session manuellement.', 'warning', 5000);
   }
   if (currentUser) consigner('Déconnexion', `${currentUser.label} s'est déconnecté(e)`);
   unsubscribers.forEach(u => u());
@@ -9674,7 +9672,6 @@ async function fermerSessionCaisse() {
       return;
     }
   } catch(e) { console.error('[FermetureCaisse]', e); }
-  if (!confirm('Clôturer la session et générer le rapport Z ?')) return;
   const fin = posDateHeure(), finTS = Date.now();
   const session = posSessionActive;
   let pauses = session.pauses || [];
