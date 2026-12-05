@@ -9286,6 +9286,20 @@ async function confirmerFinService() {
         }
       }
     });
+    // Fermer aussi les éventuelles sessions orphelines ouvertes pour cet utilisateur
+    try {
+      const orphelines = await db.collection('sessions_caisse')
+        .where('utilisateurId', '==', currentUser.id)
+        .where('statutSession', '==', 'ouverte').get();
+      if (!orphelines.empty) {
+        const batch = db.batch();
+        orphelines.docs.forEach(doc => {
+          batch.update(doc.ref, { statutSession: 'fermee', dateFermeture: fin, fermeePar: 'nettoyage_auto' });
+        });
+        await batch.commit();
+      }
+    } catch(e) { console.warn('[confirmerFinService] nettoyage orphelines:', e); }
+
     consigner('Fin de service', `${currentUser.label} a terminé son service sur ${session.caisseNom||'—'} (travail: ${dureeTravailMin}min, pause: ${dureePauseMin}min, effectif: ${dureeEffectiveMin}min)`);
     posSessionActive = null;
     showToast('Service terminé ✓ — Rapport Z disponible dans Caisse Journalière');
