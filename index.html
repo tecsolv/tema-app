@@ -7356,11 +7356,17 @@ function renderGrilleProduits() {
   const cfg = getCaisseZoneConfig();
   const zoneCats = (isZone && cfg?.zonePrimaryCats) ? cfg.zonePrimaryCats : null;
 
+  // Toutes les cats assignées à une zone (pour détecter les catégories orphelines)
+  const allMappedCats = Object.values(CAISSE_TABS_CONFIG)
+    .flatMap(c => [...(c.zonePrimaryCats||[]), ...(c.crossTabs||[]).map(t=>t.cat)])
+    .filter(c => c && c !== '__zone__' && c !== '__MM__');
+
   grid.className = 'product-grid';
   const liste = produits.filter(p => {
     let matchCat;
     if (zoneCats) {
-      matchCat = zoneCats.some(z => (p.cat||'').toLowerCase().includes(z.toLowerCase()));
+      const isOrphaned = !allMappedCats.some(z => (p.cat||'').toLowerCase().includes(z.toLowerCase()));
+      matchCat = isOrphaned || zoneCats.some(z => (p.cat||'').toLowerCase().includes(z.toLowerCase()));
     } else {
       matchCat = !cat || cat === '__zone__' || (p.cat||'').toLowerCase().includes(cat.toLowerCase());
     }
@@ -7582,12 +7588,14 @@ function confirmerMMTransaction() {
 const CAISSE_TABS_CONFIG = {
   'Caisse 1': {
     zoneLabel: 'Zones B·C·D',
-    zonePrimaryCats: ['Habits','Fournitures','Épicerie','Beauté','Pâtisserie','Électroménager'],
+    zonePrimaryCats: ['Habits','Fournitures','Épicerie','Beauté','Pâtisserie','Électroménager','Boissons','Jouets'],
     primaryTabs: [],
     crossTabs: [
-      {label:'Informatiques',  cat:'Informatique',  emoji:'🖥️'},
-      {label:'Digitalisation', cat:'Services',      emoji:'🖨️'},
-      {label:'Mobile Money',   cat:'__MM__',        emoji:'💸'},
+      {label:'Boissons',       cat:'Boissons',       emoji:'🥤'},
+      {label:'Jouets',         cat:'Jouets',          emoji:'🎁'},
+      {label:'Informatiques',  cat:'Informatique',   emoji:'🖥️'},
+      {label:'Digitalisation', cat:'Services',       emoji:'🖨️'},
+      {label:'Mobile Money',   cat:'__MM__',         emoji:'💸'},
     ]
   },
   'Caisse 2': {
@@ -7595,12 +7603,14 @@ const CAISSE_TABS_CONFIG = {
     zonePrimaryCats: ['Informatique','Services','Électroménager'],
     primaryTabs: [],
     crossTabs: [
-      {label:'Mobile Money',   cat:'__MM__',        emoji:'💸'},
-      {label:'Habillement',    cat:'Habits',        emoji:'👕'},
-      {label:'Fournitures',    cat:'Fournitures',   emoji:'📚'},
-      {label:'Épicerie',       cat:'Épicerie',      emoji:'🛒'},
-      {label:'Beauté',         cat:'Beauté',        emoji:'💄'},
-      {label:'Pâtisserie',     cat:'Pâtisserie',    emoji:'🧁'},
+      {label:'Mobile Money',   cat:'__MM__',         emoji:'💸'},
+      {label:'Habillement',    cat:'Habits',         emoji:'👕'},
+      {label:'Fournitures',    cat:'Fournitures',    emoji:'📚'},
+      {label:'Épicerie',       cat:'Épicerie',       emoji:'🛒'},
+      {label:'Beauté',         cat:'Beauté',         emoji:'💄'},
+      {label:'Pâtisserie',     cat:'Pâtisserie',     emoji:'🧁'},
+      {label:'Boissons',       cat:'Boissons',       emoji:'🥤'},
+      {label:'Jouets',         cat:'Jouets',          emoji:'🎁'},
     ]
   },
   'Caisse 3': {
@@ -7615,6 +7625,8 @@ const CAISSE_TABS_CONFIG = {
       {label:'Épicerie',        cat:'Épicerie',      emoji:'🛒'},
       {label:'Beauté',          cat:'Beauté',        emoji:'💄'},
       {label:'Pâtisserie',      cat:'Pâtisserie',    emoji:'🧁'},
+      {label:'Boissons',        cat:'Boissons',      emoji:'🥤'},
+      {label:'Jouets',          cat:'Jouets',         emoji:'🎁'},
     ]
   }
 };
