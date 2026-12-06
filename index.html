@@ -7412,9 +7412,20 @@ function handleBarcodeScan(e) {
   if ((tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT') && document.activeElement?.id !== 'prod-search') return;
   if (e.key === 'Enter' && posBarcodeBuffer.length > 3) {
     const code = posBarcodeBuffer; posBarcodeBuffer = '';
-    const prod = produits.find(p => (p.codeBarre||'')===code || (p.ref||'').toLowerCase()===code.toLowerCase());
-    if (prod) { ajouterAuPanier(prod.id); showToast('✅ ' + prod.nom + ' — Scanné'); }
-    else { const inp = document.getElementById('prod-search'); if (inp) { inp.value = code; filtrerProduits(); } showToast('Code non trouvé : ' + code, 'error'); }
+    const inp = document.getElementById('prod-search');
+    // Vider le champ de recherche dans tous les cas (supprime le texte parasite du scan)
+    if (inp) inp.value = '';
+    // Chercher par code-barres puis par ref
+    let prod = produits.find(p => (p.codeBarre||'') === code);
+    if (!prod) prod = produits.find(p => (p.ref||'').toLowerCase() === code.toLowerCase());
+    if (prod) {
+      ajouterAuPanier(prod.id);
+      showToast('✅ ' + prod.nom + ' — Scanné');
+    } else {
+      showToast('Code non trouvé : ' + code, 'error');
+    }
+    filtrerProduits();
+    e.preventDefault();
     return;
   }
   if (e.key.length === 1) {
