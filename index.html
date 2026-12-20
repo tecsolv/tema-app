@@ -1723,7 +1723,7 @@
     <p>Le gérant supervise l'ensemble des opérations. Il valide les opérations sensibles, contrôle le stock, suit l'activité des employés et s'assure que les objectifs journaliers sont atteints.</p>
     <h3 class="gh3">3.1 — Tableau de bord</h3>
     <ul class="gl">
-      <li>Le chiffre d'affaires du jour et la progression vers l'objectif de <strong>10 000 FCFA/jour</strong></li>
+      <li>Le chiffre d'affaires du jour et la progression vers l'objectif de <strong>25 000 FCFA/jour</strong></li>
       <li>Les ventes par zone (A, B, C, D) et par mode de paiement</li>
       <li>Le stock total valorisé et les articles en alerte</li>
       <li>Les commissions Mobile Money du mois</li>
@@ -2358,7 +2358,7 @@
 
     <!-- SUIVI DE CAISSE (ADMIN — journal, tableau de bord, analyse IA des ventes au comptoir) -->
     <div class="page" id="page-suivicaisse">
-      <div class="alert alert-info no-print">💵 Analyse des ventes du jour par zone et mode de paiement. Objectif : 10 000 FCFA/jour — Loyer mensuel à couvrir : 300 000 FCFA.</div>
+      <div class="alert alert-info no-print">💵 Analyse des ventes du jour par zone et mode de paiement. Objectif : 25 000 FCFA/jour — Charges mensuelles à couvrir : 650 000 FCFA (loyer 300 000 + salaires 250 000 + autres 100 000).</div>
 
       <div class="nav no-print" style="display:flex;gap:6px;background:var(--bg-soft,#eef2f6);border-radius:10px;padding:6px;margin-bottom:18px;flex-wrap:wrap">
         <button class="btn btn-sm caisse-tab-btn" id="suivi-tab-btn-tresorerie" onclick="suiviCaisseNavigate('tresorerie')" style="flex:1;min-width:110px">🏭 Comptes Fournisseurs</button>
@@ -2476,7 +2476,7 @@
           <div class="card-header"><h2>🧠 Nora — Analyse &amp; Conseils TeMa Boutique</h2></div>
           <div class="card-body">
             <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px;line-height:1.6">
-              Nora analyse en temps réel les données de la boutique — ventes par zone, couverture du loyer, Club TeMa Family et calendrier commercial ivoirien. Pose une question ou laisse Nora effectuer son bilan automatique.
+              Nora analyse en temps réel les données de la boutique — ventes par zone, couverture des charges (loyer, salaires, autres), Club TeMa Family et calendrier commercial ivoirien. Pose une question ou laisse Nora effectuer son bilan automatique.
             </p>
             <div class="form-group">
               <label>Question (optionnel)</label>
@@ -2489,8 +2489,8 @@
         <div class="card">
           <div class="card-header"><h2>📌 Rappels Clés</h2></div>
           <div class="card-body" id="rappels-cles" style="font-size:13px;line-height:2">
-            🎯 Objectif : 10 000 FCFA/jour minimum<br>
-            🏠 Loyer : 300 000 FCFA/mois à couvrir<br>
+            🎯 Objectif : 25 000 FCFA/jour minimum<br>
+            🏠 Charges à couvrir : 650 000 FCFA/mois (loyer 300 000 + salaires 250 000 + autres 100 000)<br>
             💰 Revenu net famille visé (mois 3) : +150 000 FCFA<br>
             🚫 Zéro crédit client les 3 premiers mois<br>
             📓 Enregistrer chaque vente le jour même
@@ -17252,8 +17252,8 @@ function renderRappelsCles() {
   const ev=getNextCalendarEvent();
   const urgent=ev.daysLeft<=21;
   el.innerHTML=`
-    🎯 Objectif : 10 000 FCFA/jour minimum<br>
-    🏠 Loyer : 300 000 FCFA/mois à couvrir<br>
+    🎯 Objectif : ${FCFA(OBJECTIF_JOUR)}/jour minimum<br>
+    🏠 Charges à couvrir : ${FCFA(DEPENSES_MOIS)}/mois (loyer ${FCFA(LOYER_MOIS)} + salaires ${FCFA(SALAIRES_MOIS)} + autres ${FCFA(AUTRES_CHARGES_MOIS)})<br>
     💰 Revenu net famille visé (mois 3) : +150 000 FCFA<br>
     🚫 Zéro crédit client les 3 premiers mois<br>
     📓 Enregistrer chaque vente le jour même<br>
@@ -17278,9 +17278,9 @@ function checkIrregularitesNora() {
   // 2. Couverture loyer < 60% après le 15 du mois
   if(now.getDate()>=15) {
     const totalM=ventesCaisse.filter(v=>(v.date||'').startsWith(moisActuel)).reduce((s,v)=>s+(v.montant||0),0);
-    const pct=totalM/LOYER_MOIS;
+    const pct=totalM/DEPENSES_MOIS;
     if(pct<0.6) {
-      alerts.push({type:'danger',message:`Couverture loyer à ${Math.round(pct*100)}% — il manque ${FCFA(LOYER_MOIS-totalM)} pour couvrir le loyer ce mois. Priorité : pousser les ventes Zones A et B.`});
+      alerts.push({type:'danger',message:`Couverture des charges à ${Math.round(pct*100)}% — il manque ${FCFA(DEPENSES_MOIS-totalM)} pour couvrir les ${FCFA(DEPENSES_MOIS)} de charges (loyer, salaires, autres) ce mois. Priorité : pousser les ventes Zones A et B.`});
     }
   }
 
@@ -17393,7 +17393,7 @@ function genererAnalyseNora(question='') {
   const modeTop=Object.entries(sp).sort((a,b)=>b[1]-a[1])[0];
   const now=new Date();
   const ev=getNextCalendarEvent();
-  const pct=Math.round(totalMois/LOYER_MOIS*100);
+  const pct=Math.round(totalMois/DEPENSES_MOIS*100);
   const joursMoisRestants=new Date(now.getFullYear(),now.getMonth()+1,0).getDate()-now.getDate();
 
   const limit30=new Date(Date.now()-30*86400000);
@@ -17414,23 +17414,23 @@ function genererAnalyseNora(question='') {
       if(meilleureZone) {
         lignes.push(`📊 Zone la plus performante ce mois :\n${ZONES_CAISSE[meilleureZone[0]]?.emoji||''} ${ZONES_CAISSE[meilleureZone[0]]?.label} (Zone ${meilleureZone[0]}) — ${FCFA(meilleureZone[1].total)} sur ${meilleureZone[1].count} vente(s).`);
         if(pireZone&&pireZone[0]!==meilleureZone[0]) lignes.push(`Zone en retrait : ${ZONES_CAISSE[pireZone[0]]?.label} (${FCFA(pireZone[1].total)}).`);
-        lignes.push(`\n✅ Actions :\n1. Renforcer les articles phares de la Zone ${meilleureZone[0]} — ils génèrent la récurrence.\n2. Pour la zone en retrait : vérifier l'achalandage, les prix et l'affichage.\n3. Viser ${FCFA(OBJECTIF_JOUR)}/jour pour tenir le rythme du loyer.`);
+        lignes.push(`\n✅ Actions :\n1. Renforcer les articles phares de la Zone ${meilleureZone[0]} — ils génèrent la récurrence.\n2. Pour la zone en retrait : vérifier l'achalandage, les prix et l'affichage.\n3. Viser ${FCFA(OBJECTIF_JOUR)}/jour pour tenir le rythme des charges mensuelles.`);
       } else {
         lignes.push(`Pas encore assez de ventes ce mois pour dégager une tendance par zone. Continue à bien enregistrer chaque vente.`);
       }
 
-    } else if(/loyer|couvert|couvrir/.test(ql)) {
-      if(totalMois>=LOYER_MOIS) {
-        lignes.push(`✅ BONNE NOUVELLE — Le loyer de ${FCFA(LOYER_MOIS)} est couvert : ${FCFA(totalMois)} encaissés ce mois (${pct}%). Marge : ${FCFA(totalMois-LOYER_MOIS)}.`);
+    } else if(/loyer|couvert|couvrir|charges|salaire/.test(ql)) {
+      if(totalMois>=DEPENSES_MOIS) {
+        lignes.push(`✅ BONNE NOUVELLE — Les charges mensuelles de ${FCFA(DEPENSES_MOIS)} (loyer + salaires + autres) sont couvertes : ${FCFA(totalMois)} encaissés ce mois (${pct}%). Marge : ${FCFA(totalMois-DEPENSES_MOIS)}.`);
         lignes.push(`\n✅ Actions :\n1. Mettre la marge de côté — ne pas la dépenser en réassort non urgent.\n2. Continuer à viser ${FCFA(OBJECTIF_JOUR)}/jour pour consolider le revenu net famille.\n3. Bon moment pour relancer les ${inactifs} membres Club TeMa Family inactifs.`);
       } else {
-        const manque=LOYER_MOIS-totalMois;
+        const manque=DEPENSES_MOIS-totalMois;
         const objectifR=joursMoisRestants>0?Math.ceil(manque/joursMoisRestants):manque;
-        lignes.push(`⚠️ Loyer pas encore couvert : ${FCFA(totalMois)} sur ${FCFA(LOYER_MOIS)} nécessaires (${pct}%). Manque : ${FCFA(manque)}.`);
+        lignes.push(`⚠️ Charges pas encore couvertes : ${FCFA(totalMois)} sur ${FCFA(DEPENSES_MOIS)} nécessaires (loyer ${FCFA(LOYER_MOIS)} + salaires ${FCFA(SALAIRES_MOIS)} + autres ${FCFA(AUTRES_CHARGES_MOIS)}) (${pct}%). Manque : ${FCFA(manque)}.`);
         lignes.push(`\n✅ Actions :\n1. Viser ${FCFA(objectifR)}/jour sur les ${joursMoisRestants} jours restants pour combler l'écart.\n2. Concentrer l'effort sur ${meilleureZone?ZONES_CAISSE[meilleureZone[0]]?.label:'ta zone la plus active'} — c'est là que le potentiel est le plus fort.\n3. Zéro crédit client jusqu'à la fin du mois.`);
       }
 
-    } else if(/objectif|10\s?000|jour/.test(ql)) {
+    } else if(/objectif|25\s?000|10\s?000|jour/.test(ql)) {
       if(totalJour>=OBJECTIF_JOUR) {
         lignes.push(`✅ BONNE NOUVELLE — Objectif du jour atteint : ${FCFA(totalJour)} encaissés (objectif : ${FCFA(OBJECTIF_JOUR)}). Moyenne de la période : ${FCFA(moyJour)}/jour.`);
         lignes.push(`\n✅ Actions :\n1. Maintenir ce rythme — la régularité est la clé.\n2. Réapprovisionner les articles les plus vendus aujourd'hui avant la rupture.\n3. Enregistrer toutes les ventes avant la fermeture.`);
@@ -17459,16 +17459,16 @@ function genererAnalyseNora(question='') {
       lignes.push(`\n✅ Actions :\n1. ${ev.daysLeft<=7?'URGENT — préparer maintenant, c\'est dans moins d\'une semaine.':ev.daysLeft<=21?'Commencer les préparatifs cette semaine.':'Planifier les commandes dans les prochaines semaines.'}\n2. Informer les clients réguliers via WhatsApp des offres spéciales prévues.\n3. Vérifier que le stock est suffisant pour répondre à la demande pendant l'événement.`);
 
     } else {
-      lignes.push(`Voici un bilan général de TeMa Boutique :\n• Ce mois : ${FCFA(totalMois)} encaissés (${pct}% du loyer)\n• Aujourd'hui : ${FCFA(totalJour)}\n• Moyenne / jour : ${FCFA(moyJour)}\n• Zone phare : ${meilleureZone?`${ZONES_CAISSE[meilleureZone[0]]?.label} (${FCFA(meilleureZone[1].total)})`:'-'}\n• Club TeMa Family : ${totalMembres} membres, ${membresActifs} actifs\n• Prochain événement : ${ev.emoji} ${ev.name} dans ${ev.daysLeft} jours`);
+      lignes.push(`Voici un bilan général de TeMa Boutique :\n• Ce mois : ${FCFA(totalMois)} encaissés (${pct}% des charges)\n• Aujourd'hui : ${FCFA(totalJour)}\n• Moyenne / jour : ${FCFA(moyJour)}\n• Zone phare : ${meilleureZone?`${ZONES_CAISSE[meilleureZone[0]]?.label} (${FCFA(meilleureZone[1].total)})`:'-'}\n• Club TeMa Family : ${totalMembres} membres, ${membresActifs} actifs\n• Prochain événement : ${ev.emoji} ${ev.name} dans ${ev.daysLeft} jours`);
       lignes.push(`\nPose une question précise — ex: "loyer", "zone", "objectif", "produits", "fidélité", "calendrier" — pour une analyse ciblée.`);
     }
 
   } else {
     // Bilan automatique
-    if(totalMois>=LOYER_MOIS) {
-      lignes.push(`✅ BONNE NOUVELLE — Le loyer est couvert : ${FCFA(totalMois)} encaissés ce mois (${pct}%). Marge disponible : ${FCFA(totalMois-LOYER_MOIS)}.`);
+    if(totalMois>=DEPENSES_MOIS) {
+      lignes.push(`✅ BONNE NOUVELLE — Les charges mensuelles (${FCFA(DEPENSES_MOIS)}) sont couvertes : ${FCFA(totalMois)} encaissés ce mois (${pct}%). Marge disponible : ${FCFA(totalMois-DEPENSES_MOIS)}.`);
     } else {
-      lignes.push(`1. Bilan mensuel : ${FCFA(totalMois)} encaissés ce mois (${pct}% du loyer de ${FCFA(LOYER_MOIS)}). Manque : ${FCFA(LOYER_MOIS-totalMois)}.`);
+      lignes.push(`1. Bilan mensuel : ${FCFA(totalMois)} encaissés ce mois (${pct}% des charges mensuelles de ${FCFA(DEPENSES_MOIS)} : loyer + salaires + autres). Manque : ${FCFA(DEPENSES_MOIS-totalMois)}.`);
     }
 
     lignes.push(`2. Aujourd'hui : ${FCFA(totalJour)} encaissés — objectif : ${FCFA(OBJECTIF_JOUR)}.${totalJour>=OBJECTIF_JOUR?' ✅':''}`);
