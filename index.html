@@ -8553,7 +8553,7 @@ function handleNewCustomer(phone) {
     <input type="hidden" id="loyalty-new-phone-val" value="${phone}">
     <div style="display:flex;gap:8px;margin-top:6px">
       <button onclick="skipLoyalty()" style="flex:1;padding:11px;background:#f1f5f9;border:1px solid var(--border);border-radius:9px;font-size:13px;cursor:pointer">Passer →</button>
-      <button onclick="createLoyaltyCustomer()" style="flex:2;padding:11px;background:var(--primary);color:#fff;border:none;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer">✓ Créer mon compte</button>
+      <button id="loyalty-create-btn" onclick="createLoyaltyCustomer()" style="flex:2;padding:11px;background:var(--primary);color:#fff;border:none;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer">✓ Créer mon compte</button>
     </div>`;
 }
 
@@ -8641,14 +8641,67 @@ async function createLoyaltyCustomer() {
   const lastName=(document.getElementById('loyalty-new-nom')?.value||'').trim();
   const phone=document.getElementById('loyalty-new-phone-val')?.value||'';
   if(!firstName||!lastName){showToast('Prénom et nom requis','error');return;}
+  if(_creationMembreEnCours) return;           // anti double-clic
+  _creationMembreEnCours=true;
+  const btn=document.getElementById('loyalty-create-btn');
+  if(btn){btn.disabled=true;btn.textContent='⏳ Création…';}
   const data={phone,phoneRaw:phone.replace('+225','0'),firstName,lastName,
     stars:0,tier:'club',totalSpent:0,totalSaved:0,totalVisits:0,vouchers:[],receipts:[],
     createdAt:firebase.firestore.FieldValue.serverTimestamp(),lastPurchase:null};
   try{
-    const ref=await db.collection('customers').add(data);
+    // Un numéro = un seul membre : on réutilise la fiche existante si elle est déjà là
+    const existantLocal=loyaltyCustomers.find(c=>(c.phone||'')===phone);
+    if(existantLocal){openLoyaltySession(existantLocal);showToast(`Ce numéro est déjà membre (${existantLocal.firstName||''} ${existantLocal.lastName||''})`,'warning');return;}
+    const snap=await db.collection('customers').where('phone','==',phone).limit(1).get();
+    if(!snap.empty){openLoyaltySession({id:snap.docs[0].id,...snap.docs[0].data()});showToast('Ce numéro est déjà membre','warning');return;}
+    // Identifiant dérivé du numéro + transaction : même 2 créations simultanées ne donnent qu'une fiche
+    const ref=db.collection('customers').doc('m_'+phone.replace(/\D/g,''));
+    let cree=false;
+    await db.runTransaction(async tx=>{
+      const doc=await tx.get(ref);
+      if(!doc.exists){tx.set(ref,data);cree=true;}
+    });
+    if(!cree){const d=await ref.get();openLoyaltySession({id:ref.id,...d.data()});showToast('Ce numéro est déjà membre','warning');return;}
     openLoyaltySession({id:ref.id,...data,createdAt:new Date()});
     showToast(`Bienvenue ${firstName} dans le Club TeMa Family ! ⭐`);
   }catch(err){showToast('Erreur : '+err.message,'error');}
+  finally{_creationMembreEnCours=false;if(btn&&document.body.contains(btn)){btn.disabled=false;btn.textContent='✓ Créer mon compte';}}
+}
+let _creationMembreEnCours=false;
+
+// ── Nettoyage des doublons de membres (même numéro de téléphone) — Admin ──
+function membreAActivite(c){
+  return (c.stars||0)>0||(c.totalVisits||0)>0||(c.totalSpent||0)>0||(c.receipts||[]).length>0||(c.vouchers||[]).some(v=>v.used);
+}
+function doublonsMembres(){
+  const groupes={};
+  loyaltyCustomers.forEach(c=>{const k=c.phone?normalizePhone(c.phone):'';if(k)(groupes[k]=groupes[k]||[]).push(c);});
+  const score=c=>[(c.totalVisits||0),(c.stars||0),(c.totalSpent||0),(c.receipts||[]).length];
+  const ts=c=>c.createdAt?.toMillis?c.createdAt.toMillis():(c.createdAt?new Date(c.createdAt).getTime():0);
+  const aSupprimer=[],aVerifier=[];
+  Object.entries(groupes).filter(([,l])=>l.length>1).forEach(([phone,l])=>{
+    const tri=[...l].sort((a,b)=>{const sa=score(a),sb=score(b);for(let i=0;i<sa.length;i++)if(sa[i]!==sb[i])return sb[i]-sa[i];return ts(a)-ts(b);});
+    const garde=tri[0];
+    tri.slice(1).forEach(c=>{(membreAActivite(c)?aVerifier:aSupprimer).push({...c,_garde:garde,_phone:phone});});
+  });
+  return {aSupprimer,aVerifier};
+}
+async function nettoyerDoublonsMembres(){
+  if(!estGerantOuAdmin()){showToast('Action réservée à l\'Admin et au Gérant','error');return;}
+  const {aSupprimer,aVerifier}=doublonsMembres();
+  if(!aSupprimer.length&&!aVerifier.length){showToast('Aucun doublon de membre détecté ✓');return;}
+  if(!aSupprimer.length){alert(`${aVerifier.length} doublon(s) ont de l'activité (étoiles, visites ou achats) et ne sont pas supprimés automatiquement.\n\nExemple : ${aVerifier[0].firstName||''} ${aVerifier[0].lastName||''} — ${aVerifier[0]._phone}. Contactez-moi pour les fusionner.`);return;}
+  const ex=aSupprimer.slice(0,3).map(c=>`• ${c.firstName||''} ${c.lastName||''} — ${c.phone}`).join('\n');
+  if(!confirm(`${aSupprimer.length} fiche(s) en double vont être supprimées (aucune étoile, visite ni achat).\nLa fiche la plus complète de chaque numéro est conservée.${aVerifier.length?`\n\n${aVerifier.length} autre(s) doublon(s) avec activité sont conservés pour vérification.`:''}\n\nExemples :\n${ex}\n\nCette suppression est définitive. Continuer ?`))return;
+  try{
+    for(let i=0;i<aSupprimer.length;i+=400){
+      const batch=db.batch();
+      aSupprimer.slice(i,i+400).forEach(c=>batch.delete(db.collection('customers').doc(c.id)));
+      await batch.commit();
+    }
+    consigner('Doublons membres supprimés',`${aSupprimer.length} fiche(s) Club TeMa Family en double supprimée(s)`);
+    showToast(`${aSupprimer.length} doublon(s) supprimé(s) ✓`,'success');
+  }catch(err){console.error('nettoyerDoublonsMembres:',err);showToast('Erreur lors du nettoyage. Réessayez.','error');}
 }
 
 // ── Clôture session fidélité ─────────────────────────────────
@@ -8975,6 +9028,7 @@ function renderClubTema() {
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
           <button onclick="saveStoreConfig()" style="padding:9px 20px;background:var(--primary);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">💾 Enregistrer les infos boutique</button>
           <button onclick="migrerClientsExistants()" style="padding:9px 16px;background:#f1f5f9;border:1px solid var(--border);border-radius:8px;font-size:12px;cursor:pointer;color:#475569">🔧 Migrer membres (totalVisits)</button>
+          <button onclick="nettoyerDoublonsMembres()" style="padding:9px 16px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;font-size:12px;cursor:pointer;color:#b91c1c">🧹 Nettoyer les doublons de membres</button>
         </div>
       </div>
     </details>
