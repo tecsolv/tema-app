@@ -2225,7 +2225,7 @@
     <!-- INVENTAIRE -->
     <div class="page" id="page-inventaire">
       <div class="search-bar">
-        <input class="form-control" id="search-inv" placeholder="🔍 Rechercher..." oninput="renderInventaire()">
+        <input class="form-control" id="search-inv" placeholder="🔍 Nom, référence ou code-barres..." oninput="renderInventaire()">
         <select id="filter-cat" onchange="renderInventaire()">
           <option value="">Toutes catégories</option>
         </select>
@@ -11021,13 +11021,14 @@ async function toggleKioskProduit(id) {
   } catch(err) { showToast('Erreur: ' + err.message, 'error'); }
 }
 function renderInventaire() {
-  const q = (document.getElementById('search-inv')||{}).value?.toLowerCase() || '';
+  const q = ((document.getElementById('search-inv')||{}).value || '').toLowerCase().trim();
   const cat = (document.getElementById('filter-cat')||{}).value || '';
   const fs = (document.getElementById('filter-stock')||{}).value || '';
   const fournNom = id => (fournisseurs.find(f=>f.id===id)||{nom:'—'}).nom;
 
   let filtered = produits.filter(p => {
-    if (q && !p.nom?.toLowerCase().includes(q) && !p.ref?.toLowerCase().includes(q)) return false;
+    // Recherche : nom, référence, code-barres EAN (texte ou nombre) et description
+    if (q && ![p.nom, p.ref, p.codeBarre, p.desc].some(v => String(v ?? '').toLowerCase().includes(q))) return false;
     if (cat && p.cat !== cat) return false;
     if (fs && stockStatut(p) !== fs) return false;
     if (_filtreKioskActif && p.kiosk !== true) return false;
@@ -17916,7 +17917,8 @@ function exportInventairePDF() {
   const cat = (document.getElementById('filter-cat')||{}).value||'';
   const fs = (document.getElementById('filter-stock')||{}).value||'';
   const liste = produits.filter(p => {
-    if (q && !p.nom?.toLowerCase().includes(q) && !p.ref?.toLowerCase().includes(q)) return false;
+    // Recherche : nom, référence, code-barres EAN (texte ou nombre) et description
+    if (q && ![p.nom, p.ref, p.codeBarre, p.desc].some(v => String(v ?? '').toLowerCase().includes(q))) return false;
     if (cat && p.cat !== cat) return false;
     if (fs && stockStatut(p) !== fs) return false;
     return true;
