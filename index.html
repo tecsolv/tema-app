@@ -5106,6 +5106,29 @@
   </div>
 </div>
 
+<!-- MODAL : Paiement d'un bulletin de paie -->
+<div class="modal-overlay" id="modal-rh-paiement">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>💰 Payer le bulletin</h3>
+      <button class="modal-close" onclick="closeModal('modal-rh-paiement')">×</button>
+    </div>
+    <form onsubmit="confirmerPaiementBulletin(event)">
+      <p id="rhpay-info" style="font-size:13px;font-weight:600;margin-bottom:12px"></p>
+      <div class="form-row">
+        <div class="form-group"><label>Date du paiement *</label><input class="form-control" type="date" id="rhpay-date" required></div>
+        <div class="form-group"><label>Payé par *</label><select class="form-control" id="rhpay-mode" required onchange="majModePaiementBulletin()"></select></div>
+      </div>
+      <div class="form-group" id="rhpay-banque-grp" style="display:none"><label>Banque *</label><select class="form-control" id="rhpay-banque"></select></div>
+      <p style="font-size:12px;color:var(--text-muted)">L'écriture comptable est générée automatiquement : charge de personnel (66100) contre CNPS (431), avances/prêts (422) et trésorerie.</p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modal-rh-paiement')">Annuler</button>
+        <button type="submit" class="btn btn-success" id="rhpay-btn-confirmer">✓ Confirmer le paiement</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- MODAL : Nouvelle dépense -->
 <div class="modal-overlay" id="modal-depense">
   <div class="modal" style="max-height:92vh;overflow-y:auto">
@@ -18634,7 +18657,8 @@ function ouvrirBulletin(id) {
   document.getElementById('rh-bulletin-header').innerHTML = `Statut : <strong>${b.statut}</strong>`
     + (b.creePar ? ` · Préparé par ${b.creePar}` : '')
     + (b.validePar ? ` · Validé par ${b.validePar}` : '')
-    + (b.payePar ? ` · Payé par ${b.payePar}` : '');
+    + (b.payePar ? ` · Payé par ${b.payePar}` : '')
+    + (b.numPieceComptable ? ` · Écriture ${b.numPieceComptable}` : '');
   document.getElementById('rh-bulletin-table').innerHTML = renderBulletinTable(b);
 
   const primeExc = (b.primesExceptionnelles||[])[0] || {libelle:'', montant:0};
@@ -18726,20 +18750,83 @@ async function validerBulletin() {
 }
 
 // Validé → Payé : aucune écriture sur les avances/prêts (déjà décomptées à la validation).
-async function marquerPayeBulletin() {
+// Le paiement ouvre le choix du mode de règlement puis génère l'écriture comptable OHADA du bulletin.
+function marquerPayeBulletin() {
   const id = document.getElementById('rhpaie-edit-id').value;
   const b = rhPaie.find(x => x.id === id); if (!b) return;
   if (!peutValiderPaie()) { showToast('Action réservée à Admin/Gérant', 'error'); return; }
   if (b.statut !== 'validé') { showToast('Seul un bulletin validé peut être marqué payé', 'error'); return; }
+  if ((b.salaireNet || 0) < 0) { showToast('Net à payer négatif : corrigez le bulletin avant paiement', 'error'); return; }
+  document.getElementById('rhpay-info').textContent = `${b.bulletinNumero} — ${rhNomEmploye(b.employeId)} — Net à payer : ${FCFA(b.salaireNet || 0)}`;
+  document.getElementById('rhpay-mode').innerHTML = Object.keys(MODES_PAIEMENT_DEPENSE).map(m => `<option value="${m}">${m}</option>`).join('');
+  document.getElementById('rhpay-banque').innerHTML = Object.keys(BANQUES_DEPENSE).map(x => `<option value="${x}">${x}</option>`).join('');
+  document.getElementById('rhpay-date').value = today();
+  document.getElementById('rhpay-btn-confirmer').disabled = false;
+  majModePaiementBulletin();
+  openModal('modal-rh-paiement');
+}
+
+function majModePaiementBulletin() {
+  document.getElementById('rhpay-banque-grp').style.display = document.getElementById('rhpay-mode').value === 'Banque' ? '' : 'none';
+}
+
+// Écriture de paie : Débit 66100 (brut − sanctions retenues) / Crédit 431 CNPS, 422 avances & prêts, trésorerie (net payé).
+function lignesEcriturePaie(b, compteTreso) {
+  const totalSanctions = (b.sanctions || []).reduce((s, x) => s + (x.montant || 0), 0);
+  const charge = (b.salaireBrut || 0) - totalSanctions;
+  const cnps = b.cnpsSalarie || 0;
+  const avances = (b.avanceDeduite || 0) + (b.pretEcheanceDeduite || 0);
+  const net = b.salaireNet || 0;
+  const lignes = [{ compte: '66100', intitule: libelleCompte('66100'), debit: charge, credit: 0 }];
+  if (cnps > 0) lignes.push({ compte: '431', intitule: libelleCompte('431'), debit: 0, credit: cnps });
+  if (avances > 0) lignes.push({ compte: '422', intitule: libelleCompte('422'), debit: 0, credit: avances });
+  if (net > 0) lignes.push({ compte: compteTreso, intitule: libelleCompte(compteTreso), debit: 0, credit: net });
+  return lignes;
+}
+
+async function confirmerPaiementBulletin(event) {
+  event.preventDefault();
+  const id = document.getElementById('rhpaie-edit-id').value;
+  const b = rhPaie.find(x => x.id === id); if (!b) return;
+  if (!peutValiderPaie()) { showToast('Action réservée à Admin/Gérant', 'error'); return; }
+  const mode = document.getElementById('rhpay-mode').value;
+  const banque = mode === 'Banque' ? document.getElementById('rhpay-banque').value : null;
+  const datePaiement = document.getElementById('rhpay-date').value || today();
+  const compteTreso = mode === 'Banque' ? BANQUES_DEPENSE[banque] : MODES_PAIEMENT_DEPENSE[mode];
+  const lignes = lignesEcriturePaie(b, compteTreso);
+  const totalDebit = lignes.reduce((s, l) => s + l.debit, 0);
+  const totalCredit = lignes.reduce((s, l) => s + l.credit, 0);
+  if (totalDebit !== totalCredit || totalDebit <= 0) { showToast('Écriture de paie déséquilibrée : vérifiez le bulletin', 'error'); return; }
+  document.getElementById('rhpay-btn-confirmer').disabled = true;
   try {
-    await db.collection('rh_paie').doc(id).update({
-      statut: 'payé', payePar: currentUser.label, datePaiement: firebase.firestore.FieldValue.serverTimestamp()
+    const numPiece = await genererNumPieceAtomique();
+    const bulletinRef = db.collection('rh_paie').doc(id);
+    const ecrRef = db.collection('ecritures_comptables').doc();
+    const ts = firebase.firestore.FieldValue.serverTimestamp();
+    await db.runTransaction(async (tx) => {
+      const snap = await tx.get(bulletinRef);
+      if ((snap.data() || {}).statut !== 'validé') throw new Error('STATUT_CHANGE');
+      tx.update(bulletinRef, {
+        statut: 'payé', payePar: currentUser.label, datePaiement: ts,
+        modePaiement: mode, banquePaiement: banque, datePaiementComptable: datePaiement,
+        ecritureId: ecrRef.id, numPieceComptable: numPiece, ecritureLignes: lignes
+      });
+      tx.set(ecrRef, {
+        numPiece, date: datePaiement, journal: mode === 'Espèces' ? 'CA' : 'BQ',
+        libelle: `Paie ${b.mois} — ${rhNomEmploye(b.employeId)} (${b.bulletinNumero})`, lignes,
+        totalDebit, totalCredit, reference: b.bulletinNumero,
+        auto: true, source: 'paie', bulletinId: id,
+        createdBy: currentUser.label, createdAt: ts
+      });
     });
-    consigner('Bulletin de paie marqué payé', `${b.bulletinNumero} — ${rhNomEmploye(b.employeId)}`);
-    showToast('Bulletin marqué payé', 'success');
+    consigner('Bulletin de paie marqué payé', `${b.bulletinNumero} — ${rhNomEmploye(b.employeId)} — ${mode}${banque ? ' ' + banque : ''} — écriture ${numPiece}`);
+    showToast(`Bulletin payé — écriture ${numPiece} générée`, 'success');
+    closeModal('modal-rh-paiement');
     closeModal('modal-rh-bulletin');
   } catch (e) {
-    showToast('Erreur : ' + e.message, 'error');
+    console.error('Erreur paiement bulletin:', e);
+    showToast(e.message === 'STATUT_CHANGE' ? 'Ce bulletin n\'est plus au statut « validé » (déjà payé ou annulé).' : 'Erreur lors du paiement du bulletin. Réessayez.', 'error');
+    document.getElementById('rhpay-btn-confirmer').disabled = false;
   }
 }
 
@@ -18765,12 +18852,33 @@ async function annulerBulletin() {
   const b = rhPaie.find(x => x.id === id); if (!b) return;
   if (!peutValiderPaie()) { showToast('Action réservée à Admin/Gérant', 'error'); return; }
   if (b.statut !== 'validé' && b.statut !== 'payé') { showToast('Seul un bulletin validé ou payé peut être annulé', 'error'); return; }
-  if (!confirm(`Annuler le bulletin ${b.bulletinNumero} ? Les échéances d'avances/prêts déjà décomptées ne seront pas restaurées automatiquement.`)) return;
+  const avecEcriture = b.statut === 'payé' && Array.isArray(b.ecritureLignes) && b.ecritureLignes.length;
+  if (!confirm(`Annuler le bulletin ${b.bulletinNumero} ? Les échéances d'avances/prêts déjà décomptées ne seront pas restaurées automatiquement.` + (avecEcriture ? `\n\nL'écriture comptable ${b.numPieceComptable || ''} sera contre-passée (écriture inverse).` : ''))) return;
   try {
-    await db.collection('rh_paie').doc(id).update({
-      statut: 'annulé', modifiePar: currentUser.label, dateModification: firebase.firestore.FieldValue.serverTimestamp()
-    });
-    consigner('Bulletin de paie annulé', `${b.bulletinNumero} — ${rhNomEmploye(b.employeId)}`);
+    const ts = firebase.firestore.FieldValue.serverTimestamp();
+    if (avecEcriture) {
+      const numPiece = await genererNumPieceAtomique();
+      const bulletinRef = db.collection('rh_paie').doc(id);
+      await db.runTransaction(async (tx) => {
+        const snap = await tx.get(bulletinRef);
+        const statutActuel = (snap.data() || {}).statut;
+        if (statutActuel !== 'payé') throw new Error('STATUT_CHANGE');
+        const inverse = b.ecritureLignes.map(l => ({ compte: l.compte, intitule: l.intitule, debit: l.credit || 0, credit: l.debit || 0 }));
+        const total = inverse.reduce((s, l) => s + l.debit, 0);
+        tx.update(bulletinRef, { statut: 'annulé', modifiePar: currentUser.label, dateModification: ts, numPieceAnnulation: numPiece });
+        tx.set(db.collection('ecritures_comptables').doc(), {
+          numPiece, date: today(), journal: b.modePaiement === 'Espèces' ? 'CA' : 'BQ',
+          libelle: `Annulation paie ${b.mois} — ${rhNomEmploye(b.employeId)} (${b.bulletinNumero})`, lignes: inverse,
+          totalDebit: total, totalCredit: total, reference: b.numPieceComptable || b.bulletinNumero,
+          auto: true, source: 'paie_annulation', bulletinId: id, createdBy: currentUser.label, createdAt: ts
+        });
+      });
+    } else {
+      await db.collection('rh_paie').doc(id).update({
+        statut: 'annulé', modifiePar: currentUser.label, dateModification: ts
+      });
+    }
+    consigner('Bulletin de paie annulé', `${b.bulletinNumero} — ${rhNomEmploye(b.employeId)}` + (avecEcriture ? ' — écriture contre-passée' : ''));
     showToast('Bulletin annulé', 'success');
     closeModal('modal-rh-bulletin');
   } catch (e) {
