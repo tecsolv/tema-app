@@ -1926,6 +1926,7 @@
       <div class="nav-section" onclick="toggleNavGroup(this)"><span class="nav-group-arrow">▶</span>Finance</div>
       <div class="nav-group-body">
         <div class="nav-item" id="nav-comptabilite" onclick="navigate('comptabilite')" style="display:none"><span class="icon">📒</span> Comptabilité</div>
+        <div class="nav-item" id="nav-depenses" onclick="navigate('depenses')" style="display:none"><span class="icon">🧾</span> Dépenses</div>
         <div class="nav-item" id="nav-rapprochement" onclick="navigate('rapprochement')" style="display:none"><span class="icon">💰</span> Trésorerie</div>
         <div class="nav-item" id="nav-mobilemoney" onclick="navigate('mobilemoney')"><span class="icon">📱</span> Mobile Money</div>
         <div class="nav-item" id="nav-rentabilite" onclick="navigate('rentabilite')" style="display:none"><span class="icon">📈</span> Rentabilité</div>
@@ -2462,6 +2463,42 @@
             <table><thead><tr><th>Date</th><th>Heure</th><th>Type</th><th>Caisse</th><th>Employé concerné</th><th>Responsable</th><th>Détail</th><th>Motif</th></tr></thead>
             <tbody id="audit-caisses-body"></tbody></table>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DÉPENSES -->
+    <div class="page" id="page-depenses">
+      <div class="alert alert-info no-print">🧾 Dépenses courantes de la boutique (électricité, eau, internet, recharges, réparations, entretien…). Chaque dépense génère automatiquement l'écriture comptable OHADA correspondante. Accès : Admin, Gérant et Comptable.</div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-body" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+          <div class="form-group" style="margin:0"><label>Mois</label><input type="month" class="form-control" id="dep-filtre-mois" onchange="renderDepenses()"></div>
+          <div class="form-group" style="margin:0"><label>Catégorie</label><select class="form-control" id="dep-filtre-cat" onchange="renderDepenses()"><option value="">Toutes</option></select></div>
+          <div class="form-group" style="margin:0"><label>Paiement</label><select class="form-control" id="dep-filtre-mode" onchange="renderDepenses()"><option value="">Tous</option></select></div>
+          <button class="btn btn-primary" onclick="ouvrirModalDepense()">➕ Nouvelle dépense</button>
+          <button class="btn btn-outline" onclick="exporterDepensesCSV()">⬇️ Export CSV</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="dep-kpis"></div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><h2>📊 Répartition par catégorie</h2></div>
+        <div class="card-body" id="dep-repartition"></div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><h2>🔁 Dépenses récurrentes du mois</h2><span style="font-size:12px;color:var(--text-muted)">Cochez « Répéter chaque mois » à la saisie pour ajouter une dépense ici</span></div>
+        <div class="card-body" id="dep-recurrentes"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h2>📋 Détail des dépenses</h2></div>
+        <div class="card-body table-wrap">
+          <table><thead><tr>
+            <th>Date</th><th>Catégorie</th><th>Description</th><th>Paiement</th><th>N° pièce</th><th style="text-align:right">Montant</th><th>Justificatif</th><th>Saisi par</th><th></th>
+          </tr></thead><tbody id="dep-body"></tbody></table>
         </div>
       </div>
     </div>
@@ -5069,6 +5106,52 @@
   </div>
 </div>
 
+<!-- MODAL : Nouvelle dépense -->
+<div class="modal-overlay" id="modal-depense">
+  <div class="modal" style="max-height:92vh;overflow-y:auto">
+    <div class="modal-header">
+      <h3>🧾 Nouvelle dépense</h3>
+      <button class="modal-close" onclick="closeModal('modal-depense')">×</button>
+    </div>
+    <form onsubmit="enregistrerDepense(event)">
+      <div class="form-row">
+        <div class="form-group"><label>Date *</label><input class="form-control" type="date" id="dep-date" required></div>
+        <div class="form-group"><label>Montant (FCFA) *</label><input class="form-control" type="number" min="1" step="1" id="dep-montant" required placeholder="Ex : 25000" style="text-align:right"></div>
+      </div>
+      <div class="form-group"><label>Catégorie *</label><select class="form-control" id="dep-cat" required onchange="majFormDepense()"></select>
+        <div id="dep-cat-info" style="font-size:11px;color:var(--text-muted);margin-top:4px"></div>
+      </div>
+      <div class="form-group"><label>Description / bénéficiaire *</label><input class="form-control" id="dep-libelle" required maxlength="120" placeholder="Ex : Facture CIE novembre, réparation climatiseur…"></div>
+      <div class="form-row">
+        <div class="form-group"><label>Payé par *</label><select class="form-control" id="dep-mode" required onchange="majFormDepense()"></select></div>
+        <div class="form-group" id="dep-banque-grp" style="display:none"><label>Banque *</label><select class="form-control" id="dep-banque"></select></div>
+        <div class="form-group" id="dep-caisse-grp"><label>Espèces prises dans…</label><select class="form-control" id="dep-session"></select></div>
+      </div>
+      <div class="form-group"><label>N° de facture / référence</label><input class="form-control" id="dep-reference" maxlength="60" placeholder="Ex : Facture n°123, reçu…"></div>
+      <div class="form-group"><label>Photo du justificatif (facultatif)</label>
+        <input class="form-control" type="file" accept="image/*" id="dep-photo" onchange="chargerPhotoDepense(this)">
+        <img id="dep-photo-preview" alt="Aperçu du justificatif" style="display:none;max-width:100%;max-height:160px;margin-top:8px;border-radius:8px;border:1px solid var(--border)">
+      </div>
+      <div class="form-group" id="dep-recurrente-grp"><label style="display:flex;align-items:center;gap:8px;font-weight:500"><input type="checkbox" id="dep-recurrente"> Répéter chaque mois (à valider le mois suivant)</label></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modal-depense')">Annuler</button>
+        <button type="submit" class="btn btn-primary" id="dep-btn-enregistrer">Enregistrer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL : Justificatif de dépense -->
+<div class="modal-overlay" id="modal-depense-photo">
+  <div class="modal" style="max-height:92vh;overflow-y:auto">
+    <div class="modal-header">
+      <h3>📎 Justificatif</h3>
+      <button class="modal-close" onclick="closeModal('modal-depense-photo')">×</button>
+    </div>
+    <img id="dep-photo-affichage" alt="Justificatif de la dépense" style="max-width:100%;border-radius:8px">
+  </div>
+</div>
+
 <!-- MODAL : Comptage de caisse à la clôture -->
 <div class="pos-modal-overlay" id="modal-comptage-caisse">
   <div class="pos-modal-box" style="width:460px;max-height:92vh;overflow-y:auto">
@@ -5080,6 +5163,7 @@
       <div style="display:flex;justify-content:space-between"><span>Fonds d'ouverture</span><strong id="cpt-fonds">—</strong></div>
       <div style="display:flex;justify-content:space-between"><span>+ Ventes en espèces</span><strong id="cpt-ventes">—</strong></div>
       <div style="display:flex;justify-content:space-between"><span>− Versements en banque</span><strong id="cpt-versements">—</strong></div>
+      <div style="display:flex;justify-content:space-between"><span>− Dépenses payées en espèces</span><strong id="cpt-depenses">—</strong></div>
       <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:4px"><span>Fond théorique</span><strong id="cpt-theorique">—</strong></div>
       <div style="display:flex;justify-content:space-between"><span>Espèces comptées</span><strong id="cpt-compte">0 FCFA</strong></div>
       <div style="display:flex;justify-content:space-between;font-size:15px"><span>Écart (compté − théorique)</span><strong id="cpt-ecart">—</strong></div>
@@ -6754,6 +6838,19 @@ function demarrerListeners() {
     unsubscribers.push(u16, u17);
   }
 
+  // Listeners Dépenses (Admin / Gérant / Comptable)
+  if (peutGererDepenses()) {
+    const uDep = db.collection('depenses').orderBy('date', 'desc').limit(500).onSnapshot(snap => {
+      depenses = snap.docs.map(d => ({id: d.id, ...d.data()}));
+      if (document.getElementById('page-depenses')?.classList.contains('active')) renderDepenses();
+    }, err => console.error('depenses:', err));
+    const uDepRec = db.collection('depenses_recurrentes').onSnapshot(snap => {
+      depensesRecurrentes = snap.docs.map(d => ({id: d.id, ...d.data()}));
+      if (document.getElementById('page-depenses')?.classList.contains('active')) renderDepenses();
+    }, err => console.error('depenses_recurrentes:', err));
+    unsubscribers.push(uDep, uDepRec);
+  }
+
   // Listeners TeMa Media Center — collections strictes : media_devices, media_commands,
   // media_state, media_playlists, media_tracks. Lus par tous les rôles (lecture seule pour
   // les non-Admin) ; les écritures restent réservées à l'Admin dans les fonctions mc...
@@ -6991,7 +7088,7 @@ const MODULES_NAV_IDS = {
   sales: ['nav-caisse-journal','nav-pos','topbar-action-vente'],
   stock: ['nav-inventaire'],
   purchases: ['nav-section-achats','nav-categories','nav-fournisseurs','nav-commandes'],
-  reports: ['nav-rapports','nav-comptabilite','nav-rapprochement','nav-alertes','nav-rentabilite'],
+  reports: ['nav-rapports','nav-comptabilite','nav-depenses','nav-rapprochement','nav-alertes','nav-rentabilite'],
   hr: ['nav-section-rh','nav-rh-employes','nav-rh-contrats','nav-rh-presences','nav-presences','nav-rh-absences','nav-rh-planning','nav-rh-formations','nav-rh-avances','nav-rh-paie','nav-rh-dashboard','nav-rh-parametres'],
   mobile_money: ['nav-mobilemoney','topbar-action-mm'],
   services: ['nav-services','topbar-action-services'],
@@ -7016,7 +7113,7 @@ function appliquerFiltrePermissionsEmployes() {
 
 function appliquerFiltreNavigation(isAdmin, isGerant, isComptable, isMagasinier) {
   // Masquer tous les items optionnels d'abord
-  ['nav-comptabilite','nav-rapprochement','nav-rentabilite',
+  ['nav-comptabilite','nav-depenses','nav-rapprochement','nav-rentabilite',
    'nav-admin-section','nav-comptes','nav-suivicaisse','nav-journal','nav-support','nav-media-center','nav-reinitialisation','nav-club-tema','nav-pos','nav-presences',
    'nav-section-rh','nav-rh-employes','nav-rh-contrats','nav-rh-dashboard',
    'nav-rh-presences','nav-rh-absences','nav-rh-planning','nav-rh-parametres','nav-rh-avances','nav-rh-paie','nav-rh-formations'].forEach(id => {
@@ -7027,6 +7124,7 @@ function appliquerFiltreNavigation(isAdmin, isGerant, isComptable, isMagasinier)
   // Comptabilité + Trésorerie + Rentabilité : Gérant et Comptable
   if (isGerant || isComptable) {
     document.getElementById('nav-comptabilite').style.display = 'flex';
+    document.getElementById('nav-depenses').style.display = 'flex';
     document.getElementById('nav-rapprochement').style.display = 'flex';
     document.getElementById('nav-rentabilite').style.display = 'flex';
   }
@@ -9309,6 +9407,14 @@ const COUPURES_CAISSE = [
 ];
 let _comptageCtx = null;
 
+async function totalDepensesEspecesSession(sessionId) {
+  const snap = await db.collection('depenses').where('sessionId', '==', sessionId).get();
+  return snap.docs.reduce((s, d) => {
+    const x = d.data();
+    return x.statut === 'annulée' || x.modePaiement !== 'Espèces' ? s : s + (x.montant || 0);
+  }, 0);
+}
+
 async function calculerFondTheoriqueSession(session) {
   const fondsOuverture = session.fondsCaisse || 0;
   const ventesEspeces = ventesCaisse
@@ -9316,7 +9422,8 @@ async function calculerFondTheoriqueSession(session) {
     .reduce((s, v) => s + (v.montant || 0), 0);
   const depSnap = await db.collection('bank_deposits').where('sessionId', '==', session.id).get();
   const versements = depSnap.docs.reduce((s, d) => s + (d.data().montant || 0), 0);
-  return { fondsOuverture, ventesEspeces, versements, theorique: fondsOuverture + ventesEspeces - versements };
+  const depensesEspeces = await totalDepensesEspecesSession(session.id);
+  return { fondsOuverture, ventesEspeces, versements, depensesEspeces, theorique: fondsOuverture + ventesEspeces - versements - depensesEspeces };
 }
 
 async function ouvrirComptageCaisse(mode) {
@@ -9332,6 +9439,7 @@ async function ouvrirComptageCaisse(mode) {
   document.getElementById('cpt-fonds').textContent = posF(_comptageCtx.fondsOuverture);
   document.getElementById('cpt-ventes').textContent = posF(_comptageCtx.ventesEspeces);
   document.getElementById('cpt-versements').textContent = posF(_comptageCtx.versements);
+  document.getElementById('cpt-depenses').textContent = posF(_comptageCtx.depensesEspeces);
   document.getElementById('cpt-theorique').textContent = posF(_comptageCtx.theorique);
   document.getElementById('cpt-justif').value = '';
   document.getElementById('cpt-btn-valider').disabled = false;
@@ -9383,7 +9491,7 @@ async function validerComptageCaisse() {
     especesComptees: total, fondsTheorique: ctx.theorique, ecartCaisse: ecart,
     ecartStatut: ecart === 0 ? 'conforme' : (abs < 5000 ? 'mineur' : 'critique'),
     ecartJustification: justif, comptageCoupures: coupures,
-    ventesEspecesSession: ctx.ventesEspeces, versementsBanqueSession: ctx.versements,
+    ventesEspecesSession: ctx.ventesEspeces, versementsBanqueSession: ctx.versements, depensesEspecesSession: ctx.depensesEspeces,
     comptageHeure: posDateHeure(), comptagePar: currentUser?.label || '—'
   };
   if (ecart !== 0) {
@@ -9980,7 +10088,8 @@ async function genererRapportZ() {
   const depSnap = await db.collection('bank_deposits').where('sessionId', '==', s.id).get();
   const depositsList = depSnap.docs.map(d => d.data());
   const totalVersementsBanque = depositsList.reduce((sum, d) => sum + (d.montant || 0), 0);
-  const totalTheorique = fondsOuverture + ventesEspeces - totalVersementsBanque;
+  const totalDepensesEspeces = await totalDepensesEspecesSession(s.id);
+  const totalTheorique = fondsOuverture + ventesEspeces - totalVersementsBanque - totalDepensesEspeces;
   const rowB = v => `<tr><td style="padding:2px 4px;border:1px solid #000">${v.toLocaleString('fr-FR')} FCFA</td><td style="padding:2px 4px;border:1px solid #000;text-align:center">&nbsp;</td><td style="padding:2px 4px;border:1px solid #000;text-align:right">&nbsp;</td></tr>`;
   const emptyRow = `<tr><td style="padding:2px 4px;border:1px solid #000">&nbsp;</td><td style="padding:2px 4px;border:1px solid #000">&nbsp;</td><td style="padding:2px 4px;border:1px solid #000">&nbsp;</td></tr>`;
   const thBil = `<tr style="background:#ddd"><th style="padding:2px 4px;border:1px solid #000;text-align:left">Coupure</th><th style="padding:2px 4px;border:1px solid #000;text-align:center;width:22%">Q'té</th><th style="padding:2px 4px;border:1px solid #000;text-align:right;width:28%">Total</th></tr>`;
@@ -10206,7 +10315,7 @@ const pageTitles = {
   comptes:'Gestion de Comptes (Admin)', journal:"Journal d'Activité (Admin)", tresorerie:'Trésorerie & Comptabilité (Admin)',
   reinitialisation:'Réinitialisation avant Ouverture (Admin)', support:'Support — Messages des Employés (Admin)',
   'media-center':'TeMa Media Center',
-  comptabilite:'Comptabilité OHADA', rapprochement:'Trésorerie — Rapprochement',
+  comptabilite:'Comptabilité OHADA', depenses:'Dépenses — Charges de la boutique', rapprochement:'Trésorerie — Rapprochement',
   mobilemoney:'Mobile Money — Transactions & Commissions',
   services:'Services Numériques', rentabilite:'Rentabilité Avancée',
   caisse:'Journal de Caisse', suivicaisse:'Suivi de Caisse (Admin)',
@@ -10387,6 +10496,7 @@ function rafraichirPage(page) {
   else if (page === 'caisse') renderCaissePage();
   else if (page === 'suivicaisse') renderSuiviCaisse();
   else if (page === 'comptabilite') renderComptabilite();
+  else if (page === 'depenses') renderDepenses();
   else if (page === 'rapprochement') renderRapprochement();
   else if (page === 'mobilemoney') renderMobileMoney();
   else if (page === 'services') renderServices();
@@ -13091,6 +13201,7 @@ const PLAN_COMPTABLE_OHADA = [
   { numero_compte: '39', intitule_compte: 'Dépréciation des stocks', classe: '3', actif: true, date_creation: '2026-06-14' },
   // CLASSE 4 — Tiers
   { numero_compte: '401', intitule_compte: 'Fournisseurs', classe: '4', actif: true, date_creation: '2026-06-14' },
+  { numero_compte: '462', intitule_compte: 'Associés — comptes courants (dépenses personnelles du propriétaire)', classe: '4', actif: true, date_creation: '2026-12-20' },
   { numero_compte: '409', intitule_compte: 'Avances fournisseurs', classe: '4', actif: true, date_creation: '2026-06-14' },
   { numero_compte: '411', intitule_compte: 'Clients', classe: '4', actif: true, date_creation: '2026-06-14' },
   { numero_compte: '421', intitule_compte: 'Personnel', classe: '4', actif: true, date_creation: '2026-06-14' },
@@ -13124,6 +13235,7 @@ const PLAN_COMPTABLE_OHADA = [
   // CLASSE 6 — Charges
   { numero_compte: '601',   intitule_compte: 'Achats marchandises',      classe: '6', actif: true, date_creation: '2026-06-14' },
   { numero_compte: '60100', intitule_compte: 'Achats marchandises',      classe: '6', actif: true, date_creation: '2026-08-22' },
+  { numero_compte: '605',   intitule_compte: "Fournitures d'entretien et petit matériel", classe: '6', actif: true, date_creation: '2026-12-20' },
   { numero_compte: '622',   intitule_compte: 'Loyers',                   classe: '6', actif: true, date_creation: '2026-06-14' },
   { numero_compte: '62200', intitule_compte: 'Loyers et charges loc.',   classe: '6', actif: true, date_creation: '2026-08-22' },
   { numero_compte: '624', intitule_compte: 'Entretien', classe: '6', actif: true, date_creation: '2026-06-14' },
@@ -13412,6 +13524,272 @@ async function confirmerVersementBanque() {
     console.error('Erreur versement banque:', err);
     showToast('Erreur lors du versement. Réessayez.', 'error');
   }
+}
+
+// ═══ DÉPENSES — charges courantes de la boutique (écriture OHADA automatique) ═══
+const CATEGORIES_DEPENSE = [
+  { k:'cie',        lbl:'Électricité (CIE)',                   ico:'💡', compte:'632' },
+  { k:'eau',        lbl:'Eau (SODECI)',                        ico:'🚰', compte:'631' },
+  { k:'internet',   lbl:'Internet & abonnements',              ico:'🌐', compte:'633' },
+  { k:'recharge',   lbl:'Recharges téléphoniques',             ico:'📱', compte:'633' },
+  { k:'loyer',      lbl:'Loyer',                               ico:'🏠', compte:'622' },
+  { k:'reparation', lbl:'Réparations & maintenance',           ico:'🔧', compte:'624' },
+  { k:'entretien',  lbl:"Produits d'entretien & fournitures",  ico:'🧴', compte:'605' },
+  { k:'transport',  lbl:'Transport & carburant',               ico:'⛽', compte:'634' },
+  { k:'assurance',  lbl:'Assurances',                          ico:'🛡️', compte:'625' },
+  { k:'impots',     lbl:'Impôts & taxes',                      ico:'🏛️', compte:'641' },
+  { k:'banque',     lbl:'Frais bancaires',                     ico:'🏦', compte:'635' },
+  { k:'autres',     lbl:'Autres charges',                      ico:'📎', compte:'651' },
+  { k:'foyer',      lbl:'Foyer — dépenses personnelles du propriétaire', ico:'🏡', compte:'462', horsExploitation:true }
+];
+const MODES_PAIEMENT_DEPENSE = { 'Espèces':'571', 'Orange Money':'5311', 'MTN MoMo':'5312', 'Wave':'5313', 'Moov Money':'5314', 'Banque':'521' };
+const BANQUES_DEPENSE = { 'BICICI':'5216', 'Ecobank':'5214', 'NSIA':'5211', 'SGCI':'5212', 'BNI':'5213', 'UBA':'5215' };
+let depenses = [];
+let depensesRecurrentes = [];
+let _depPhoto = null;
+let _depRecurrenteId = null;
+
+function peutGererDepenses() { return estGerantOuAdmin() || isComptableReel(); }
+function depCat(k) { return CATEGORIES_DEPENSE.find(c => c.k === k) || { k, lbl: k || '—', ico:'📎', compte:'651' }; }
+function escDep(s) { return String(s ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+function depFmt(n) { return new Intl.NumberFormat('fr-FR').format(Math.round(n || 0)) + ' FCFA'; }
+
+function initFiltresDepenses() {
+  const moisEl = document.getElementById('dep-filtre-mois');
+  if (moisEl && !moisEl.value) moisEl.value = today().slice(0, 7);
+  const catEl = document.getElementById('dep-filtre-cat');
+  if (catEl && catEl.options.length <= 1) catEl.innerHTML = '<option value="">Toutes</option>' + CATEGORIES_DEPENSE.map(c => `<option value="${c.k}">${c.ico} ${escDep(c.lbl)}</option>`).join('');
+  const modeEl = document.getElementById('dep-filtre-mode');
+  if (modeEl && modeEl.options.length <= 1) modeEl.innerHTML = '<option value="">Tous</option>' + Object.keys(MODES_PAIEMENT_DEPENSE).map(m => `<option value="${m}">${m}</option>`).join('');
+}
+
+function depensesFiltrees() {
+  const mois = document.getElementById('dep-filtre-mois')?.value || '';
+  const cat = document.getElementById('dep-filtre-cat')?.value || '';
+  const mode = document.getElementById('dep-filtre-mode')?.value || '';
+  return depenses.filter(d =>
+    (!mois || (d.date || '').startsWith(mois)) && (!cat || d.categorie === cat) && (!mode || d.modePaiement === mode)
+  ).sort((a, b) => (b.date || '').localeCompare(a.date || '') || ((b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)));
+}
+
+function renderDepenses() {
+  if (!document.getElementById('dep-body')) return;
+  if (!peutGererDepenses()) { document.getElementById('dep-body').innerHTML = '<tr><td colspan="9" style="text-align:center;padding:30px;color:var(--text-muted)">Accès réservé à l\'Admin, au Gérant et au Comptable.</td></tr>'; return; }
+  initFiltresDepenses();
+  const liste = depensesFiltrees();
+  const valides = liste.filter(d => d.statut !== 'annulée');
+  const charges = valides.filter(d => !depCat(d.categorie).horsExploitation);
+  const foyer = valides.filter(d => depCat(d.categorie).horsExploitation);
+  const totalCharges = charges.reduce((s, d) => s + (d.montant || 0), 0);
+  const totalFoyer = foyer.reduce((s, d) => s + (d.montant || 0), 0);
+  const annee = (document.getElementById('dep-filtre-mois')?.value || today()).slice(0, 4);
+  const totalAnnee = depenses.filter(d => d.statut !== 'annulée' && (d.date || '').startsWith(annee) && !depCat(d.categorie).horsExploitation).reduce((s, d) => s + (d.montant || 0), 0);
+
+  const parCat = {};
+  charges.forEach(d => { parCat[d.categorie] = (parCat[d.categorie] || 0) + (d.montant || 0); });
+  const classement = Object.entries(parCat).sort((a, b) => b[1] - a[1]);
+
+  document.getElementById('dep-kpis').innerHTML = `
+    <div class="kpi-card danger"><div class="kpi-icon">🧾</div><div class="kpi-info"><h3>${depFmt(totalCharges)}</h3><p>Charges de la période</p></div></div>
+    <div class="kpi-card accent"><div class="kpi-icon">📅</div><div class="kpi-info"><h3>${depFmt(totalAnnee)}</h3><p>Charges de l'année ${escDep(annee)}</p></div></div>
+    <div class="kpi-card"><div class="kpi-icon">🏆</div><div class="kpi-info"><h3>${classement.length ? depCat(classement[0][0]).ico + ' ' + escDep(depCat(classement[0][0]).lbl) : '—'}</h3><p>Poste le plus élevé${classement.length ? ' — ' + depFmt(classement[0][1]) : ''}</p></div></div>
+    <div class="kpi-card"><div class="kpi-icon">🏡</div><div class="kpi-info"><h3>${depFmt(totalFoyer)}</h3><p>Foyer / personnel (hors charges)</p></div></div>`;
+
+  const max = classement.length ? classement[0][1] : 1;
+  document.getElementById('dep-repartition').innerHTML = classement.map(([k, v]) => `
+    <div style="display:flex;align-items:center;gap:6px 10px;margin-bottom:10px;font-size:13px;flex-wrap:wrap">
+      <div style="flex:1 1 200px;min-width:0">${depCat(k).ico} ${escDep(depCat(k).lbl)}</div>
+      <div style="flex:2 1 120px;min-width:0;background:var(--surface-2);border-radius:6px;height:14px;overflow:hidden"><div style="width:${Math.max(2, Math.round(v / max * 100))}%;height:100%;background:var(--primary)"></div></div>
+      <div style="flex:0 0 120px;text-align:right;font-weight:600">${depFmt(v)}</div>
+    </div>`).join('') || '<p style="color:var(--text-muted);margin:0">Aucune dépense sur cette période.</p>';
+
+  const moisReel = today().slice(0, 7);
+  document.getElementById('dep-recurrentes').innerHTML = depensesRecurrentes.filter(r => r.actif !== false).map(r => {
+    const faite = depenses.some(d => d.recurrenteId === r.id && (d.date || '').startsWith(moisReel) && d.statut !== 'annulée');
+    return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;flex-wrap:wrap">
+      <div style="flex:1;min-width:200px">${depCat(r.categorie).ico} <strong>${escDep(r.libelle)}</strong> <span style="color:var(--text-muted)">· ${escDep(depCat(r.categorie).lbl)} · ${escDep(r.modePaiement)}</span></div>
+      <div style="width:130px;text-align:right">≈ ${depFmt(r.montant)}</div>
+      ${faite ? '<span style="color:var(--success);font-weight:600">✅ Saisie ce mois</span>' : `<button class="btn btn-sm btn-primary" onclick="ouvrirModalDepense('${r.id}')">Saisir</button>`}
+      <button class="btn btn-sm btn-outline" title="Retirer des récurrentes" onclick="retirerDepenseRecurrente('${r.id}')">🗑</button>
+    </div>`;
+  }).join('') || '<p style="color:var(--text-muted);margin:0">Aucune dépense récurrente. Cochez « Répéter chaque mois » lors d\'une saisie (CIE, internet, loyer…).</p>';
+
+  document.getElementById('dep-body').innerHTML = liste.map(d => {
+    const annulee = d.statut === 'annulée';
+    const style = annulee ? 'text-decoration:line-through;color:var(--text-muted)' : '';
+    const paiement = d.modePaiement + (d.banque ? ' — ' + d.banque : '') + (d.caisseNom ? ' (' + d.caisseNom + ')' : '');
+    return `<tr style="${style}">
+      <td>${escDep(d.date)}</td>
+      <td>${depCat(d.categorie).ico} ${escDep(depCat(d.categorie).lbl)}</td>
+      <td>${escDep(d.libelle)}${d.reference ? `<div style="font-size:11px;color:var(--text-muted)">Réf. ${escDep(d.reference)}</div>` : ''}${annulee ? `<div style="font-size:11px">Annulée : ${escDep(d.motifAnnulation || '')}</div>` : ''}</td>
+      <td>${escDep(paiement)}</td>
+      <td style="font-size:12px">${escDep(d.numPiece || '—')}</td>
+      <td style="text-align:right;font-weight:700">${depFmt(d.montant)}</td>
+      <td>${d.aJustificatif ? `<button class="btn btn-sm btn-outline" onclick="voirJustificatifDepense('${d.id}')">📎 Voir</button>` : '—'}</td>
+      <td style="font-size:12px">${escDep(d.createdBy || '—')}</td>
+      <td>${annulee ? '' : `<button class="btn btn-sm btn-danger" onclick="annulerDepense('${d.id}')">Annuler</button>`}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:30px">Aucune dépense pour cette sélection</td></tr>';
+}
+
+function ouvrirModalDepense(recurrenteId) {
+  if (!peutGererDepenses()) { showToast('Action réservée à l\'Admin, au Gérant et au Comptable', 'error'); return; }
+  const rec = recurrenteId ? depensesRecurrentes.find(r => r.id === recurrenteId) : null;
+  _depRecurrenteId = rec ? rec.id : null;
+  _depPhoto = null;
+  document.getElementById('dep-cat').innerHTML = CATEGORIES_DEPENSE.map(c => `<option value="${c.k}">${c.ico} ${escDep(c.lbl)}</option>`).join('');
+  document.getElementById('dep-mode').innerHTML = Object.keys(MODES_PAIEMENT_DEPENSE).map(m => `<option value="${m}">${m}</option>`).join('');
+  document.getElementById('dep-banque').innerHTML = Object.keys(BANQUES_DEPENSE).map(b => `<option value="${b}">${b}</option>`).join('');
+  const sessionsOuvertes = sessionsCaisseAll.filter(s => s.statutSession === 'ouverte' || s.statutSession === 'en_pause');
+  document.getElementById('dep-session').innerHTML = '<option value="">Caisse générale / coffre (hors tiroir)</option>' +
+    sessionsOuvertes.map(s => `<option value="${s.id}">Tiroir — ${escDep(s.caisseNom || 'Caisse')} (${escDep(s.utilisateurNom || '—')})</option>`).join('');
+  document.getElementById('dep-date').value = today();
+  document.getElementById('dep-montant').value = rec ? rec.montant : '';
+  document.getElementById('dep-cat').value = rec ? rec.categorie : CATEGORIES_DEPENSE[0].k;
+  document.getElementById('dep-libelle').value = rec ? rec.libelle : '';
+  document.getElementById('dep-mode').value = rec ? rec.modePaiement : 'Espèces';
+  if (rec?.banque) document.getElementById('dep-banque').value = rec.banque;
+  document.getElementById('dep-reference').value = '';
+  document.getElementById('dep-photo').value = '';
+  document.getElementById('dep-photo-preview').style.display = 'none';
+  document.getElementById('dep-recurrente').checked = false;
+  document.getElementById('dep-recurrente-grp').style.display = rec ? 'none' : '';
+  document.getElementById('dep-btn-enregistrer').disabled = false;
+  majFormDepense();
+  openModal('modal-depense');
+}
+
+function majFormDepense() {
+  const cat = depCat(document.getElementById('dep-cat').value);
+  document.getElementById('dep-cat-info').textContent = `Compte comptable : ${libelleCompte(cat.compte)}` + (cat.horsExploitation ? ' — non compté dans les charges de la boutique' : '');
+  const mode = document.getElementById('dep-mode').value;
+  document.getElementById('dep-banque-grp').style.display = mode === 'Banque' ? '' : 'none';
+  document.getElementById('dep-caisse-grp').style.display = mode === 'Espèces' ? '' : 'none';
+}
+
+function chargerPhotoDepense(input) {
+  const f = input.files && input.files[0];
+  if (!f) { _depPhoto = null; document.getElementById('dep-photo-preview').style.display = 'none'; return; }
+  const reader = new FileReader();
+  reader.onload = () => comprimerImageDataUrl(reader.result, 1000, 0.6, data => {
+    _depPhoto = data;
+    const img = document.getElementById('dep-photo-preview');
+    img.src = data; img.style.display = 'block';
+  });
+  reader.readAsDataURL(f);
+}
+
+async function enregistrerDepense(event) {
+  event.preventDefault();
+  if (!peutGererDepenses()) { showToast('Action réservée à l\'Admin, au Gérant et au Comptable', 'error'); return; }
+  const g = id => document.getElementById(id);
+  const montant = Math.round(parseFloat(g('dep-montant').value) || 0);
+  const date = g('dep-date').value;
+  const catKey = g('dep-cat').value;
+  const libelle = g('dep-libelle').value.trim();
+  const mode = g('dep-mode').value;
+  const banque = mode === 'Banque' ? g('dep-banque').value : null;
+  if (montant <= 0) { showToast('Montant invalide', 'error'); return; }
+  if (!date || !libelle) { showToast('Date et description obligatoires', 'error'); return; }
+  const cat = depCat(catKey);
+  const sessionId = mode === 'Espèces' ? (g('dep-session').value || null) : null;
+  const session = sessionId ? sessionsCaisseAll.find(s => s.id === sessionId) : null;
+  g('dep-btn-enregistrer').disabled = true;
+  try {
+    const depRef = db.collection('depenses').doc();
+    const ecrRef = db.collection('ecritures_comptables').doc();
+    const numPiece = await genererNumPieceAtomique();
+    const compteTreso = mode === 'Banque' ? BANQUES_DEPENSE[banque] : MODES_PAIEMENT_DEPENSE[mode];
+    const reference = g('dep-reference').value.trim();
+    const lignes = [
+      { compte: cat.compte, intitule: libelleCompte(cat.compte), debit: montant, credit: 0 },
+      { compte: compteTreso, intitule: libelleCompte(compteTreso), debit: 0, credit: montant }
+    ];
+    const ts = firebase.firestore.FieldValue.serverTimestamp();
+    const batch = db.batch();
+    const nouvelleRec = g('dep-recurrente').checked && !_depRecurrenteId ? db.collection('depenses_recurrentes').doc() : null;
+    batch.set(depRef, {
+      date, categorie: catKey, categorieLabel: cat.lbl, compteCharge: cat.compte, libelle, montant,
+      modePaiement: mode, banque, compteTresorerie: compteTreso,
+      sessionId, caisseNom: session ? (session.caisseNom || null) : null,
+      reference, aJustificatif: !!_depPhoto, recurrenteId: _depRecurrenteId || (nouvelleRec ? nouvelleRec.id : null),
+      statut: 'validée', numPiece, ecritureId: ecrRef.id,
+      createdBy: currentUser?.label || '—', createdAt: ts
+    });
+    batch.set(ecrRef, {
+      numPiece, date, journal: mode === 'Espèces' ? 'CA' : 'BQ',
+      libelle: `Dépense — ${cat.lbl} : ${libelle}`, lignes, totalDebit: montant, totalCredit: montant,
+      reference, auto: true, source: 'depense', depenseId: depRef.id,
+      createdBy: currentUser?.label || '—', createdAt: ts
+    });
+    if (_depPhoto) batch.set(db.collection('depenses_justificatifs').doc(depRef.id), { image: _depPhoto, createdAt: ts });
+    if (nouvelleRec) {
+      batch.set(nouvelleRec, {
+        categorie: catKey, libelle, montant, modePaiement: mode, banque, actif: true,
+        createdBy: currentUser?.label || '—', createdAt: ts
+      });
+    }
+    await batch.commit();
+    consigner('Dépense enregistrée', `${cat.lbl} — ${libelle} — ${montant} FCFA (${mode}${banque ? ' ' + banque : ''}) — ${numPiece}`);
+    closeModal('modal-depense');
+    showToast(`Dépense de ${depFmt(montant)} enregistrée ✓`, 'success');
+  } catch (err) {
+    console.error('Erreur enregistrement dépense:', err);
+    showToast('Erreur lors de l\'enregistrement de la dépense. Réessayez.', 'error');
+    g('dep-btn-enregistrer').disabled = false;
+  }
+}
+
+async function annulerDepense(id) {
+  if (!peutGererDepenses()) { showToast('Action réservée à l\'Admin, au Gérant et au Comptable', 'error'); return; }
+  const d = depenses.find(x => x.id === id);
+  if (!d || d.statut === 'annulée') return;
+  const motif = (prompt(`Annuler la dépense « ${d.libelle} » de ${depFmt(d.montant)} ?\n\nIndiquez le motif de l'annulation (une écriture inverse sera créée) :`) || '').trim();
+  if (!motif) { showToast('Annulation abandonnée : motif obligatoire', 'error'); return; }
+  try {
+    const numPiece = await genererNumPieceAtomique();
+    const ts = firebase.firestore.FieldValue.serverTimestamp();
+    const lignes = [
+      { compte: d.compteTresorerie, intitule: libelleCompte(d.compteTresorerie), debit: d.montant, credit: 0 },
+      { compte: d.compteCharge, intitule: libelleCompte(d.compteCharge), debit: 0, credit: d.montant }
+    ];
+    const batch = db.batch();
+    batch.update(db.collection('depenses').doc(id), { statut: 'annulée', motifAnnulation: motif, annuleePar: currentUser?.label || '—', annuleeLe: ts });
+    batch.set(db.collection('ecritures_comptables').doc(), {
+      numPiece, date: today(), journal: d.modePaiement === 'Espèces' ? 'CA' : 'BQ',
+      libelle: `Annulation dépense ${d.numPiece || ''} — ${d.libelle}`, lignes, totalDebit: d.montant, totalCredit: d.montant,
+      reference: d.numPiece || '', auto: true, source: 'depense_annulation', depenseId: id,
+      createdBy: currentUser?.label || '—', createdAt: ts
+    });
+    await batch.commit();
+    consigner('Dépense annulée', `${d.libelle} — ${d.montant} FCFA — ${motif}`);
+    showToast('Dépense annulée ✓');
+  } catch (err) {
+    console.error('Erreur annulation dépense:', err);
+    showToast('Erreur lors de l\'annulation. Réessayez.', 'error');
+  }
+}
+
+async function voirJustificatifDepense(id) {
+  try {
+    const snap = await db.collection('depenses_justificatifs').doc(id).get();
+    if (!snap.exists) { showToast('Justificatif introuvable', 'error'); return; }
+    document.getElementById('dep-photo-affichage').src = snap.data().image;
+    openModal('modal-depense-photo');
+  } catch (err) { showToast('Impossible de charger le justificatif', 'error'); }
+}
+
+async function retirerDepenseRecurrente(id) {
+  if (!peutGererDepenses()) return;
+  if (!confirm('Retirer cette dépense de la liste des récurrentes ? (Les dépenses déjà saisies sont conservées.)')) return;
+  try { await db.collection('depenses_recurrentes').doc(id).update({ actif: false }); showToast('Dépense récurrente retirée ✓'); }
+  catch (err) { showToast('Erreur lors du retrait', 'error'); }
+}
+
+function exporterDepensesCSV() {
+  const rows = [['Date', 'Catégorie', 'Description', 'Paiement', 'Banque', 'Référence', 'N° pièce', 'Montant (FCFA)', 'Statut', 'Saisi par']];
+  depensesFiltrees().forEach(d => rows.push([d.date, depCat(d.categorie).lbl, d.libelle, d.modePaiement, d.banque || '', d.reference || '', d.numPiece || '', d.montant, d.statut || 'validée', d.createdBy || '']));
+  telechargerCSV(rows, `depenses_${document.getElementById('dep-filtre-mois')?.value || 'toutes'}.csv`);
 }
 
 let comptaOnglet = 'tableau';
