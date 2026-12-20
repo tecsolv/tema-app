@@ -10998,14 +10998,33 @@ async function changerStatutCmd(id, statut) {
     if (statut === 'received' && c.lignes) {
       const fournNom = (fournisseurs.find(f => f.id === c.fournId) || {}).nom || 'Fournisseur';
       const numPiecesAchat = await genererNumPiecesAtomique(c.lignes.length);
+      const cmupChanges = [];
       for (let i = 0; i < c.lignes.length; i++) {
         const l = c.lignes[i];
         const p = l.productId ? produits.find(x => x.id === l.productId) : produits.find(x => x.nom === l.nom);
         if (p) {
-          await db.collection('produits').doc(p.id).update({
-            stock: firebase.firestore.FieldValue.increment(l.qte),
-            updatedBy: currentUser.label, updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          // CMUP : nouveau prix d'achat = (stock × ancien prix + qté reçue × prix de la commande) / (stock + qté reçue)
+          const prodRef = db.collection('produits').doc(p.id);
+          const cmup = await db.runTransaction(async (tx) => {
+            const snap = await tx.get(prodRef);
+            const d = snap.data() || {};
+            const stockAvant = Math.max(0, d.stock || 0);
+            const pachatAvant = d.pachat || 0;
+            const qte = Number(l.qte) || 0;
+            const pu = Number(l.pu) || 0;
+            const maj = {
+              stock: firebase.firestore.FieldValue.increment(qte),
+              updatedBy: currentUser.label, updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            };
+            let pachatApres = pachatAvant;
+            if (qte > 0 && pu > 0) {
+              pachatApres = Math.round((stockAvant * pachatAvant + qte * pu) / (stockAvant + qte));
+              maj.pachat = pachatApres;
+            }
+            tx.update(prodRef, maj);
+            return { avant: pachatAvant, apres: pachatApres };
           });
+          if (cmup.avant !== cmup.apres) cmupChanges.push(`${l.nom}: ${cmup.avant}→${cmup.apres}`);
         } else {
           console.warn(`[Réception] Produit introuvable: "${l.nom}" — stock non incrémenté`);
           showToast(`⚠️ "${l.nom}" introuvable en inventaire — stock à corriger manuellement`, 'warning', 5000);
@@ -11013,8 +11032,8 @@ async function changerStatutCmd(id, statut) {
         // Liaison automatique Comptabilité OHADA : Débit 601 Achats / Crédit 401 Fournisseurs
         await genererEcritureAchat(l.nom, l.total || ((l.qte||1)*(l.pu||0)), fournNom, numPiecesAchat[i]);
       }
-      consigner('Commande reçue', `${c.num||id} — stock mis à jour`);
-      showToast('Commande reçue — stock mis à jour ✓');
+      consigner('Commande reçue', `${c.num||id} — stock mis à jour` + (cmupChanges.length ? ` — prix d'achat (CMUP) : ${cmupChanges.join(', ')}` : ''));
+      showToast('Commande reçue — stock et prix d\'achat moyen mis à jour ✓');
     } else {
       consigner('Statut de commande modifié', `${c.num||id} → ${statut}`);
       showToast(`Statut mis à jour: ${statut}`);
