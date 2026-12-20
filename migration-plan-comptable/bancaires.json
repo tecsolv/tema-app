@@ -1,0 +1,4 @@
+{
+  "_commentaire": "Renommage des noms de banque enregistrés dans les documents (champs banque / banquePaiement).",
+  "renommages": { "NSIA": "BDU Banque" }
+}

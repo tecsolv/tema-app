@@ -1,0 +1,35 @@
+# Correspondance ancien compte -> nouveau compte (proposition à faire valider par le comptable).
+# format : "lignes" = écritures au format OHADA (champ lignes[].compte, dépenses, paie, avances) ; "ancien" = très anciennes écritures (compteDebit / compteCredit).
+# statut : a-valider (proposé) | valide (validé par le comptable) | a-decider (nouveau compte vide : choix à faire) | ne-pas-migrer.
+# Tant qu'une ligne n'est pas "valide", la migration réelle est refusée. Un compte absent de ce fichier est conservé tel quel.
+# Les numéros de la classe 4 viennent du plan officiel lu en ligne ; ceux des classes 5 et 6 sont à confirmer (lecture partielle).
+format;ancien;intitule_actuel;nouveau;intitule_nouveau;statut;remarque
+lignes;421;Personnel;422;Personnel, rémunérations dues;a-valider;Inversion officielle 421/422. À migrer en même temps que 422.
+lignes;422;Avances personnel;421;Personnel, avances et acomptes;a-valider;Inversion officielle 421/422. L'application écrit aujourd'hui les avances et prêts sur 422.
+lignes;442;ITS;447;État, impôts retenus à la source;a-valider;L'ITS retenu sur salaire est un impôt retenu à la source (447).
+lignes;631;Eau;6051;Fournitures non stockables - Eau;a-valider;631 est « Frais bancaires » dans le plan officiel.
+lignes;632;Électricité;6052;Fournitures non stockables - Électricité;a-valider;632 est « Rémunérations d'intermédiaires et de conseils » dans le plan officiel.
+lignes;633;Internet/Téléphone;628;Frais de télécommunications;a-valider;633 est « Frais de formation du personnel » dans le plan officiel. Confirmer 628.
+lignes;634;Carburant;6053;Fournitures non stockables - Autres énergies;a-valider;634 est « Redevances pour brevets, licences, logiciels ». Confirmer le compte carburant.
+lignes;635;Frais bancaires;631;Frais bancaires;a-valider;635 est « Cotisations » dans le plan officiel.
+lignes;605;Fournitures d'entretien et petit matériel;6054;Fournitures d'entretien non stockables;a-valider;Précise le sous-compte de 605.
+lignes;651;Charges diverses (autres charges);658;Charges diverses;a-valider;651 est « Pertes sur créances » dans le plan officiel.
+lignes;664;Charges CNPS;;;a-decider;Intitulé officiel de 664 à confirmer (charges sociales ou congés payés) et compte de la part patronale CNPS à choisir.
+lignes;57100;Caisse espèces;571;Caisse siège social;a-valider;Regroupe 57100 et 571.
+lignes;57200;Caisse Mobile Money;;;a-decider;Un compte Mobile Money n'est pas une caisse : choisir le compte cible.
+lignes;51200;Compte Mobile Money;;;a-decider;Choisir le compte cible (voir 57200).
+lignes;10100;Capital social;101;Capital social;a-valider;Regroupe 10100 et 101.
+lignes;60100;Achats marchandises;601;Achats de marchandises;a-valider;Regroupe 60100 et 601.
+lignes;62200;Loyers et charges loc.;622;Locations, charges locatives;a-valider;Regroupe 62200 et 622.
+lignes;66100;Rémunérations du personnel;661;Appointements et salaires;a-valider;Regroupe 66100 et 661. Utilisé par l'écriture de paie.
+lignes;70100;Ventes marchandises;701;Ventes de marchandises;a-valider;Regroupe 70100 et 701.
+lignes;70600;Produits activités Mobile Money;706;Services vendus;a-valider;Confirmer le compte des commissions Mobile Money.
+lignes;5211;Banque NSIA;5211;Banque BDU;a-valider;Remplacement de NSIA par BDU Banque (banque où TeMa a ouvert son compte). Même numéro, nouvel intitulé.
+ancien;521;Caisse espèces (ancien plan);571;Caisse siège social;a-valider;Dans l'ancien plan 521 était la caisse ; dans le plan actuel 521 désigne les banques.
+ancien;522;Orange Money (ancien plan);5311;Orange Money;a-valider;
+ancien;523;MTN MoMo (ancien plan);5312;MTN Money;a-valider;
+ancien;524;Wave (ancien plan);5313;Wave;a-valider;
+ancien;641;Salaires (ancien plan);661;Appointements et salaires;a-valider;Dans l'ancien plan 641 était les salaires.
+ancien;645;Charges sociales (ancien plan);;;a-decider;Voir 664.
+ancien;621;Loyer (ancien plan);622;Locations, charges locatives;a-valider;
+ancien;651;Charges diverses (ancien plan);658;Charges diverses;a-valider;

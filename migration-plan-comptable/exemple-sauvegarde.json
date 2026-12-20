@@ -1,0 +1,228 @@
+{
+ "ecritures_comptables": {
+  "e1": {
+   "numPiece": "EC-2026-0001",
+   "lignes": [
+    {
+     "compte": "571",
+     "intitule": "571 — x",
+     "debit": 5000,
+     "credit": 0
+    },
+    {
+     "compte": "701",
+     "intitule": "701 — x",
+     "debit": 0,
+     "credit": 5000
+    }
+   ]
+  },
+  "e2": {
+   "numPiece": "EC-2026-0002",
+   "lignes": [
+    {
+     "compte": "632",
+     "intitule": "632 — x",
+     "debit": 25000,
+     "credit": 0
+    },
+    {
+     "compte": "571",
+     "intitule": "571 — x",
+     "debit": 0,
+     "credit": 25000
+    }
+   ]
+  },
+  "e3": {
+   "numPiece": "EC-2026-0003",
+   "lignes": [
+    {
+     "compte": "633",
+     "intitule": "633 — x",
+     "debit": 15000,
+     "credit": 0
+    },
+    {
+     "compte": "5313",
+     "intitule": "5313 — x",
+     "debit": 0,
+     "credit": 15000
+    }
+   ]
+  },
+  "e4": {
+   "numPiece": "EC-2026-0004",
+   "lignes": [
+    {
+     "compte": "462",
+     "intitule": "462 — x",
+     "debit": 40000,
+     "credit": 0
+    },
+    {
+     "compte": "5211",
+     "intitule": "5211 — x",
+     "debit": 0,
+     "credit": 40000
+    }
+   ]
+  },
+  "e5": {
+   "numPiece": "EC-2026-0005",
+   "lignes": [
+    {
+     "compte": "66100",
+     "intitule": "66100 — x",
+     "debit": 197000,
+     "credit": 0
+    },
+    {
+     "compte": "431",
+     "intitule": "431 — x",
+     "debit": 0,
+     "credit": 12600
+    },
+    {
+     "compte": "422",
+     "intitule": "422 — x",
+     "debit": 0,
+     "credit": 15000
+    },
+    {
+     "compte": "5311",
+     "intitule": "5311 — x",
+     "debit": 0,
+     "credit": 169400
+    }
+   ]
+  },
+  "e6": {
+   "numPiece": "EC-2026-0006",
+   "lignes": [
+    {
+     "compte": "422",
+     "intitule": "422 — x",
+     "debit": 50000,
+     "credit": 0
+    },
+    {
+     "compte": "571",
+     "intitule": "571 — x",
+     "debit": 0,
+     "credit": 50000
+    }
+   ]
+  },
+  "e7": {
+   "numPiece": "EC-2026-0007",
+   "lignes": [
+    {
+     "compte": "5211",
+     "intitule": "5211 — x",
+     "debit": 100000,
+     "credit": 0
+    },
+    {
+     "compte": "57100",
+     "intitule": "57100 — x",
+     "debit": 0,
+     "credit": 100000
+    }
+   ]
+  },
+  "e8": {
+   "numPiece": "EC-2025-0001",
+   "compteDebit": "521",
+   "compteCredit": "701",
+   "montantDebit": 9000,
+   "montantCredit": 9000
+  },
+  "e9": {
+   "numPiece": "EC-2026-0009",
+   "lignes": [
+    {
+     "compte": "664",
+     "intitule": "664 — x",
+     "debit": 3000,
+     "credit": 0
+    },
+    {
+     "compte": "57200",
+     "intitule": "57200 — x",
+     "debit": 0,
+     "credit": 3000
+    }
+   ]
+  }
+ },
+ "depenses": {
+  "d1": {
+   "compteCharge": "632",
+   "compteTresorerie": "5211",
+   "banque": "NSIA"
+  },
+  "d2": {
+   "compteCharge": "631",
+   "compteTresorerie": "571",
+   "banque": null
+  }
+ },
+ "depenses_recurrentes": {
+  "r1": {
+   "banque": "NSIA"
+  }
+ },
+ "rh_paie": {
+  "p1": {
+   "banquePaiement": null,
+   "ecritureLignes": [
+    {
+     "compte": "66100",
+     "intitule": "66100 — x",
+     "debit": 197000,
+     "credit": 0
+    },
+    {
+     "compte": "431",
+     "intitule": "431 — x",
+     "debit": 0,
+     "credit": 12600
+    },
+    {
+     "compte": "422",
+     "intitule": "422 — x",
+     "debit": 0,
+     "credit": 15000
+    },
+    {
+     "compte": "5311",
+     "intitule": "5311 — x",
+     "debit": 0,
+     "credit": 169400
+    }
+   ]
+  }
+ },
+ "rh_avances": {
+  "a1": {
+   "compteTresorerie": "571"
+  }
+ },
+ "rh_prets": {
+  "t1": {
+   "compteTresorerie": "5211",
+   "banquePaiement": "NSIA"
+  }
+ },
+ "bank_deposits": {
+  "b1": {
+   "banque": "NSIA",
+   "montant": 10000
+  },
+  "b2": {
+   "banque": "BICICI",
+   "montant": 5000
+  }
+ }
+}
