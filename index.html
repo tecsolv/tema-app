@@ -4455,6 +4455,10 @@
         <div class="form-group"><label>Montant (FCFA) *</label><input class="form-control" type="number" min="1" id="rhav-montant" required></div>
         <div class="form-group"><label>Date d'octroi *</label><input class="form-control" type="date" id="rhav-date" required></div>
       </div>
+      <div class="form-row">
+        <div class="form-group"><label>Versé par *</label><select class="form-control" id="rhav-mode" required onchange="majBanqueDecaissementRH('rhav')"></select></div>
+        <div class="form-group" id="rhav-banque-grp" style="display:none"><label>Banque *</label><select class="form-control" id="rhav-banque"></select></div>
+      </div>
       <div class="form-group"><label>Mois de déduction (premier mois) *</label><input class="form-control" type="month" id="rhav-mois" required></div>
       <div class="form-group" id="rhav-echeances-group" style="display:none"><label>Nombre d'échéances</label><input class="form-control" type="number" min="2" id="rhav-echeances" value="2"></div>
       <div class="form-group"><label>Motif</label><input class="form-control" id="rhav-motif" placeholder="Ex: Avance sur salaire pour..."></div>
@@ -4478,6 +4482,11 @@
       <div class="form-row">
         <div class="form-group"><label>Montant total (FCFA) *</label><input class="form-control" type="number" min="1" id="rhpr-montant" required></div>
         <div class="form-group"><label>Nombre d'échéances *</label><input class="form-control" type="number" min="1" id="rhpr-echeances" value="3" required></div>
+      </div>
+      <div class="form-group"><label>Date du versement *</label><input class="form-control" type="date" id="rhpr-date" required></div>
+      <div class="form-row">
+        <div class="form-group"><label>Versé par *</label><select class="form-control" id="rhpr-mode" required onchange="majBanqueDecaissementRH('rhpr')"></select></div>
+        <div class="form-group" id="rhpr-banque-grp" style="display:none"><label>Banque *</label><select class="form-control" id="rhpr-banque"></select></div>
       </div>
       <div class="form-group"><label>Mois de début du remboursement *</label><input class="form-control" type="month" id="rhpr-mois" required></div>
       <div class="form-group"><label>Motif</label><input class="form-control" id="rhpr-motif" placeholder="Ex: Prêt pour..."></div>
@@ -13269,6 +13278,7 @@ const PLAN_COMPTABLE_OHADA = [
   { numero_compte: '634', intitule_compte: 'Carburant', classe: '6', actif: true, date_creation: '2026-06-14' },
   { numero_compte: '635', intitule_compte: 'Frais bancaires', classe: '6', actif: true, date_creation: '2026-06-14' },
   { numero_compte: '641', intitule_compte: 'Impôts et taxes', classe: '6', actif: true, date_creation: '2026-06-14' },
+  { numero_compte: '651', intitule_compte: 'Charges diverses (autres charges)', classe: '6', actif: true, date_creation: '2026-12-20' },
   { numero_compte: '661',   intitule_compte: 'Salaires',                      classe: '6', actif: true, date_creation: '2026-06-14' },
   { numero_compte: '66100', intitule_compte: 'Rémunérations du personnel',    classe: '6', actif: true, date_creation: '2026-08-22' },
   { numero_compte: '664', intitule_compte: 'Charges CNPS', classe: '6', actif: true, date_creation: '2026-06-14' },
@@ -18359,7 +18369,75 @@ function ouvrirNouvelleAvance() {
   document.getElementById('rhav-mois').value = today().slice(0,7);
   document.getElementById('rhav-echeances').value = 2;
   document.getElementById('rhav-motif').value = '';
+  initDecaissementRH('rhav');
   openModal('modal-rh-avance');
+}
+
+// Écriture comptable de l'octroi d'une avance / d'un prêt : Débit 422 Personnel (avances et prêts) / Crédit trésorerie.
+// Les retenues sur bulletin créditent le même compte 422 (cf. lignesEcriturePaie), ce qui le solde au fil des échéances.
+function initDecaissementRH(pre) {
+  document.getElementById(pre + '-mode').innerHTML = Object.keys(MODES_PAIEMENT_DEPENSE).map(m => `<option value="${m}">${m}</option>`).join('');
+  document.getElementById(pre + '-banque').innerHTML = Object.keys(BANQUES_DEPENSE).map(b => `<option value="${b}">${b}</option>`).join('');
+  majBanqueDecaissementRH(pre);
+}
+function majBanqueDecaissementRH(pre) {
+  document.getElementById(pre + '-banque-grp').style.display = document.getElementById(pre + '-mode').value === 'Banque' ? '' : 'none';
+}
+function lireDecaissementRH(pre) {
+  const mode = document.getElementById(pre + '-mode').value;
+  const banque = mode === 'Banque' ? document.getElementById(pre + '-banque').value : null;
+  return { mode, banque, compteTresorerie: mode === 'Banque' ? BANQUES_DEPENSE[banque] : MODES_PAIEMENT_DEPENSE[mode] };
+}
+
+// Crée le document (rh_avances / rh_prets) et son écriture comptable dans un même lot : tout ou rien.
+async function creerOctroiRH(collection, data, d) {
+  if (!(d.montant > 0)) throw new Error('MONTANT_INVALIDE');
+  if (!d.compteTresorerie) throw new Error('COMPTE_INVALIDE');
+  const numPiece = await genererNumPieceAtomique();
+  const ts = firebase.firestore.FieldValue.serverTimestamp();
+  const docRef = db.collection(collection).doc();
+  const ecrRef = db.collection('ecritures_comptables').doc();
+  const lignes = [
+    { compte: '422', intitule: libelleCompte('422'), debit: d.montant, credit: 0 },
+    { compte: d.compteTresorerie, intitule: libelleCompte(d.compteTresorerie), debit: 0, credit: d.montant }
+  ];
+  const batch = db.batch();
+  batch.set(docRef, {
+    ...data, modePaiement: d.mode, banquePaiement: d.banque, compteTresorerie: d.compteTresorerie,
+    ecritureId: ecrRef.id, numPieceComptable: numPiece, montantComptabilise: d.montant
+  });
+  batch.set(ecrRef, {
+    numPiece, date: d.date, journal: d.mode === 'Espèces' ? 'CA' : 'BQ',
+    libelle: d.libelle, lignes, totalDebit: d.montant, totalCredit: d.montant, reference: d.reference || '',
+    auto: true, source: d.source, octroiId: docRef.id,
+    createdBy: currentUser.label, createdAt: ts
+  });
+  await batch.commit();
+  return numPiece;
+}
+
+// Annulation : l'argent n'a pas été remis (ou est rendu) → écriture inverse, statut « annulé », le tout en transaction.
+async function annulerOctroiRH(collection, id, o) {
+  const ref = db.collection(collection).doc(id);
+  const numPiece = await genererNumPieceAtomique();
+  const ts = firebase.firestore.FieldValue.serverTimestamp();
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if ((snap.data() || {}).statut !== 'en cours') throw new Error('STATUT_CHANGE');
+    tx.update(ref, { statut: 'annulé', modifiePar: currentUser.label, dateModification: ts, numPieceAnnulation: numPiece });
+    const m = o.montantComptabilise;
+    tx.set(db.collection('ecritures_comptables').doc(), {
+      numPiece, date: today(), journal: o.modePaiement === 'Espèces' ? 'CA' : 'BQ',
+      libelle: o.libelle,
+      lignes: [
+        { compte: o.compteTresorerie, intitule: libelleCompte(o.compteTresorerie), debit: m, credit: 0 },
+        { compte: '422', intitule: libelleCompte('422'), debit: 0, credit: m }
+      ],
+      totalDebit: m, totalCredit: m, reference: o.numPieceComptable || '',
+      auto: true, source: o.source, octroiId: id, createdBy: currentUser.label, createdAt: ts
+    });
+  });
+  return numPiece;
 }
 
 async function enregistrerAvance(event) {
@@ -18383,13 +18461,19 @@ async function enregistrerAvance(event) {
     validePar: null, dateValidation: null,
     payePar: null, datePaiement: null
   };
+  if (!(data.montant > 0)) { showToast('Montant invalide', 'error'); return; }
+  const dec = lireDecaissementRH('rhav');
   try {
-    await db.collection('rh_avances').add(data);
-    consigner('Avance/Acompte créé', `${rhNomEmploye(data.employeId)} — ${type} — ${FCFA(data.montant)}`);
-    showToast('Avance enregistrée', 'success');
+    const numPiece = await creerOctroiRH('rh_avances', data, {
+      ...dec, montant: data.montant, date: data.dateOctroi, source: 'avance_personnel',
+      libelle: `${type === 'acompte' ? 'Acompte' : 'Avance'} au personnel — ${rhNomEmploye(data.employeId)}`
+    });
+    consigner('Avance/Acompte créé', `${rhNomEmploye(data.employeId)} — ${type} — ${FCFA(data.montant)} — ${dec.mode}${dec.banque ? ' ' + dec.banque : ''} — écriture ${numPiece}`);
+    showToast(`Avance enregistrée — écriture ${numPiece} générée`, 'success');
     closeModal('modal-rh-avance');
   } catch (e) {
-    showToast('Erreur : ' + e.message, 'error');
+    console.error('Erreur enregistrement avance:', e);
+    showToast("Erreur lors de l'enregistrement de l'avance. Réessayez.", 'error');
   }
 }
 
@@ -18397,15 +18481,25 @@ async function annulerAvance(id) {
   if (!requireRH()) return;
   const av = rhAvances.find(a => a.id === id); if (!av) return;
   if (av.statut !== 'en cours') { showToast('Seule une avance "en cours" peut être annulée', 'error'); return; }
-  if (!confirm('Annuler cette avance/acompte ?')) return;
+  const avecEcriture = !!av.ecritureId;
+  if (avecEcriture && (av.echeancesRestantes || 0) < (av.nbEcheances || 1)) {
+    showToast('Cette avance est déjà en cours de remboursement sur bulletin : elle ne peut plus être annulée.', 'error', 6000); return;
+  }
+  if (!confirm('Annuler cette avance/acompte ?' + (avecEcriture ? `\n\nL'écriture ${av.numPieceComptable || ''} sera contre-passée : l'argent est considéré comme rendu.` : ''))) return;
   try {
-    await db.collection('rh_avances').doc(id).update({
-      statut: 'annulé', modifiePar: currentUser.label, dateModification: firebase.firestore.FieldValue.serverTimestamp()
-    });
-    consigner('Avance/Acompte annulé', `${rhNomEmploye(av.employeId)} — ${FCFA(av.montant)}`);
+    if (avecEcriture) {
+      const numPiece = await annulerOctroiRH('rh_avances', id, { ...av, libelle: `Annulation avance au personnel — ${rhNomEmploye(av.employeId)}`, source: 'avance_personnel_annulation' });
+      consigner('Avance/Acompte annulé', `${rhNomEmploye(av.employeId)} — ${FCFA(av.montant)} — écriture contre-passée ${numPiece}`);
+    } else {
+      await db.collection('rh_avances').doc(id).update({
+        statut: 'annulé', modifiePar: currentUser.label, dateModification: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      consigner('Avance/Acompte annulé', `${rhNomEmploye(av.employeId)} — ${FCFA(av.montant)}`);
+    }
     showToast('Avance annulée', 'success');
   } catch (e) {
-    showToast('Erreur : ' + e.message, 'error');
+    console.error('Erreur annulation avance:', e);
+    showToast(e.message === 'STATUT_CHANGE' ? "Cette avance n'est plus « en cours »." : "Erreur lors de l'annulation. Réessayez.", 'error');
   }
 }
 
@@ -18416,6 +18510,8 @@ function ouvrirNouveauPret() {
   document.getElementById('rhpr-echeances').value = 3;
   document.getElementById('rhpr-mois').value = today().slice(0,7);
   document.getElementById('rhpr-motif').value = '';
+  document.getElementById('rhpr-date').value = today();
+  initDecaissementRH('rhpr');
   openModal('modal-rh-pret');
 }
 
@@ -18439,13 +18535,19 @@ async function enregistrerPret(event) {
     validePar: null, dateValidation: null,
     payePar: null, datePaiement: null
   };
+  if (!(montantTotal > 0)) { showToast('Montant invalide', 'error'); return; }
+  const dec = lireDecaissementRH('rhpr');
   try {
-    await db.collection('rh_prets').add(data);
-    consigner('Prêt employé créé', `${rhNomEmploye(data.employeId)} — ${FCFA(montantTotal)} en ${nbEcheances} échéance(s)`);
-    showToast('Prêt enregistré', 'success');
+    const numPiece = await creerOctroiRH('rh_prets', data, {
+      ...dec, montant: montantTotal, date: document.getElementById('rhpr-date').value || today(), source: 'pret_personnel',
+      libelle: `Prêt au personnel — ${rhNomEmploye(data.employeId)}`
+    });
+    consigner('Prêt employé créé', `${rhNomEmploye(data.employeId)} — ${FCFA(montantTotal)} en ${nbEcheances} échéance(s) — ${dec.mode}${dec.banque ? ' ' + dec.banque : ''} — écriture ${numPiece}`);
+    showToast(`Prêt enregistré — écriture ${numPiece} générée`, 'success');
     closeModal('modal-rh-pret');
   } catch (e) {
-    showToast('Erreur : ' + e.message, 'error');
+    console.error('Erreur enregistrement prêt:', e);
+    showToast("Erreur lors de l'enregistrement du prêt. Réessayez.", 'error');
   }
 }
 
@@ -18453,15 +18555,25 @@ async function annulerPret(id) {
   if (!requireRH()) return;
   const pr = rhPrets.find(p => p.id === id); if (!pr) return;
   if (pr.statut !== 'en cours') { showToast('Seul un prêt "en cours" peut être annulé', 'error'); return; }
-  if (!confirm('Annuler ce prêt employé ?')) return;
+  const avecEcriture = !!pr.ecritureId;
+  if (avecEcriture && (pr.echeancesRemboursees || 0) > 0) {
+    showToast('Ce prêt est déjà en cours de remboursement sur bulletin : il ne peut plus être annulé.', 'error', 6000); return;
+  }
+  if (!confirm('Annuler ce prêt employé ?' + (avecEcriture ? `\n\nL'écriture ${pr.numPieceComptable || ''} sera contre-passée : l'argent est considéré comme rendu.` : ''))) return;
   try {
-    await db.collection('rh_prets').doc(id).update({
-      statut: 'annulé', modifiePar: currentUser.label, dateModification: firebase.firestore.FieldValue.serverTimestamp()
-    });
-    consigner('Prêt employé annulé', `${rhNomEmploye(pr.employeId)} — ${FCFA(pr.montantTotal)}`);
+    if (avecEcriture) {
+      const numPiece = await annulerOctroiRH('rh_prets', id, { ...pr, libelle: `Annulation prêt au personnel — ${rhNomEmploye(pr.employeId)}`, source: 'pret_personnel_annulation' });
+      consigner('Prêt employé annulé', `${rhNomEmploye(pr.employeId)} — ${FCFA(pr.montantTotal)} — écriture contre-passée ${numPiece}`);
+    } else {
+      await db.collection('rh_prets').doc(id).update({
+        statut: 'annulé', modifiePar: currentUser.label, dateModification: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      consigner('Prêt employé annulé', `${rhNomEmploye(pr.employeId)} — ${FCFA(pr.montantTotal)}`);
+    }
     showToast('Prêt annulé', 'success');
   } catch (e) {
-    showToast('Erreur : ' + e.message, 'error');
+    console.error('Erreur annulation prêt:', e);
+    showToast(e.message === 'STATUT_CHANGE' ? "Ce prêt n'est plus « en cours »." : "Erreur lors de l'annulation. Réessayez.", 'error');
   }
 }
 
