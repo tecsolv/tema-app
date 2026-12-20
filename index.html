@@ -2024,7 +2024,8 @@
       <div class="nav-section" id="nav-section-ventes" onclick="toggleNavGroup(this)" role="button" tabindex="0" title="Ventes"><span class="nav-sec-icon" data-ico="cart"></span><span class="nav-sec-label">Ventes</span><span class="nav-group-arrow" data-ico="chev"></span><span class="nav-dot"></span></div>
       <div class="nav-group-body" data-label="Ventes">
         <div class="nav-item" id="nav-pos" onclick="ouvrirPOSAvecSession()" data-kw="vente encaisser caissier ticket" style="display:none"><span class="nav-label">Caisse POS</span></div>
-        <div class="nav-item" id="nav-caisse-journal" onclick="navigate('caisse')" data-kw="seances sessions retours tiroir encaissements"><span class="nav-label">Journal de Caisse</span></div>
+        <div class="nav-item" id="nav-caisse-journal" onclick="navigate('caisse')" data-kw="seances sessions tiroir encaissements"><span class="nav-label">Journal de Caisse</span></div>
+        <div class="nav-item" id="nav-retours" onclick="navigate('retours')" data-kw="retour echange remboursement client produit defectueux ticket" style="display:none"><span class="nav-label">Retours</span></div>
         <div class="nav-item" id="nav-services" onclick="navigate('services')" data-kw="impression photocopie service numerique"><span class="nav-label">Services Numériques</span></div>
       </div>
     </div>
@@ -2050,6 +2051,7 @@
       <div class="nav-group-body" data-label="Finance">
         <div class="nav-item" id="nav-comptabilite" onclick="navigate('comptabilite')" data-kw="journal comptable ecritures plan comptable balance journaux manuels ohada" style="display:none"><span class="nav-label">Comptabilité</span></div>
         <div class="nav-item" id="nav-rapprochement" onclick="navigate('rapprochement')" data-kw="banque petite caisse rapprochement bdu releves tresorerie" style="display:none"><span class="nav-label">Trésorerie</span></div>
+        <div class="nav-item" id="nav-versements" onclick="navigate('versements')" data-kw="banque petite caisse wave orange money depot retrait versement compte mouvements" style="display:none"><span class="nav-label">Versements</span></div>
         <div class="nav-item" id="nav-mobilemoney" onclick="navigate('mobilemoney')" data-kw="wave orange money momo commissions transactions"><span class="nav-label">Mobile Money</span></div>
       </div>
     </div>
@@ -2608,6 +2610,54 @@
           <table><thead><tr>
             <th>Date</th><th>Catégorie</th><th>Description</th><th>Paiement</th><th>N° pièce</th><th style="text-align:right">Montant</th><th>Justificatif</th><th>Saisi par</th><th></th>
           </tr></thead><tbody id="dep-body"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- RETOURS -->
+    <div class="page" id="page-retours">
+      <div class="alert alert-info no-print">↩ Retours et échanges de produits après un achat. Cherchez la vente d'origine (n° de ticket, article ou client) puis cliquez « Retourner » : le stock est réintégré, l'écriture comptable est générée et un bon de retour est imprimé. Une vente n'est retournable que dans les 30 jours. Accès : Admin et Gérant.</div>
+      <div class="kpi-grid" id="ret-kpis"></div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><h2>🧾 Enregistrer un retour</h2><span style="font-size:12px;color:var(--text-muted)">Ventes des 30 derniers jours</span></div>
+        <div class="card-body">
+          <div class="form-group" style="max-width:440px"><label>Rechercher la vente d'origine</label><input class="form-control" id="ret-q" placeholder="🔍 N° de ticket, article ou client…" oninput="renderRetours()"></div>
+          <div class="table-wrap"><table><thead><tr><th>Date</th><th>Ticket</th><th>Article</th><th>Qté</th><th>Client</th><th style="text-align:right">Montant</th><th></th></tr></thead><tbody id="ret-ventes"></tbody></table></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2>📋 Historique des retours</h2></div>
+        <div class="card-body">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+            <div class="form-group" style="margin:0"><label>Mois</label><input type="month" class="form-control" id="ret-mois" onchange="renderRetours()"></div>
+            <div class="form-group" style="margin:0"><label>Type</label><select class="form-control" id="ret-type" onchange="renderRetours()"><option value="">Tous</option><option value="cas1">Remboursement</option><option value="cas2">Échange — même article</option><option value="cas3">Échange — autre article</option></select></div>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Date</th><th>Ticket</th><th>Article retourné</th><th>Type</th><th style="text-align:right">Montant</th><th>Motif</th><th>Client</th><th>Opérateur</th></tr></thead><tbody id="ret-histo"></tbody></table></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VERSEMENTS -->
+    <div class="page" id="page-versements">
+      <div class="alert alert-info no-print">🏦 Suivi des mouvements d'argent de chaque compte de la boutique : Banque, Petite Caisse, Compte Wave et Compte Orange Money. Chaque versement ou retrait génère l'écriture comptable OHADA. Les versements faits depuis la caisse, les dépenses et les encaissements Wave / Orange Money y apparaissent automatiquement. Accès : Admin, Gérant et Comptable.</div>
+      <div class="nav no-print" style="display:flex;gap:6px;background:var(--bg-soft,#eef2f6);border-radius:10px;padding:6px;margin-bottom:18px;flex-wrap:wrap">
+        <button class="btn btn-sm caisse-tab-btn active" id="vers-tab-btn-banque" onclick="versNavigate('banque')" style="flex:1;min-width:120px">🏦 Banque</button>
+        <button class="btn btn-sm caisse-tab-btn" id="vers-tab-btn-petite_caisse" onclick="versNavigate('petite_caisse')" style="flex:1;min-width:120px">💶 Petite Caisse</button>
+        <button class="btn btn-sm caisse-tab-btn" id="vers-tab-btn-wave" onclick="versNavigate('wave')" style="flex:1;min-width:120px">🔵 Compte Wave</button>
+        <button class="btn btn-sm caisse-tab-btn" id="vers-tab-btn-orange" onclick="versNavigate('orange')" style="flex:1;min-width:120px">🟠 Compte Orange Money</button>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-body" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+          <div class="form-group" style="margin:0"><label>Mois</label><input type="month" class="form-control" id="vers-mois" onchange="renderVersements()"></div>
+          <button class="btn btn-primary" onclick="ouvrirModalVersement('entree')">➕ Versement (entrée)</button>
+          <button class="btn btn-outline" onclick="ouvrirModalVersement('sortie')">➖ Retrait (sortie)</button>
+        </div>
+      </div>
+      <div class="kpi-grid" id="vers-kpis"></div>
+      <div class="card">
+        <div class="card-header"><h2 id="vers-titre">Mouvements</h2><span style="font-size:12px;color:var(--text-muted)" id="vers-note"></span></div>
+        <div class="card-body table-wrap">
+          <table><thead><tr><th>Date</th><th>Mouvement</th><th>Référence</th><th>Origine</th><th style="text-align:right">Entrée</th><th style="text-align:right">Sortie</th><th></th></tr></thead><tbody id="vers-body"></tbody></table>
         </div>
       </div>
     </div>
@@ -4779,6 +4829,28 @@
       <tr><td style="padding:6px 8px;color:var(--text-muted)">Playlist</td><td style="padding:6px 8px" id="mclec-playlist">—</td></tr>
     </table>
     <p style="font-size:11px;color:var(--text-muted);margin-top:10px">Seul l'Administrateur peut modifier la diffusion.</p>
+  </div>
+</div>
+
+<!-- MODAL : Versement / retrait (page Versements) -->
+<div class="modal-overlay" id="modal-versement">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header"><h3 id="vs-titre">Versement</h3><button class="modal-close" onclick="closeModal('modal-versement')">×</button></div>
+    <div style="padding:16px 20px;display:grid;gap:12px">
+      <div class="form-group" style="margin:0"><label id="vs-lbl-autre">Provenance *</label><select class="form-control" id="vs-autre" onchange="majFormVersement()"></select></div>
+      <div class="form-group" id="vs-banque-grp" style="margin:0;display:none"><label>Banque *</label><select class="form-control" id="vs-banque"></select></div>
+      <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-group" style="margin:0"><label>Montant (FCFA) *</label><input type="number" class="form-control" id="vs-montant" min="1" step="1" style="text-align:right;font-weight:700"></div>
+        <div class="form-group" style="margin:0"><label>Date *</label><input type="date" class="form-control" id="vs-date"></div>
+      </div>
+      <div class="form-group" style="margin:0"><label>Motif *</label><input class="form-control" id="vs-motif" maxlength="120" placeholder="Ex : dépôt des recettes de la semaine"></div>
+      <div class="form-group" style="margin:0"><label>Référence <span style="font-weight:400;font-style:italic">(bordereau, n° de transaction — optionnel)</span></label><input class="form-control" id="vs-ref" maxlength="60"></div>
+      <div id="vs-info" style="font-size:12px;color:var(--text-muted);line-height:1.5"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline" onclick="closeModal('modal-versement')">Annuler</button>
+      <button type="button" class="btn btn-primary" id="vs-btn" onclick="enregistrerVersement()">✅ Enregistrer</button>
+    </div>
   </div>
 </div>
 
@@ -6991,7 +7063,25 @@ function demarrerListeners() {
       depensesRecurrentes = snap.docs.map(d => ({id: d.id, ...d.data()}));
       if (document.getElementById('page-depenses')?.classList.contains('active')) renderDepenses();
     }, err => console.error('depenses_recurrentes:', err));
-    unsubscribers.push(uDep, uDepRec);
+    // Versements (Banque / Petite Caisse / Wave / Orange Money) + versements en banque faits depuis les caisses
+    const uVers = db.collection('versements').orderBy('date', 'desc').limit(500).onSnapshot(snap => {
+      versements = snap.docs.map(d => ({id: d.id, ...d.data()}));
+      if (document.getElementById('page-versements')?.classList.contains('active')) renderVersements();
+    }, err => console.error('versements:', err));
+    const uBd = db.collection('bank_deposits').orderBy('createdAt', 'desc').limit(500).onSnapshot(snap => {
+      bankDepositsAll = snap.docs.map(d => ({id: d.id, ...d.data()})).filter(d => d.statut !== 'annulé');
+      if (document.getElementById('page-versements')?.classList.contains('active')) renderVersements();
+    }, err => console.error('bank_deposits(all):', err));
+    unsubscribers.push(uDep, uDepRec, uVers, uBd);
+  }
+
+  // Retours / échanges clients (Admin / Gérant)
+  if (estGerantOuAdmin()) {
+    const uRet = db.collection('returns').orderBy('createdAt', 'desc').limit(300).onSnapshot(snap => {
+      returnsList = snap.docs.map(d => ({id: d.id, ...d.data()}));
+      if (document.getElementById('page-retours')?.classList.contains('active')) renderRetours();
+    }, err => console.error('returns:', err));
+    unsubscribers.push(uRet);
   }
 
   // Listeners TeMa Media Center — collections strictes : media_devices, media_commands,
@@ -7230,10 +7320,10 @@ function afficherApp() {
 // RBAC dynamique (Phase RBAC-A) : permissions granulaires par employé, additives aux règles de rôle ci-dessous.
 // Si currentUser.permissions est absent (comptes existants), tous les modules restent autorisés (rétrocompatible).
 const MODULES_NAV_IDS = {
-  sales: ['nav-caisse-journal','nav-pos','topbar-action-vente'],
+  sales: ['nav-caisse-journal','nav-pos','nav-retours','topbar-action-vente'],
   stock: ['nav-inventaire'],
   purchases: ['nav-section-achats','nav-categories','nav-fournisseurs','nav-commandes'],
-  reports: ['nav-rapports','nav-comptabilite','nav-depenses','nav-rapprochement','nav-alertes','nav-rentabilite'],
+  reports: ['nav-rapports','nav-comptabilite','nav-depenses','nav-versements','nav-rapprochement','nav-alertes','nav-rentabilite'],
   hr: ['nav-section-rh','nav-rh-employes','nav-rh-contrats','nav-rh-presences','nav-presences','nav-rh-absences','nav-rh-planning','nav-rh-formations','nav-rh-avances','nav-rh-paie','nav-rh-dashboard','nav-rh-parametres'],
   mobile_money: ['nav-mobilemoney','topbar-action-mm'],
   services: ['nav-services','topbar-action-services'],
@@ -7258,7 +7348,7 @@ function appliquerFiltrePermissionsEmployes() {
 
 function appliquerFiltreNavigation(isAdmin, isGerant, isComptable, isMagasinier) {
   // Masquer tous les items optionnels d'abord
-  ['nav-comptabilite','nav-depenses','nav-rapprochement','nav-rentabilite',
+  ['nav-comptabilite','nav-depenses','nav-versements','nav-retours','nav-rapprochement','nav-rentabilite',
    'nav-admin-section','nav-comptes','nav-suivicaisse','nav-journal','nav-support','nav-media-center','nav-reinitialisation','nav-club-tema','nav-pos','nav-presences',
    'nav-section-rh','nav-rh-employes','nav-rh-contrats','nav-rh-dashboard',
    'nav-rh-presences','nav-rh-absences','nav-rh-planning','nav-rh-parametres','nav-rh-avances','nav-rh-paie','nav-rh-formations'].forEach(id => {
@@ -7270,12 +7360,14 @@ function appliquerFiltreNavigation(isAdmin, isGerant, isComptable, isMagasinier)
   if (isGerant || isComptable) {
     document.getElementById('nav-comptabilite').style.display = 'flex';
     document.getElementById('nav-depenses').style.display = 'flex';
+    document.getElementById('nav-versements').style.display = 'flex';
     document.getElementById('nav-rapprochement').style.display = 'flex';
     document.getElementById('nav-rentabilite').style.display = 'flex';
   }
   // Suivi des présences & Tableau de bord caisses : Gérant et Admin uniquement
   if (isGerant) {
     document.getElementById('nav-presences').style.display = 'flex';
+    document.getElementById('nav-retours').style.display = 'flex';
   }
   // Mobile Money & Services : tout le monde (sauf caissier qui est en POS)
   document.getElementById('nav-mobilemoney').style.display = 'flex';
@@ -10491,6 +10583,7 @@ const pageTitles = {
   comptes:'Gestion de Comptes (Admin)', journal:"Journal d'Activité (Admin)", tresorerie:'Trésorerie & Comptabilité (Admin)',
   reinitialisation:'Réinitialisation avant Ouverture (Admin)', support:'Support — Messages des Employés (Admin)',
   'media-center':'TeMa Media Center',
+  retours:'Retours & Échanges clients', versements:'Versements',
   comptabilite:'Comptabilité OHADA', depenses:'Dépenses — Charges de la boutique', rapprochement:'Trésorerie — Rapprochement',
   mobilemoney:'Mobile Money — Transactions & Commissions',
   services:'Services Numériques', rentabilite:'Rentabilité Avancée',
@@ -10891,6 +10984,8 @@ function rafraichirPage(page) {
   else if (page === 'suivicaisse') renderSuiviCaisse();
   else if (page === 'comptabilite') renderComptabilite();
   else if (page === 'depenses') renderDepenses();
+  else if (page === 'retours') renderRetours();
+  else if (page === 'versements') renderVersements();
   else if (page === 'rapprochement') renderRapprochement();
   else if (page === 'mobilemoney') renderMobileMoney();
   else if (page === 'services') renderServices();
@@ -13922,6 +14017,279 @@ async function confirmerVersementBanque() {
   }
 }
 
+// ═══ RETOURS — page de suivi des retours/échanges (utilise le module de retour de la caisse) ═══
+let returnsList = [];
+const RETOUR_TYPES = { cas1: 'Remboursement', cas2: 'Échange — même article', cas3: 'Échange — autre article' };
+
+function retourDifferentiel(r) { return r.typeRetour === 'cas3' && r.prixArticleEchange != null ? (r.prixArticleEchange || 0) - (r.montantRetourne || 0) : 0; }
+// Argent rendu au client : remboursement pur, ou échange vers un article moins cher
+function retourArgentRendu(r) {
+  if (r.typeRetour === 'cas1') return r.montantRetourne || 0;
+  const d = retourDifferentiel(r);
+  return d < 0 ? -d : 0;
+}
+
+function renderRetours() {
+  const moisEl = document.getElementById('ret-mois');
+  if (moisEl && !moisEl.value) moisEl.value = today().slice(0, 7);
+  const mois = moisEl?.value || '';
+  const type = document.getElementById('ret-type')?.value || '';
+  const q = (document.getElementById('ret-q')?.value || '').toLowerCase().trim();
+  const nonRetournable = v => v.source === 'service_pos' || v.source === 'mobile_money';
+
+  // KPIs du mois choisi
+  const duMois = returnsList.filter(r => (r.date || '').startsWith(mois));
+  const rendu = duMois.reduce((t, r) => t + retourArgentRendu(r), 0);
+  const nbVentesMois = ventesCaisse.filter(v => (v.date || '').startsWith(mois) && !nonRetournable(v)).length;
+  const taux = nbVentesMois ? Math.round(duMois.length / nbVentesMois * 1000) / 10 : 0;
+  const echanges = duMois.filter(r => r.typeRetour !== 'cas1').length;
+  document.getElementById('ret-kpis').innerHTML = `
+    <div class="kpi-card"><div class="kpi-icon">↩</div><div class="kpi-info"><h3>${duMois.length}</h3><p>Retours du mois</p><div class="trend">${taux}% des ventes (${nbVentesMois})</div></div></div>
+    <div class="kpi-card danger"><div class="kpi-icon">💸</div><div class="kpi-info"><h3>${FCFA(rendu)}</h3><p>Argent rendu aux clients</p><div class="trend">Remboursements + différentiels</div></div></div>
+    <div class="kpi-card"><div class="kpi-icon">🔁</div><div class="kpi-info"><h3>${echanges}</h3><p>Échanges</p><div class="trend">Même article ou autre article</div></div></div>`;
+
+  // Ventes retournables
+  const ventes = ventesCaisse.filter(v => retourEligible(v) && !nonRetournable(v))
+    .filter(v => !q || [v.ticketNum, v.article, v.client].some(x => String(x ?? '').toLowerCase().includes(q)))
+    .slice(0, 40);
+  document.getElementById('ret-ventes').innerHTML = ventes.length ? ventes.map(v => `
+    <tr>
+      <td>${escDep(v.date)}</td><td style="font-size:12px">${escDep(v.ticketNum || '—')}</td>
+      <td><strong>${escDep(v.article)}</strong></td><td>${v.quantite || 1}</td>
+      <td style="font-size:12px">${escDep(v.client || '—')}</td>
+      <td style="text-align:right;font-weight:600">${FCFA(v.montant || 0)}</td>
+      <td><button class="btn btn-sm" style="background:#92400e;color:#fff" onclick="ouvrirRetourArticle('${v.id}')">↩ Retourner</button></td>
+    </tr>`).join('')
+    : `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:20px">${q ? 'Aucune vente retournable ne correspond à « ' + escDep(q) + ' »' : 'Aucune vente retournable (moins de 30 jours) trouvée'}</td></tr>`;
+
+  // Historique
+  const histo = duMois.filter(r => !type || r.typeRetour === type)
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  document.getElementById('ret-histo').innerHTML = histo.length ? histo.map(r => {
+    const d = retourDifferentiel(r);
+    const detail = r.typeRetour === 'cas1' ? FCFA(r.montantRetourne || 0)
+      : r.typeRetour === 'cas3' ? (d > 0 ? '+' + FCFA(d) + ' encaissé' : d < 0 ? FCFA(-d) + ' rendu' : 'valeur identique')
+      : '—';
+    return `<tr>
+      <td>${escDep(r.date)}</td><td style="font-size:12px">${escDep(r.ticketNum || '—')}</td>
+      <td><strong>${escDep(r.article)}</strong> × ${r.quantiteRetournee || 1}${r.articleEchange ? `<br><span style="font-size:11px;color:var(--text-muted)">→ ${escDep(r.articleEchange)}</span>` : ''}</td>
+      <td style="font-size:12px">${RETOUR_TYPES[r.typeRetour] || '—'}</td>
+      <td style="text-align:right;font-weight:600">${detail}</td>
+      <td style="font-size:12px">${escDep(r.motif || '—')}</td>
+      <td style="font-size:12px">${escDep(r.client || '—')}</td>
+      <td style="font-size:12px">${escDep(r.operateur || '—')}</td></tr>`;
+  }).join('') : '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:20px">Aucun retour sur cette période</td></tr>';
+}
+
+// ═══ VERSEMENTS — Banque / Petite Caisse / Compte Wave / Compte Orange Money ═══
+const VERS_COMPTES = {
+  banque:        { lbl: 'Banque',              ico: '🏦', compte: '521'  },
+  petite_caisse: { lbl: 'Petite Caisse',       ico: '💶', compte: '571'  },
+  wave:          { lbl: 'Compte Wave',         ico: '🔵', compte: '5313' },
+  orange:        { lbl: 'Compte Orange Money', ico: '🟠', compte: '5311' }
+};
+// Contreparties hors des 4 comptes suivis
+const VERS_AUTRES = {
+  caisse:       { lbl: 'Caisse principale (espèces)',        compte: '571' },
+  proprietaire: { lbl: 'Propriétaire (apport / retrait)',    compte: '462' }
+};
+let versements = [];
+let bankDepositsAll = [];
+let _versOnglet = 'banque';
+
+function versLabel(cle) { return (VERS_COMPTES[cle] || VERS_AUTRES[cle] || { lbl: cle || '—' }).lbl; }
+function versCompte(cle, banque) {
+  if (cle === 'banque') return BANQUES_DEPENSE[banque] || '521';
+  return (VERS_COMPTES[cle] || VERS_AUTRES[cle] || {}).compte;
+}
+function versJournal(de, vers) { return ['banque', 'wave', 'orange'].some(k => k === de || k === vers) ? 'BQ' : 'CA'; }
+
+function versNavigate(cle) {
+  _versOnglet = cle;
+  document.querySelectorAll('#page-versements .caisse-tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('vers-tab-btn-' + cle)?.classList.add('active');
+  renderVersements();
+}
+
+// Toutes les lignes d'un compte : versements saisis + flux automatiques (caisse, dépenses, ventes)
+function versLignes(cle) {
+  const lignes = [];
+  versements.forEach(v => {
+    const annule = v.statut === 'annulé';
+    if (v.vers === cle) lignes.push({ id: v.id, date: v.date, lib: v.motif || 'Versement', ref: v.reference, origine: versLabel(v.de) + (v.de === 'banque' && v.banque ? ' ' + v.banque : ''), entree: v.montant, sortie: 0, annule, saisi: true, numPiece: v.numPiece });
+    if (v.de === cle) lignes.push({ id: v.id, date: v.date, lib: v.motif || 'Retrait', ref: v.reference, origine: '→ ' + versLabel(v.vers) + (v.vers === 'banque' && v.banque ? ' ' + v.banque : ''), entree: 0, sortie: v.montant, annule, saisi: true, numPiece: v.numPiece });
+  });
+  if (cle === 'banque') {
+    bankDepositsAll.forEach(d => lignes.push({ date: d.date, lib: 'Versement des recettes en banque' + (d.banque ? ' — ' + d.banque : ''), ref: d.bordereau, origine: 'Caisse (session)', entree: d.montant || 0, sortie: 0, auto: true }));
+  }
+  const modeDep = { banque: 'Banque', wave: 'Wave', orange: 'Orange Money', petite_caisse: 'Petite caisse' }[cle];
+  depenses.filter(d => d.statut !== 'annulée' && d.modePaiement === modeDep)
+    .forEach(d => lignes.push({ date: d.date, lib: 'Dépense — ' + (d.libelle || d.categorieLabel || ''), ref: d.reference || d.numPiece, origine: 'Dépenses', entree: 0, sortie: d.montant || 0, auto: true }));
+  if (cle === 'wave' || cle === 'orange') {
+    const mode = cle === 'wave' ? 'Wave' : 'Orange Money';
+    const parJour = {};
+    ventesCaisse.filter(v => v.modePaiement === mode && v.source !== 'mobile_money').forEach(v => {
+      const j = parJour[v.date] || (parJour[v.date] = { n: 0, t: 0 });
+      j.n++; j.t += v.montant || 0;
+    });
+    Object.entries(parJour).forEach(([date, j]) => lignes.push({ date, lib: `Encaissements clients ${mode} — ${j.n} vente${j.n > 1 ? 's' : ''}`, origine: 'Ventes', entree: j.t, sortie: 0, auto: true }));
+  }
+  return lignes.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+}
+
+function renderVersements() {
+  const cle = _versOnglet;
+  const cfg = VERS_COMPTES[cle];
+  const moisEl = document.getElementById('vers-mois');
+  if (moisEl && !moisEl.value) moisEl.value = today().slice(0, 7);
+  const mois = moisEl?.value || '';
+  const tout = versLignes(cle).filter(l => !l.annule);
+  const solde = tout.reduce((t, l) => t + l.entree - l.sortie, 0);
+  const lignes = versLignes(cle).filter(l => (l.date || '').startsWith(mois));
+  const ent = lignes.filter(l => !l.annule).reduce((t, l) => t + l.entree, 0);
+  const sor = lignes.filter(l => !l.annule).reduce((t, l) => t + l.sortie, 0);
+  document.getElementById('vers-titre').textContent = `${cfg.ico} ${cfg.lbl} — mouvements`;
+  document.getElementById('vers-note').textContent = cle === 'wave' || cle === 'orange'
+    ? 'Ventes : calculées sur les 500 dernières ventes chargées'
+    : cle === 'banque' ? 'Versements caisse + dépenses payées par banque + mouvements saisis' : 'Mouvements saisis + dépenses payées sur la petite caisse';
+  document.getElementById('vers-kpis').innerHTML = `
+    <div class="kpi-card ${solde < 0 ? 'danger' : 'success'}"><div class="kpi-icon">${cfg.ico}</div><div class="kpi-info"><h3>${FCFA(solde)}</h3><p>Solde des mouvements enregistrés</p><div class="trend">Depuis le début</div></div></div>
+    <div class="kpi-card"><div class="kpi-icon">⬇️</div><div class="kpi-info"><h3>${FCFA(ent)}</h3><p>Entrées du mois</p></div></div>
+    <div class="kpi-card"><div class="kpi-icon">⬆️</div><div class="kpi-info"><h3>${FCFA(sor)}</h3><p>Sorties du mois</p></div></div>`;
+  document.getElementById('vers-body').innerHTML = lignes.length ? lignes.map(l => `
+    <tr style="${l.annule ? 'opacity:.45;text-decoration:line-through' : ''}">
+      <td>${escDep(l.date)}</td>
+      <td>${escDep(l.lib)}${l.auto ? ' <span style="font-size:10px;background:#eef2f6;border-radius:6px;padding:1px 6px;color:var(--text-muted)">auto</span>' : ''}${l.annule ? ' <span style="font-size:10px;color:var(--danger)">annulé</span>' : ''}</td>
+      <td style="font-size:12px">${escDep(l.ref || l.numPiece || '—')}</td>
+      <td style="font-size:12px">${escDep(l.origine || '')}</td>
+      <td style="text-align:right;color:var(--success);font-weight:600">${l.entree ? FCFA(l.entree) : ''}</td>
+      <td style="text-align:right;color:var(--danger);font-weight:600">${l.sortie ? FCFA(l.sortie) : ''}</td>
+      <td>${l.saisi && !l.annule ? `<button class="btn btn-sm btn-danger" title="Annuler" onclick="annulerVersement('${l.id}')">↩</button>` : ''}</td>
+    </tr>`).join('')
+    : '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:20px">Aucun mouvement ce mois-ci</td></tr>';
+}
+
+let _versSens = 'entree';
+function ouvrirModalVersement(sens) {
+  if (!peutGererDepenses()) { showToast('Action réservée à l\'Admin, au Gérant et au Comptable', 'error'); return; }
+  _versSens = sens;
+  const cfg = VERS_COMPTES[_versOnglet];
+  document.getElementById('vs-titre').textContent = `${cfg.ico} ${cfg.lbl} — ${sens === 'entree' ? 'versement (entrée)' : 'retrait (sortie)'}`;
+  document.getElementById('vs-lbl-autre').textContent = sens === 'entree' ? 'Provenance *' : 'Destination *';
+  const autres = [...Object.entries(VERS_AUTRES), ...Object.entries(VERS_COMPTES).filter(([k]) => k !== _versOnglet)];
+  document.getElementById('vs-autre').innerHTML = autres.map(([k, c]) => `<option value="${k}">${c.lbl}</option>`).join('');
+  document.getElementById('vs-banque').innerHTML = '<option value="">— Choisir —</option>' + Object.keys(BANQUES_DEPENSE).map(b => `<option value="${b}">${b}</option>`).join('');
+  document.getElementById('vs-montant').value = '';
+  document.getElementById('vs-date').value = today();
+  document.getElementById('vs-motif').value = '';
+  document.getElementById('vs-ref').value = '';
+  document.getElementById('vs-btn').disabled = false;
+  majFormVersement();
+  openModal('modal-versement');
+}
+
+function majFormVersement() {
+  const autre = document.getElementById('vs-autre').value;
+  const besoinBanque = _versOnglet === 'banque' || autre === 'banque';
+  document.getElementById('vs-banque-grp').style.display = besoinBanque ? '' : 'none';
+  const de = _versSens === 'entree' ? autre : _versOnglet;
+  const vers = _versSens === 'entree' ? _versOnglet : autre;
+  const same = versCompte(de, 'x') === versCompte(vers, 'x') && de !== 'banque' && vers !== 'banque';
+  document.getElementById('vs-info').textContent = same
+    ? 'Ces deux comptes utilisent le même compte comptable (571) : le mouvement est suivi ici, sans écriture comptable.'
+    : 'Une écriture comptable OHADA sera générée automatiquement.';
+}
+
+async function enregistrerVersement() {
+  if (!peutGererDepenses()) { showToast('Action réservée à l\'Admin, au Gérant et au Comptable', 'error'); return; }
+  const g = id => document.getElementById(id);
+  const autre = g('vs-autre').value;
+  const montant = Math.round(parseFloat(g('vs-montant').value) || 0);
+  const date = g('vs-date').value;
+  const motif = g('vs-motif').value.trim();
+  const reference = g('vs-ref').value.trim();
+  const de = _versSens === 'entree' ? autre : _versOnglet;
+  const vers = _versSens === 'entree' ? _versOnglet : autre;
+  const besoinBanque = de === 'banque' || vers === 'banque';
+  const banque = besoinBanque ? g('vs-banque').value : null;
+  if (montant <= 0) { showToast('Montant invalide', 'error'); return; }
+  if (!date || !motif) { showToast('Date et motif obligatoires', 'error'); return; }
+  if (besoinBanque && !banque) { showToast('Choisissez la banque', 'error'); return; }
+  if (_versSens === 'sortie') {
+    const solde = versLignes(_versOnglet).filter(l => !l.annule).reduce((t, l) => t + l.entree - l.sortie, 0);
+    if (montant > solde && !confirm(`Le solde enregistré (${FCFA(solde)}) est inférieur à ce retrait (${FCFA(montant)}). Enregistrer quand même ?`)) return;
+  }
+  g('vs-btn').disabled = true;
+  try {
+    const compteDebit = versCompte(vers, banque), compteCredit = versCompte(de, banque);
+    const avecEcriture = compteDebit !== compteCredit;
+    const ts = firebase.firestore.FieldValue.serverTimestamp();
+    const vRef = db.collection('versements').doc();
+    const ecrRef = avecEcriture ? db.collection('ecritures_comptables').doc() : null;
+    const numPiece = avecEcriture ? await genererNumPieceAtomique() : null;
+    const batch = db.batch();
+    batch.set(vRef, {
+      de, vers, banque, montant, date, motif, reference,
+      compteDebit, compteCredit, numPiece, ecritureId: ecrRef ? ecrRef.id : null,
+      statut: 'validé', createdBy: currentUser?.label || '—', createdAt: ts
+    });
+    if (ecrRef) {
+      batch.set(ecrRef, {
+        numPiece, date, journal: versJournal(de, vers),
+        libelle: `Versement ${versLabel(de)}${de === 'banque' ? ' ' + banque : ''} → ${versLabel(vers)}${vers === 'banque' ? ' ' + banque : ''} — ${motif}`,
+        lignes: [
+          { compte: compteDebit, intitule: libelleCompte(compteDebit), debit: montant, credit: 0 },
+          { compte: compteCredit, intitule: libelleCompte(compteCredit), debit: 0, credit: montant }
+        ],
+        totalDebit: montant, totalCredit: montant, reference,
+        auto: true, source: 'versement', versementId: vRef.id,
+        createdBy: currentUser?.label || '—', createdAt: ts
+      });
+    }
+    await batch.commit();
+    consigner('Versement enregistré', `${versLabel(de)} → ${versLabel(vers)} — ${montant} FCFA — ${motif}${numPiece ? ' — ' + numPiece : ''}`);
+    closeModal('modal-versement');
+    showToast(`Mouvement de ${FCFA(montant)} enregistré ✓`, 'success');
+  } catch (err) {
+    console.error('Erreur enregistrement versement:', err);
+    showToast('Erreur lors de l\'enregistrement. Réessayez.', 'error');
+    g('vs-btn').disabled = false;
+  }
+}
+
+async function annulerVersement(id) {
+  if (!peutGererDepenses()) { showToast('Action réservée à l\'Admin, au Gérant et au Comptable', 'error'); return; }
+  const v = versements.find(x => x.id === id);
+  if (!v || v.statut === 'annulé') return;
+  const motif = (prompt(`Annuler le mouvement « ${v.motif} » de ${FCFA(v.montant)} ?\n\nIndiquez le motif de l'annulation${v.ecritureId ? ' (une écriture inverse sera créée)' : ''} :`) || '').trim();
+  if (!motif) { showToast('Annulation abandonnée : motif obligatoire', 'error'); return; }
+  try {
+    const ts = firebase.firestore.FieldValue.serverTimestamp();
+    const batch = db.batch();
+    batch.update(db.collection('versements').doc(id), { statut: 'annulé', motifAnnulation: motif, annulePar: currentUser?.label || '—', annuleLe: ts });
+    if (v.ecritureId) {
+      const numPiece = await genererNumPieceAtomique();
+      batch.set(db.collection('ecritures_comptables').doc(), {
+        numPiece, date: today(), journal: versJournal(v.de, v.vers),
+        libelle: `Annulation versement ${v.numPiece || ''} — ${v.motif}`,
+        lignes: [
+          { compte: v.compteCredit, intitule: libelleCompte(v.compteCredit), debit: v.montant, credit: 0 },
+          { compte: v.compteDebit, intitule: libelleCompte(v.compteDebit), debit: 0, credit: v.montant }
+        ],
+        totalDebit: v.montant, totalCredit: v.montant, reference: v.numPiece || '',
+        auto: true, source: 'versement_annulation', versementId: id,
+        createdBy: currentUser?.label || '—', createdAt: ts
+      });
+    }
+    await batch.commit();
+    consigner('Versement annulé', `${v.motif} — ${v.montant} FCFA — ${motif}`);
+    showToast('Mouvement annulé ✓');
+  } catch (err) {
+    console.error('Erreur annulation versement:', err);
+    showToast('Erreur lors de l\'annulation. Réessayez.', 'error');
+  }
+}
+
 // ═══ DÉPENSES — charges courantes de la boutique (écriture OHADA automatique) ═══
 const CATEGORIES_DEPENSE = [
   { k:'cie',        lbl:'Électricité (CIE)',                   ico:'💡', compte:'632' },
@@ -13938,13 +14306,15 @@ const CATEGORIES_DEPENSE = [
   { k:'autres',     lbl:'Autres charges',                      ico:'📎', compte:'651' },
   { k:'foyer',      lbl:'Foyer — dépenses personnelles du propriétaire', ico:'🏡', compte:'462', horsExploitation:true }
 ];
-const MODES_PAIEMENT_DEPENSE = { 'Espèces':'571', 'Orange Money':'5311', 'MTN MoMo':'5312', 'Wave':'5313', 'Moov Money':'5314', 'Banque':'521' };
+const MODES_PAIEMENT_DEPENSE = { 'Espèces':'571', 'Petite caisse':'571', 'Orange Money':'5311', 'MTN MoMo':'5312', 'Wave':'5313', 'Moov Money':'5314', 'Banque':'521' };
 const BANQUES_DEPENSE = { 'BICICI':'5216', 'Ecobank':'5214', 'NSIA':'5211', 'SGCI':'5212', 'BNI':'5213', 'UBA':'5215' };
 let depenses = [];
 let depensesRecurrentes = [];
 let _depPhoto = null;
 let _depRecurrenteId = null;
 
+// Journal comptable d'une dépense/paie selon le mode : espèces et petite caisse → Caisse (CA), sinon Banque/Mobile Money (BQ)
+function journalPourMode(mode) { return mode === 'Espèces' || mode === 'Petite caisse' ? 'CA' : 'BQ'; }
 function peutGererDepenses() { return estGerantOuAdmin() || isComptableReel(); }
 function depCat(k) { return CATEGORIES_DEPENSE.find(c => c.k === k) || { k, lbl: k || '—', ico:'📎', compte:'651' }; }
 function escDep(s) { return String(s ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
@@ -14113,7 +14483,7 @@ async function enregistrerDepense(event) {
       createdBy: currentUser?.label || '—', createdAt: ts
     });
     batch.set(ecrRef, {
-      numPiece, date, journal: mode === 'Espèces' ? 'CA' : 'BQ',
+      numPiece, date, journal: journalPourMode(mode),
       libelle: `Dépense — ${cat.lbl} : ${libelle}`, lignes, totalDebit: montant, totalCredit: montant,
       reference, auto: true, source: 'depense', depenseId: depRef.id,
       createdBy: currentUser?.label || '—', createdAt: ts
@@ -14152,7 +14522,7 @@ async function annulerDepense(id) {
     const batch = db.batch();
     batch.update(db.collection('depenses').doc(id), { statut: 'annulée', motifAnnulation: motif, annuleePar: currentUser?.label || '—', annuleeLe: ts });
     batch.set(db.collection('ecritures_comptables').doc(), {
-      numPiece, date: today(), journal: d.modePaiement === 'Espèces' ? 'CA' : 'BQ',
+      numPiece, date: today(), journal: journalPourMode(d.modePaiement),
       libelle: `Annulation dépense ${d.numPiece || ''} — ${d.libelle}`, lignes, totalDebit: d.montant, totalCredit: d.montant,
       reference: d.numPiece || '', auto: true, source: 'depense_annulation', depenseId: id,
       createdBy: currentUser?.label || '—', createdAt: ts
@@ -18839,7 +19209,7 @@ async function creerOctroiRH(collection, data, d) {
     ecritureId: ecrRef.id, numPieceComptable: numPiece, montantComptabilise: d.montant
   });
   batch.set(ecrRef, {
-    numPiece, date: d.date, journal: d.mode === 'Espèces' ? 'CA' : 'BQ',
+    numPiece, date: d.date, journal: journalPourMode(d.mode),
     libelle: d.libelle, lignes, totalDebit: d.montant, totalCredit: d.montant, reference: d.reference || '',
     auto: true, source: d.source, octroiId: docRef.id,
     createdBy: currentUser.label, createdAt: ts
@@ -18859,7 +19229,7 @@ async function annulerOctroiRH(collection, id, o) {
     tx.update(ref, { statut: 'annulé', modifiePar: currentUser.label, dateModification: ts, numPieceAnnulation: numPiece });
     const m = o.montantComptabilise;
     tx.set(db.collection('ecritures_comptables').doc(), {
-      numPiece, date: today(), journal: o.modePaiement === 'Espèces' ? 'CA' : 'BQ',
+      numPiece, date: today(), journal: journalPourMode(o.modePaiement),
       libelle: o.libelle,
       lignes: [
         { compte: o.compteTresorerie, intitule: libelleCompte(o.compteTresorerie), debit: m, credit: 0 },
@@ -19356,7 +19726,7 @@ async function confirmerPaiementBulletin(event) {
         ecritureId: ecrRef.id, numPieceComptable: numPiece, ecritureLignes: lignes
       });
       tx.set(ecrRef, {
-        numPiece, date: datePaiement, journal: mode === 'Espèces' ? 'CA' : 'BQ',
+        numPiece, date: datePaiement, journal: journalPourMode(mode),
         libelle: `Paie ${b.mois} — ${rhNomEmploye(b.employeId)} (${b.bulletinNumero})`, lignes,
         totalDebit, totalCredit, reference: b.bulletinNumero,
         auto: true, source: 'paie', bulletinId: id,
@@ -19411,7 +19781,7 @@ async function annulerBulletin() {
         const total = inverse.reduce((s, l) => s + l.debit, 0);
         tx.update(bulletinRef, { statut: 'annulé', modifiePar: currentUser.label, dateModification: ts, numPieceAnnulation: numPiece });
         tx.set(db.collection('ecritures_comptables').doc(), {
-          numPiece, date: today(), journal: b.modePaiement === 'Espèces' ? 'CA' : 'BQ',
+          numPiece, date: today(), journal: journalPourMode(b.modePaiement),
           libelle: `Annulation paie ${b.mois} — ${rhNomEmploye(b.employeId)} (${b.bulletinNumero})`, lignes: inverse,
           totalDebit: total, totalCredit: total, reference: b.numPieceComptable || b.bulletinNumero,
           auto: true, source: 'paie_annulation', bulletinId: id, createdBy: currentUser.label, createdAt: ts
