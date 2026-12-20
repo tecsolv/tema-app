@@ -2435,11 +2435,20 @@
 
         <div class="kpi-grid" id="presences-kpis"></div>
 
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-header"><h2>💵 Écarts de caisse par caissière</h2><span style="font-size:12px;color:var(--text-muted)">Comptage de fin de session — période et filtres ci-dessus</span></div>
+          <div class="card-body table-wrap">
+            <table><thead><tr>
+              <th>Caissière</th><th>Sessions comptées</th><th>Sessions avec écart</th><th>Écarts critiques</th><th style="text-align:right">Écart cumulé</th>
+            </tr></thead><tbody id="presences-ecarts-body"></tbody></table>
+          </div>
+        </div>
+
         <div class="card">
           <div class="card-header"><h2>🪪 Détail des présences</h2></div>
           <div class="card-body table-wrap">
             <table><thead><tr>
-              <th>Employé</th><th>Caisse</th><th>Arrivée</th><th>Départ</th><th>Pause(s)</th><th>Temps travaillé</th><th>Temps effectif</th><th>Tickets</th><th>CA</th><th>Panier moyen</th><th>Statut</th>
+              <th>Employé</th><th>Caisse</th><th>Arrivée</th><th>Départ</th><th>Pause(s)</th><th>Temps travaillé</th><th>Temps effectif</th><th>Tickets</th><th>CA</th><th>Panier moyen</th><th>Écart caisse</th><th>Statut
             </tr></thead><tbody id="presences-body"></tbody></table>
           </div>
         </div>
@@ -5056,6 +5065,33 @@
     <div style="display:flex;gap:12px">
       <button onclick="closePosModal('modal-fin-service')" style="flex:1;padding:12px;background:var(--surface-2);color:var(--text);border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer">Annuler</button>
       <button onclick="confirmerFinService()" style="flex:1;padding:12px;background:var(--danger);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer">✅ Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL : Comptage de caisse à la clôture -->
+<div class="pos-modal-overlay" id="modal-comptage-caisse">
+  <div class="pos-modal-box" style="width:460px;max-height:92vh;overflow-y:auto">
+    <button class="pos-modal-close" onclick="annulerComptageCaisse()">×</button>
+    <h2 style="font-size:18px;margin-bottom:6px;color:var(--text)">💵 Comptage de la caisse</h2>
+    <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px">Comptez les espèces présentes dans le tiroir et saisissez la quantité de chaque coupure.</p>
+    <div id="cpt-grille" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-bottom:12px"></div>
+    <div style="background:var(--surface-2);border-radius:10px;padding:10px 12px;font-size:13px;display:grid;gap:4px">
+      <div style="display:flex;justify-content:space-between"><span>Fonds d'ouverture</span><strong id="cpt-fonds">—</strong></div>
+      <div style="display:flex;justify-content:space-between"><span>+ Ventes en espèces</span><strong id="cpt-ventes">—</strong></div>
+      <div style="display:flex;justify-content:space-between"><span>− Versements en banque</span><strong id="cpt-versements">—</strong></div>
+      <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:4px"><span>Fond théorique</span><strong id="cpt-theorique">—</strong></div>
+      <div style="display:flex;justify-content:space-between"><span>Espèces comptées</span><strong id="cpt-compte">0 FCFA</strong></div>
+      <div style="display:flex;justify-content:space-between;font-size:15px"><span>Écart (compté − théorique)</span><strong id="cpt-ecart">—</strong></div>
+      <div id="cpt-statut" style="font-size:12px;text-align:right"></div>
+    </div>
+    <div class="form-group" id="cpt-justif-grp" style="display:none;margin-top:12px">
+      <label>Justification de l'écart *</label>
+      <input class="form-control" id="cpt-justif" maxlength="150" placeholder="Expliquer l'écart…">
+    </div>
+    <div style="display:flex;gap:12px;margin-top:16px">
+      <button onclick="annulerComptageCaisse()" style="flex:1;padding:12px;background:var(--surface-2);color:var(--text);border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer">Annuler</button>
+      <button id="cpt-btn-valider" onclick="validerComptageCaisse()" style="flex:1;padding:12px;background:var(--danger);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer">✅ Valider et clôturer</button>
     </div>
   </div>
 </div>
@@ -9262,8 +9298,115 @@ function posFinService() {
   document.getElementById('modal-fin-service').classList.add('open');
 }
 
+// ═══ Comptage de caisse à la clôture : espèces comptées, fond théorique, écart par caissière ═══
+const COUPURES_CAISSE = [
+  { k:'b10000', lbl:'Billet 10 000', v:10000 }, { k:'b5000', lbl:'Billet 5 000', v:5000 },
+  { k:'b2000',  lbl:'Billet 2 000',  v:2000 },  { k:'b1000', lbl:'Billet 1 000', v:1000 },
+  { k:'b500',   lbl:'Billet 500',    v:500 },   { k:'p500',  lbl:'Pièce 500',    v:500 },
+  { k:'p200',   lbl:'Pièce 200',     v:200 },   { k:'p100',  lbl:'Pièce 100',    v:100 },
+  { k:'p50',    lbl:'Pièce 50',      v:50 },    { k:'p25',   lbl:'Pièce 25',     v:25 },
+  { k:'p10',    lbl:'Pièce 10',      v:10 },    { k:'p5',    lbl:'Pièce 5',      v:5 }
+];
+let _comptageCtx = null;
+
+async function calculerFondTheoriqueSession(session) {
+  const fondsOuverture = session.fondsCaisse || 0;
+  const ventesEspeces = ventesCaisse
+    .filter(v => v.sessionId === session.id && v.modePaiement === 'Espèces')
+    .reduce((s, v) => s + (v.montant || 0), 0);
+  const depSnap = await db.collection('bank_deposits').where('sessionId', '==', session.id).get();
+  const versements = depSnap.docs.reduce((s, d) => s + (d.data().montant || 0), 0);
+  return { fondsOuverture, ventesEspeces, versements, theorique: fondsOuverture + ventesEspeces - versements };
+}
+
+async function ouvrirComptageCaisse(mode) {
+  if (!posSessionActive) { showToast('Aucune session active à clôturer.', 'error'); return; }
+  try {
+    _comptageCtx = { mode, ...(await calculerFondTheoriqueSession(posSessionActive)) };
+  } catch (err) { showToast('Erreur calcul du fond théorique : ' + err.message, 'error'); return; }
+  document.getElementById('cpt-grille').innerHTML = COUPURES_CAISSE.map(c => `
+    <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px">
+      <span>${c.lbl}</span>
+      <input type="number" min="0" step="1" inputmode="numeric" id="cpt-q-${c.k}" class="form-control" style="width:80px;text-align:right;padding:6px 8px" placeholder="0" oninput="majComptageCaisse()">
+    </label>`).join('');
+  document.getElementById('cpt-fonds').textContent = posF(_comptageCtx.fondsOuverture);
+  document.getElementById('cpt-ventes').textContent = posF(_comptageCtx.ventesEspeces);
+  document.getElementById('cpt-versements').textContent = posF(_comptageCtx.versements);
+  document.getElementById('cpt-theorique').textContent = posF(_comptageCtx.theorique);
+  document.getElementById('cpt-justif').value = '';
+  document.getElementById('cpt-btn-valider').disabled = false;
+  majComptageCaisse();
+  document.getElementById('modal-comptage-caisse').classList.add('open');
+}
+
+function lireComptageCaisse() {
+  const coupures = {};
+  let total = 0;
+  COUPURES_CAISSE.forEach(c => {
+    const q = Math.max(0, parseInt(document.getElementById('cpt-q-' + c.k)?.value, 10) || 0);
+    if (q) coupures[c.k] = q;
+    total += q * c.v;
+  });
+  return { coupures, total };
+}
+
+function majComptageCaisse() {
+  if (!_comptageCtx) return;
+  const { total } = lireComptageCaisse();
+  const ecart = total - _comptageCtx.theorique;
+  const s = statutEcart(ecart);
+  document.getElementById('cpt-compte').textContent = posF(total);
+  const ecartEl = document.getElementById('cpt-ecart');
+  ecartEl.textContent = (ecart > 0 ? '+' : '') + posF(ecart);
+  ecartEl.style.color = s.couleur;
+  const statutEl = document.getElementById('cpt-statut');
+  statutEl.textContent = s.statut;
+  statutEl.style.color = s.couleur;
+  document.getElementById('cpt-justif-grp').style.display = ecart !== 0 ? 'block' : 'none';
+}
+
+function annulerComptageCaisse() {
+  closePosModal('modal-comptage-caisse');
+  _comptageCtx = null;
+}
+
+async function validerComptageCaisse() {
+  const ctx = _comptageCtx;
+  if (!ctx) return;
+  const { coupures, total } = lireComptageCaisse();
+  const ecart = total - ctx.theorique;
+  const justif = (document.getElementById('cpt-justif')?.value || '').trim();
+  if (ecart !== 0 && !justif) { showToast('Expliquez l\'écart avant de clôturer', 'error'); return; }
+  document.getElementById('cpt-btn-valider').disabled = true;
+  const abs = Math.abs(ecart);
+  const comptage = {
+    especesComptees: total, fondsTheorique: ctx.theorique, ecartCaisse: ecart,
+    ecartStatut: ecart === 0 ? 'conforme' : (abs < 5000 ? 'mineur' : 'critique'),
+    ecartJustification: justif, comptageCoupures: coupures,
+    ventesEspecesSession: ctx.ventesEspeces, versementsBanqueSession: ctx.versements,
+    comptageHeure: posDateHeure(), comptagePar: currentUser?.label || '—'
+  };
+  if (ecart !== 0) {
+    consigner('Écart de caisse', `${posSessionActive?.utilisateurNom || currentUser?.label || '—'} — ${posSessionActive?.caisseNom || '—'} : ${ecart > 0 ? '+' : ''}${ecart} FCFA (compté ${total}, théorique ${ctx.theorique}) — ${justif}`);
+  }
+  closePosModal('modal-comptage-caisse');
+  _comptageCtx = null;
+  if (ctx.mode === 'journal') await fermerSessionCaisse(comptage);
+  else await cloturerSessionService(comptage);
+}
+
 async function confirmerFinService() {
   closePosModal('modal-fin-service');
+  if (!posSessionActive) {
+    showToast('Aucune session active à clôturer.', 'error');
+    goScreen('screen-select-caisse');
+    renderSelectCaisseGrid();
+    return;
+  }
+  await ouvrirComptageCaisse('service');
+}
+
+async function cloturerSessionService(comptage) {
   if (!posSessionActive) {
     showToast('Aucune session active à clôturer.', 'error');
     goScreen('screen-select-caisse');
@@ -9298,7 +9441,8 @@ async function confirmerFinService() {
       tx.update(sessionRef, {
         statutSession: 'fermee', dateFermeture: fin, fermeePar: currentUser?.label||'—',
         dateHeureFin: fin, dateHeureFinTS: finTS, pauses, pauseEnCours: null,
-        dureeTravailMin, dureePauseMin, dureeEffectiveMin
+        dureeTravailMin, dureePauseMin, dureeEffectiveMin,
+        ...(comptage || {})
       });
 
       if (caisseRef) {
@@ -9480,9 +9624,31 @@ function renderSuiviPresencesTable() {
     <div class="kpi-card"><div class="kpi-icon">🛒</div><div class="kpi-info"><h3>${posF(panierMoyen)}</h3><p>Panier moyen</p></div></div>
   `;
 
+  const fmtEcart = e => (e > 0 ? '+' : '') + posF(e);
+  const parCaissiere = {};
+  rows.filter(r => r.ecartCaisse != null).forEach(r => {
+    const nom = r.utilisateurNom || r.operateur || '—';
+    const g = parCaissiere[nom] || (parCaissiere[nom] = { n: 0, avecEcart: 0, critiques: 0, cumul: 0 });
+    g.n++;
+    if (r.ecartCaisse !== 0) g.avecEcart++;
+    if (r.ecartStatut === 'critique') g.critiques++;
+    g.cumul += r.ecartCaisse;
+  });
+  const ecartsBody = document.getElementById('presences-ecarts-body');
+  if (ecartsBody) ecartsBody.innerHTML = Object.entries(parCaissiere)
+    .sort((a, b) => Math.abs(b[1].cumul) - Math.abs(a[1].cumul))
+    .map(([nom, g]) => {
+      const st = statutEcart(g.cumul);
+      return `<tr><td>${nom}</td><td>${g.n}</td><td>${g.avecEcart}</td><td>${g.critiques}</td>
+        <td style="text-align:right;font-weight:700;color:${st.couleur}">${fmtEcart(g.cumul)}</td></tr>`;
+    }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px">Aucun comptage de caisse sur cette période</td></tr>';
+
   const body = document.getElementById('presences-body');
   if (!body) return;
   body.innerHTML = rows.map(r => {
+    const ecartTxt = r.ecartCaisse != null
+      ? `<span style="font-weight:700;color:${statutEcart(r.ecartCaisse).couleur}" title="${(r.ecartJustification || '').replace(/"/g, '&quot;')}">${fmtEcart(r.ecartCaisse)}</span>`
+      : '—';
     const pauseTxt = (r.pauses||[]).length ? (r.pauses.length + ' pause(s) — ' + formatMinutes(r.dureePauseMin||0)) : '—';
     const panierMoy = r.nbTickets ? (r.totalVentes||0)/r.nbTickets : 0;
     let statut = '⚫ Fermée';
@@ -9499,9 +9665,10 @@ function renderSuiviPresencesTable() {
       <td>${r.nbTickets||0}</td>
       <td>${posF(r.totalVentes||0)}</td>
       <td>${posF(panierMoy)}</td>
+      <td>${ecartTxt}</td>
       <td>${statut}</td>
     </tr>`;
-  }).join('') || '<tr><td colspan="11" style="text-align:center;color:var(--text-muted);padding:30px">Aucune donnée pour cette période</td></tr>';
+  }).join('') || '<tr><td colspan="12" style="text-align:center;color:var(--text-muted);padding:30px">Aucune donnée pour cette période</td></tr>';
 }
 
 function renderAuditCaissesTable() {
@@ -9696,7 +9863,7 @@ async function ouvrirSessionCaisse() {
   } catch(err) { showToast('Erreur : '+err.message,'error'); }
 }
 
-async function fermerSessionCaisse() {
+async function fermerSessionCaisse(comptage) {
   if (!requireCashier()) return;
   if (!posSessionActive) return;
   // Vérifier qu'aucune session kiosk n'est en attente de confirmation
@@ -9736,7 +9903,8 @@ async function fermerSessionCaisse() {
       tx.update(sessionRef, {
         statutSession: 'fermee', dateFermeture: fin, fermeePar: currentUser?.label||'—',
         dateHeureFin: fin, dateHeureFinTS: finTS, pauses, pauseEnCours: null,
-        dureeTravailMin, dureePauseMin, dureeEffectiveMin
+        dureeTravailMin, dureePauseMin, dureeEffectiveMin,
+        ...(comptage || {})
       });
       if (caisseRef) {
         const caisseSnap = await tx.get(caisseRef);
@@ -9780,7 +9948,7 @@ function renderPOSJournal() {
       <button class="btn-session btn-z-report" onclick="genererRapportZ()">🖨 Fiche fermeture</button>
       <button class="btn-session btn-z-report" onclick="imprimerFicheOuverture()" style="background:#1a2537">🖨 Fiche ouverture</button>
       <button class="btn-session" onclick="ouvrirModalVersementBanque()" style="background:#1a5e3a">🏦 Versement en banque</button>
-      <button class="btn-session btn-close-session" onclick="fermerSessionCaisse()">🔴 Clôturer la caisse</button>
+      <button class="btn-session btn-close-session" onclick="ouvrirComptageCaisse('journal')">🔴 Clôturer la caisse</button>
     </div>`:`<p style="color:var(--text-muted);margin-bottom:16px">Aucune session ouverte.</p>
     <button class="btn-session btn-open-session" onclick="document.getElementById('modal-open-session').classList.add('open')">✅ Ouvrir la Caisse</button>`;
   body.innerHTML=`
