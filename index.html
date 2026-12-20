@@ -16092,6 +16092,20 @@ function exporterSvcCSV() {
 // MODULE RENTABILITÉ AVANCÉE — agrégation multi-sources temps réel
 // ===================================================================
 // Catégories de revenus consolidées
+// Catégorie réelle d'une vente : celle enregistrée à la vente, sinon celle du produit (retrouvé par id ou par nom).
+// La « zone » enregistrée sur les anciennes ventes range en Épicerie toute catégorie inconnue : on ne s'en sert plus ici.
+const COULEURS_CATEGORIES = ['#7D3C98','#2471A3','#1E8449','#E67E22','#C0392B','#117a65','#B7950B','#34495E','#AF7AC5','#5DADE2'];
+function categorieVente(v) {
+  if (v.categorie) return v.categorie;
+  if (v.source === 'service_pos') return 'Services';
+  const p = (v.produitId && produits.find(x => x.id === v.produitId)) || produits.find(x => x.nom === v.article);
+  return (p && p.cat) || 'Non classé';
+}
+function couleurCategorie(label) {
+  const i = Object.keys(CAT_EMOJI).indexOf(label);
+  return COULEURS_CATEGORIES[(i >= 0 ? i : label.length) % COULEURS_CATEGORIES.length];
+}
+
 function rentCategories(date, mode) {
   // date = string 'YYYY-MM-DD' ou préfixe 'YYYY-MM' pour le mode mois
   const filtrePeriode = v => mode === 'mois' ? (v.date||'').startsWith(date) : v.date === date;
@@ -16110,41 +16124,6 @@ function rentCategories(date, mode) {
   return ventesZones;
 }
 
-function totalRevenu(date, mode) {
-  const cats = rentCategories(date, mode);
-  return cats.reduce((s,c)=>s+c.total,0);
-}
-// Catégorie réelle d'une vente : celle enregistrée à la vente, sinon celle du produit (retrouvé par id ou par nom).
-// La « zone » enregistrée sur les anciennes ventes range en Épicerie toute catégorie inconnue : on ne s'en sert plus ici.
-const COULEURS_CATEGORIES = ['#7D3C98','#2471A3','#1E8449','#E67E22','#C0392B','#117a65','#B7950B','#34495E','#AF7AC5','#5DADE2'];
-function categorieVente(v) {
-  if (v.categorie) return v.categorie;
-  if (v.source === 'service_pos') return 'Services';
-  const p = (v.produitId && produits.find(x => x.id === v.produitId)) || produits.find(x => x.nom === v.article);
-  return (p && p.cat) || 'Non classé';
-}
-function couleurCategorie(label) {
-  const i = Object.keys(CAT_EMOJI).indexOf(label);
-  return COULEURS_CATEGORIES[(i >= 0 ? i : label.length) % COULEURS_CATEGORIES.length];
-}
-
-
-let rentOnglet = 'jour';
-function rentNavigate(tab) {
-  rentOnglet = tab;
-  document.querySelectorAll('#page-rentabilite .caisse-tab').forEach(t => t.classList.remove('active'));
-  document.querySelectorAll('#page-rentabilite .caisse-tab-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById('rent-tab-' + tab).classList.add('active');
-  document.getElementById('rent-tab-btn-' + tab).classList.add('active');
-  renderRentabilite();
-}
-
-function renderRentabilite() {
-  if (!document.getElementById('page-rentabilite')?.classList.contains('active')) return;
-  if (rentOnglet === 'jour') renderRentJour();
-  else if (rentOnglet === 'mois') renderRentMois();
-  else renderRentTop();
-}
 // Répartition du CA par source de revenu (ventes boutique / services / commissions Mobile Money)
 function rentSources(cats) {
   const somme = t => cats.filter(c => c.type === t).reduce((s, c) => s + c.total, 0);
@@ -16172,6 +16151,27 @@ function cartesCategories(cats) {
     </div>`).join('') + `</div>`;
 }
 
+function totalRevenu(date, mode) {
+  const cats = rentCategories(date, mode);
+  return cats.reduce((s,c)=>s+c.total,0);
+}
+
+let rentOnglet = 'jour';
+function rentNavigate(tab) {
+  rentOnglet = tab;
+  document.querySelectorAll('#page-rentabilite .caisse-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('#page-rentabilite .caisse-tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('rent-tab-' + tab).classList.add('active');
+  document.getElementById('rent-tab-btn-' + tab).classList.add('active');
+  renderRentabilite();
+}
+
+function renderRentabilite() {
+  if (!document.getElementById('page-rentabilite')?.classList.contains('active')) return;
+  if (rentOnglet === 'jour') renderRentJour();
+  else if (rentOnglet === 'mois') renderRentMois();
+  else renderRentTop();
+}
 
 function barChart(cats, maxTotal) {
   if (!cats.length) return '<p style="color:var(--text-muted);text-align:center;padding:20px">Aucune donnée pour cette période</p>';
@@ -16427,6 +16427,10 @@ function renderRentTop() {
   }
 }
 const LOYER_MOIS = 300000;
+const SALAIRES_MOIS = 250000;
+const AUTRES_CHARGES_MOIS = 100000;
+const DEPENSES_MOIS = LOYER_MOIS + SALAIRES_MOIS + AUTRES_CHARGES_MOIS;   // 650 000 F
+const JOURS_OUVRES_MOIS = 26;
 let suiviCaisseOnglet = 'journal';
 let caisseFiltre = 'jour';
 
@@ -16459,10 +16463,6 @@ function choisirZoneCaisse(k) {
   document.getElementById('cs-zone').value = k;
   document.querySelectorAll('.caisse-zone-btn').forEach(b => b.classList.toggle('active', b.dataset.zone === k));
   document.getElementById('caisse-zone-label').textContent = `${ZONES_CAISSE[k].emoji} ${ZONES_CAISSE[k].label}`;
-const SALAIRES_MOIS = 250000;
-const AUTRES_CHARGES_MOIS = 100000;
-const DEPENSES_MOIS = LOYER_MOIS + SALAIRES_MOIS + AUTRES_CHARGES_MOIS;   // 650 000 F
-const JOURS_OUVRES_MOIS = 26;
 }
 
 function gererScanDouchette(event) {
