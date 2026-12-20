@@ -2977,11 +2977,11 @@
         </div>
         <div class="kpi-grid" id="rent-kpi-jour"></div>
         <div class="grid-2">
-          <div class="card"><div class="card-header"><h2>📊 CA par Catégorie</h2></div><div class="card-body" id="rent-jour-categories"></div></div>
+          <div class="card"><div class="card-header"><h2>📊 CA par Source de revenu</h2></div><div class="card-body" id="rent-jour-categories"></div></div>
           <div class="card"><div class="card-header"><h2>💳 CA par Mode de Paiement</h2></div><div class="card-body" id="rent-jour-paiements"></div></div>
         </div>
         <div class="card"><div class="card-header"><h2>🎯 Objectifs Journaliers</h2></div><div class="card-body" id="rent-jour-objectifs"></div></div>
-        <div class="card"><div class="card-header"><h2>🗂️ CA par Zone du Jour</h2></div><div class="card-body" id="rent-jour-zones"></div></div>
+        <div class="card"><div class="card-header"><h2>🗂️ CA par Catégorie de produit — Jour</h2></div><div class="card-body" id="rent-jour-zones"></div></div>
         <div class="card"><div class="card-header"><h2>🧾 Détail des Revenus du Jour</h2></div><div class="card-body table-wrap" id="rent-jour-detail"></div></div>
       </div>
       <!-- ONGLET MENSUEL -->
@@ -2992,8 +2992,8 @@
           <button class="btn btn-outline btn-sm" onclick="exporterRentMoisCSV()">⬇ Exporter CSV</button>
         </div>
         <div class="kpi-grid" id="rent-kpi-mois"></div>
-        <div class="card"><div class="card-header"><h2>📊 CA Mensuel par Catégorie</h2></div><div class="card-body" id="rent-mois-categories"></div></div>
-        <div class="card"><div class="card-header"><h2>🗂️ CA par Zone du Mois</h2></div><div class="card-body" id="rent-mois-zones"></div></div>
+        <div class="card"><div class="card-header"><h2>📊 CA Mensuel par Source de revenu</h2></div><div class="card-body" id="rent-mois-categories"></div></div>
+        <div class="card"><div class="card-header"><h2>🗂️ CA par Catégorie de produit — Mois</h2></div><div class="card-body" id="rent-mois-zones"></div></div>
         <div class="card"><div class="card-header"><h2>📅 Évolution Journalière du CA</h2></div><div class="card-body" id="rent-mois-evolution"></div></div>
       </div>
       <!-- ONGLET TOP PERFORMANCES -->
@@ -8123,6 +8123,7 @@ async function confirmerVente() {
       const ref=db.collection('ventesCaisse').doc();
       batch.set(ref,{
         date:dateDuJour, heure, zone, article:item.nom, quantite:item.qte,
+        categorie:item.serviceType ? 'Services' : (item.cat || ''), produitId:item.serviceType ? '' : (item.id || ''),
         prixUnitaire:item.prix, montant:item.total, modePaiement:posModePayActuel,
         client:posClientActuel?.nom||'', clientId:posClientActuel?.id||'',
         note:`Ticket ${ticketNum}${remiseFCFA?` — Remise: ${posF(remiseFCFA)}`:''}`,
@@ -8173,7 +8174,7 @@ async function confirmerVente() {
     for (let idx = 0; idx < posPanier.length; idx++) {
       const item = posPanier[idx];
       const zone = item.serviceType ? 'A' : (CAT_ZONE[item.cat] || 'D');
-      await genererEcritureVente({date:dateDuJour, modePaiement:posModePayActuel, zone, article:item.nom, montant:item.total}, numPiecesVente[idx]);
+      await genererEcritureVente({date:dateDuJour, modePaiement:posModePayActuel, zone, categorie:item.serviceType ? 'Services' : (item.cat || ''), article:item.nom, montant:item.total}, numPiecesVente[idx]);
     }
     closePosModal('modal-payment');
     afficherTicketPOS({ticketNum, barcodeValue, items:[...posPanier], sous, remiseFCFA, total, monnaie, montantRemis, modePaiement:posModePayActuel, client:posClientActuel, heure, date:dateDuJour, loyalty:loyaltyReceipt});
@@ -13470,7 +13471,7 @@ async function genererEcritureVente(vente, numPieceOverride) {
     await db.collection('ecritures_comptables').add({
       numPiece: numPieceOverride || (await genererNumPieceAtomique()),
       date: vente.date, journal: 'VE',
-      libelle: `Vente ${vente.article} — ${ZONES_CAISSE[vente.zone]?.label || vente.zone}`,
+      libelle: `Vente ${vente.article} — ${vente.categorie || ZONES_CAISSE[vente.zone]?.label || vente.zone}`,
       lignes, totalDebit: vente.montant, totalCredit: vente.montant,
       reference: '',
       auto: true, source: 'vente',
@@ -16073,11 +16074,12 @@ function exporterSvcCSV() {
 function rentCategories(date, mode) {
   // date = string 'YYYY-MM-DD' ou préfixe 'YYYY-MM' pour le mode mois
   const filtrePeriode = v => mode === 'mois' ? (v.date||'').startsWith(date) : v.date === date;
-  // Ventes boutique par zone
-  const ventesZones = Object.entries(ZONES_CAISSE).map(([k, z]) => {
-    const total = ventesCaisse.filter(v => filtrePeriode(v) && v.zone === k && v.source !== 'mobile_money' && v.source !== 'service').reduce((s,v)=>s+(v.montant||0),0);
-    return { label: z.label, emoji: z.emoji, total, couleur: z.color, type: 'boutique' };
-  }).filter(c => c.total > 0);
+  // Ventes boutique par catégorie réelle de produit (même périmètre qu'avant : zones A à E, hors Mobile Money et services)
+  const parCat = {};
+  ventesCaisse.filter(v => filtrePeriode(v) && ZONES_CAISSE[v.zone] && v.source !== 'mobile_money' && v.source !== 'service')
+    .forEach(v => { const c = categorieVente(v); parCat[c] = (parCat[c] || 0) + (v.montant || 0); });
+  const ventesZones = Object.entries(parCat).filter(([, t]) => t > 0)
+    .map(([label, total]) => ({ label, emoji: CAT_EMOJI[label] || '📦', total, couleur: couleurCategorie(label), type: 'boutique' }));
   // Services numériques
   const totalSvc = ventesServices.filter(filtrePeriode).reduce((s,v)=>s+(v.montant||0),0);
   if (totalSvc > 0) ventesZones.push({ label:'Services Numériques', emoji:'🖨️', total: totalSvc, couleur:'#7D3C98', type:'service' });
@@ -16091,6 +16093,20 @@ function totalRevenu(date, mode) {
   const cats = rentCategories(date, mode);
   return cats.reduce((s,c)=>s+c.total,0);
 }
+// Catégorie réelle d'une vente : celle enregistrée à la vente, sinon celle du produit (retrouvé par id ou par nom).
+// La « zone » enregistrée sur les anciennes ventes range en Épicerie toute catégorie inconnue : on ne s'en sert plus ici.
+const COULEURS_CATEGORIES = ['#7D3C98','#2471A3','#1E8449','#E67E22','#C0392B','#117a65','#B7950B','#34495E','#AF7AC5','#5DADE2'];
+function categorieVente(v) {
+  if (v.categorie) return v.categorie;
+  if (v.source === 'service_pos') return 'Services';
+  const p = (v.produitId && produits.find(x => x.id === v.produitId)) || produits.find(x => x.nom === v.article);
+  return (p && p.cat) || 'Non classé';
+}
+function couleurCategorie(label) {
+  const i = Object.keys(CAT_EMOJI).indexOf(label);
+  return COULEURS_CATEGORIES[(i >= 0 ? i : label.length) % COULEURS_CATEGORIES.length];
+}
+
 
 let rentOnglet = 'jour';
 function rentNavigate(tab) {
@@ -16108,6 +16124,33 @@ function renderRentabilite() {
   else if (rentOnglet === 'mois') renderRentMois();
   else renderRentTop();
 }
+// Répartition du CA par source de revenu (ventes boutique / services / commissions Mobile Money)
+function rentSources(cats) {
+  const somme = t => cats.filter(c => c.type === t).reduce((s, c) => s + c.total, 0);
+  return [
+    { label: 'Ventes boutique', emoji: '🛒', total: somme('boutique'), couleur: '#E67E22' },
+    { label: 'Services numériques', emoji: '🖨️', total: somme('service'), couleur: '#7D3C98' },
+    { label: 'Mobile Money (commissions)', emoji: '📱', total: somme('mm'), couleur: '#117a65' }
+  ].filter(s => s.total > 0);
+}
+// Cartes « CA par catégorie de produit » : toutes les catégories connues, même à 0
+function cartesCategories(cats) {
+  const data = {};
+  Object.keys(CAT_EMOJI).filter(k => k !== 'Services').forEach(k => { data[k] = { label: k, emoji: CAT_EMOJI[k], total: 0, couleur: couleurCategorie(k) }; });
+  cats.filter(c => c.type === 'boutique').forEach(c => { data[c.label] = c; });
+  const liste = Object.values(data).sort((a, b) => b.total - a.total);
+  const max = Math.max(...liste.map(z => z.total), 1);
+  return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">` + liste.map(z => `
+    <div style="background:${z.couleur}18;border:1px solid ${z.couleur}44;border-radius:10px;padding:14px;text-align:center">
+      <div style="font-size:22px;margin-bottom:4px">${z.emoji}</div>
+      <div style="font-size:12px;font-weight:600;color:#1a2540;margin-bottom:8px">${z.label}</div>
+      <div style="font-size:14px;font-weight:800;color:${z.couleur}">${FCFA(z.total)}</div>
+      <div style="height:6px;background:#e3e8ee;border-radius:3px;margin-top:8px;overflow:hidden">
+        <div style="height:100%;background:${z.couleur};border-radius:3px;width:${Math.round(z.total/max*100)}%"></div>
+      </div>
+    </div>`).join('') + `</div>`;
+}
+
 
 function barChart(cats, maxTotal) {
   if (!cats.length) return '<p style="color:var(--text-muted);text-align:center;padding:20px">Aucune donnée pour cette période</p>';
@@ -16178,28 +16221,12 @@ function renderRentJour() {
       </div>`;
   }
 
-  // Zones du jour
+  // Catégories de produit du jour
   const zonesEl = document.getElementById('rent-jour-zones');
-  if (zonesEl && typeof ZONES_CAISSE !== 'undefined') {
-    const zonesData = Object.entries(ZONES_CAISSE).map(([k,z]) => {
-      const total = ventesJ.filter(v=>v.zone===k).reduce((s,v)=>s+(v.montant||0),0);
-      return { key:k, ...z, total };
-    });
-    const maxZone = Math.max(...zonesData.map(z=>z.total),1);
-    zonesEl.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">` +
-      zonesData.map(z=>`
-        <div style="background:${z.color}18;border:1px solid ${z.color}44;border-radius:10px;padding:14px;text-align:center">
-          <div style="font-size:22px;margin-bottom:4px">${z.emoji}</div>
-          <div style="font-size:12px;font-weight:600;color:#1a2540;margin-bottom:8px">${z.label}</div>
-          <div style="font-size:14px;font-weight:800;color:${z.color}">${FCFA(z.total)}</div>
-          <div style="height:6px;background:#e3e8ee;border-radius:3px;margin-top:8px;overflow:hidden">
-            <div style="height:100%;background:${z.color};border-radius:3px;width:${Math.round(z.total/maxZone*100)}%"></div>
-          </div>
-        </div>`).join('') + `</div>`;
-  }
+  if (zonesEl) zonesEl.innerHTML = cartesCategories(cats);
 
   const catEl = document.getElementById('rent-jour-categories');
-  if (catEl) catEl.innerHTML = barChart(cats);
+  if (catEl) catEl.innerHTML = barChart(rentSources(cats));
 
   // CA par mode de paiement (toutes sources)
   const modes = {};
@@ -16252,27 +16279,11 @@ function renderRentMois() {
     <div class="kpi-card" style="border-left:4px solid #059669"><div class="kpi-icon">📈</div><div class="kpi-info"><h3>${FCFA(margeMois)}</h3><p>Marge brute du mois</p><div class="trend ${tauxMargeMois>=30?'up':'down'}">${tauxMargeMois}% du CA</div></div></div>`;
 
   const catEl = document.getElementById('rent-mois-categories');
-  if (catEl) catEl.innerHTML = barChart(cats);
+  if (catEl) catEl.innerHTML = barChart(rentSources(cats));
 
-  // Zones du mois
+  // Catégories de produit du mois
   const zonesMoisEl = document.getElementById('rent-mois-zones');
-  if (zonesMoisEl && typeof ZONES_CAISSE !== 'undefined') {
-    const zonesData = Object.entries(ZONES_CAISSE).map(([k,z]) => {
-      const total = ventesM.filter(v=>v.zone===k).reduce((s,v)=>s+(v.montant||0),0);
-      return { key:k, ...z, total };
-    });
-    const maxZone = Math.max(...zonesData.map(z=>z.total),1);
-    zonesMoisEl.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">` +
-      zonesData.map(z=>`
-        <div style="background:${z.color}18;border:1px solid ${z.color}44;border-radius:10px;padding:14px;text-align:center">
-          <div style="font-size:22px;margin-bottom:4px">${z.emoji}</div>
-          <div style="font-size:12px;font-weight:600;color:#1a2540;margin-bottom:8px">${z.label}</div>
-          <div style="font-size:14px;font-weight:800;color:${z.color}">${FCFA(z.total)}</div>
-          <div style="height:6px;background:#e3e8ee;border-radius:3px;margin-top:8px;overflow:hidden">
-            <div style="height:100%;background:${z.color};border-radius:3px;width:${Math.round(z.total/maxZone*100)}%"></div>
-          </div>
-        </div>`).join('') + `</div>`;
-  }
+  if (zonesMoisEl) zonesMoisEl.innerHTML = cartesCategories(cats);
 
   // Évolution journalière
   const joursUniques = [...new Set([
