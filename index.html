@@ -8671,12 +8671,21 @@ let _creationMembreEnCours=false;
 
 // ── Nettoyage des doublons de membres (même numéro de téléphone) — Admin ──
 function membreAActivite(c){
-  return (c.stars||0)>0||(c.totalVisits||0)>0||(c.totalSpent||0)>0||(c.receipts||[]).length>0||(c.vouchers||[]).some(v=>v.used);
+  // Une fiche n'a d'activité que si de l'argent ou des étoiles y sont rattachés (une simple visite à 0 FCFA ne compte pas)
+  return (c.stars||0)>0||(c.totalSpent||0)>0||(c.receipts||[]).some(r=>(r.amountNet||0)>0||(r.starsEarned||0)>0)||(c.vouchers||[]).some(v=>v.used);
+}
+function raisonActivite(c){
+  const r=[];
+  if((c.stars||0)>0) r.push(c.stars+' étoile(s)');
+  if((c.totalSpent||0)>0) r.push(c.totalSpent+' FCFA d\'achats');
+  if((c.receipts||[]).some(x=>(x.amountNet||0)>0)) r.push('reçus');
+  if((c.vouchers||[]).some(v=>v.used)) r.push('bon utilisé');
+  return r.join(', ')||'activité';
 }
 function doublonsMembres(){
   const groupes={};
   loyaltyCustomers.forEach(c=>{const k=c.phone?normalizePhone(c.phone):'';if(k)(groupes[k]=groupes[k]||[]).push(c);});
-  const score=c=>[(c.totalVisits||0),(c.stars||0),(c.totalSpent||0),(c.receipts||[]).length];
+  const score=c=>[(c.stars||0),(c.totalSpent||0),(c.receipts||[]).length,(c.totalVisits||0)];
   const ts=c=>c.createdAt?.toMillis?c.createdAt.toMillis():(c.createdAt?new Date(c.createdAt).getTime():0);
   const aSupprimer=[],aVerifier=[];
   Object.entries(groupes).filter(([,l])=>l.length>1).forEach(([phone,l])=>{
@@ -8690,9 +8699,9 @@ async function nettoyerDoublonsMembres(){
   if(!estGerantOuAdmin()){showToast('Action réservée à l\'Admin et au Gérant','error');return;}
   const {aSupprimer,aVerifier}=doublonsMembres();
   if(!aSupprimer.length&&!aVerifier.length){showToast('Aucun doublon de membre détecté ✓');return;}
-  if(!aSupprimer.length){alert(`${aVerifier.length} doublon(s) ont de l'activité (étoiles, visites ou achats) et ne sont pas supprimés automatiquement.\n\nExemple : ${aVerifier[0].firstName||''} ${aVerifier[0].lastName||''} — ${aVerifier[0]._phone}. Contactez-moi pour les fusionner.`);return;}
+  if(!aSupprimer.length){alert(`${aVerifier.length} doublon(s) ont de l'activité et ne sont pas supprimés automatiquement :\n\n`+aVerifier.slice(0,5).map(c=>`• ${c.firstName||''} ${c.lastName||''} — ${c._phone} (${raisonActivite(c)})`).join('\n')+'\n\nContactez-moi pour les fusionner sans perdre les étoiles.');return;}
   const ex=aSupprimer.slice(0,3).map(c=>`• ${c.firstName||''} ${c.lastName||''} — ${c.phone}`).join('\n');
-  if(!confirm(`${aSupprimer.length} fiche(s) en double vont être supprimées (aucune étoile, visite ni achat).\nLa fiche la plus complète de chaque numéro est conservée.${aVerifier.length?`\n\n${aVerifier.length} autre(s) doublon(s) avec activité sont conservés pour vérification.`:''}\n\nExemples :\n${ex}\n\nCette suppression est définitive. Continuer ?`))return;
+  if(!confirm(`${aSupprimer.length} fiche(s) en double vont être supprimées (aucune étoile, visite ni achat).\nLa fiche la plus complète de chaque numéro est conservée.${aVerifier.length?`\n\n${aVerifier.length} autre(s) doublon(s) avec activité sont conservés pour vérification (${aVerifier.slice(0,3).map(c=>(c.firstName||'')+' '+(c.lastName||'')+' : '+raisonActivite(c)).join(' ; ')}).`:''}\n\nExemples :\n${ex}\n\nCette suppression est définitive. Continuer ?`))return;
   try{
     for(let i=0;i<aSupprimer.length;i+=400){
       const batch=db.batch();
@@ -8701,7 +8710,7 @@ async function nettoyerDoublonsMembres(){
     }
     consigner('Doublons membres supprimés',`${aSupprimer.length} fiche(s) Club TeMa Family en double supprimée(s)`);
     showToast(`${aSupprimer.length} doublon(s) supprimé(s) ✓`,'success');
-  }catch(err){console.error('nettoyerDoublonsMembres:',err);showToast('Erreur lors du nettoyage. Réessayez.','error');}
+  }catch(err){console.error('nettoyerDoublonsMembres:',err);showToast(err&&err.code==='permission-denied'?'Suppression refusée par les règles Firestore (customers). Dites-le moi.':'Erreur lors du nettoyage. Réessayez.','error');}
 }
 
 // ── Clôture session fidélité ─────────────────────────────────
