@@ -2750,7 +2750,7 @@
           <div class="card-header"><h2>🔍 Comparatif par canal de paiement</h2></div>
           <div class="card-body table-wrap">
             <table><thead><tr>
-              <th>Canal</th><th style="text-align:right">Enregistré dans TeMa</th><th style="text-align:right">Relevé réel</th><th style="text-align:right">Écart</th><th>Statut</th><th>Justification de l'écart</th>
+              <th>Canal</th><th style="text-align:right">Enregistré dans TeMa (ventes)</th><th style="text-align:right">Journal comptable</th><th style="text-align:right">Écart ventes / journal</th><th style="text-align:right">Relevé réel</th><th style="text-align:right">Écart</th><th>Statut</th><th>Justification de l'écart</th>
             </tr></thead><tbody id="tbody-rapprochement"></tbody></table>
           </div>
         </div>
@@ -15576,6 +15576,16 @@ function exporterRelevesCSV() {
 const CANAUX_RAPPROCHEMENT = ['Espèces', 'Orange Money', 'MTN MoMo', 'Wave', 'Moov Money'];
 
 // Calcule le comparatif Enregistré dans TeMa (ventes) vs Relevé réel (relevés saisis), par canal, pour la période choisie
+// Écritures du journal qui représentent des encaissements/remboursements de ventes (hors dépenses, paie, versements…)
+const SOURCES_JOURNAL_VENTES = ['vente', 'retour_article', 'kiosk_selfservice', 'service', 'service_digital', 'digital', 'mobile_money'];
+function montantJournalCanal(canal, debut, fin) {
+  const compte = COMPTE_TRESORERIE_PAR_CANAL_OHADA[canal];
+  if (!compte) return 0;
+  return ecritures
+    .filter(e => SOURCES_JOURNAL_VENTES.includes(e.source) && (!debut || (e.date||'') >= debut) && (!fin || (e.date||'') <= fin))
+    .reduce((s, e) => s + lignesEcriture(e).filter(l => String(l.compte) === compte).reduce((t, l) => t + (Number(l.debit)||0) - (Number(l.credit)||0), 0), 0);
+}
+
 function calculerComparatifRapprochement(debut, fin) {
   return CANAUX_RAPPROCHEMENT.map(canal => {
     let ventesPeriode = ventesCaisse.filter(v => v.modePaiement === canal);
@@ -15585,7 +15595,8 @@ function calculerComparatifRapprochement(debut, fin) {
     const montantTeMa = ventesPeriode.reduce((s,v)=>s+(v.montant||0),0);
     const montantReel = relevesPeriode.filter(r=>r.type==='Encaissement client').reduce((s,r)=>s+(r.montant||0),0);
     const ecart = montantTeMa - montantReel;
-    return { canal, montantTeMa, montantReel, ecart };
+    const montantJournal = montantJournalCanal(canal, debut, fin);
+    return { canal, montantTeMa, montantReel, ecart, montantJournal, ecartJournal: montantTeMa - montantJournal };
   });
 }
 
@@ -15613,6 +15624,8 @@ function renderRapprochementComparatif() {
     return `<tr style="background:${s.fond}">
       <td><strong>${c.canal}</strong></td>
       <td style="text-align:right">${FCFA(c.montantTeMa)}</td>
+      <td style="text-align:right">${FCFA(c.montantJournal)}</td>
+      <td style="text-align:right;font-weight:600;color:${c.ecartJournal === 0 ? '#1E8449' : '#C0392B'}" title="Retours d'articles, ventes hors des 500 dernières écritures chargées, ou écritures manquantes">${FCFA(c.ecartJournal)}</td>
       <td style="text-align:right">${FCFA(c.montantReel)}</td>
       <td style="text-align:right;font-weight:700;color:${s.couleur}">${FCFA(c.ecart)}</td>
       <td><span class="stock-tag" style="background:${s.fond};color:${s.couleur}">${s.statut}</span></td>
@@ -15627,7 +15640,14 @@ async function validerRapprochement() {
   const debut = document.getElementById('rp-debut')?.value || '';
   const fin = document.getElementById('rp-fin')?.value || '';
   if (!debut || !fin) { showToast('Veuillez choisir une période (du / au) avant de valider', 'error'); return; }
-  const comparatif = calculerComparatifRapprochement(debut, fin);
+  const tous = calculerComparatifRapprochement(debut, fin);
+  // Une période déjà validée pour un canal n'est pas enregistrée une seconde fois (évite les doublons de l'historique)
+  const comparatif = tous.filter(c => !rapprochements.some(r => r.canal === c.canal && r.debut === debut && r.fin === fin));
+  if (!comparatif.length) { showToast('Cette période est déjà validée pour tous les canaux (voir l\'historique)', 'error', 5000); return; }
+  const ignores = tous.length - comparatif.length;
+  if (comparatif.some(c => c.montantTeMa > 0) && comparatif.every(c => c.montantReel === 0)) {
+    if (!confirm("Aucun relevé réel n'a été saisi pour cette période : l'écart sera égal au montant enregistré dans TeMa (écart critique).\n\nSaisissez d'abord les relevés (Mobile Money, banque) dans l'onglet Relevés.\n\nValider quand même ?")) return;
+  }
   try {
     const dateValidation = today();
     const periode = `${debut} → ${fin}`;
@@ -15638,11 +15658,12 @@ async function validerRapprochement() {
       await db.collection('rapprochements').add({
         dateValidation, periode, debut, fin,
         canal: c.canal, montantTeMa: c.montantTeMa, montantReel: c.montantReel, ecart: c.ecart, statut: s.statut,
+        montantJournal: c.montantJournal, ecartJournal: c.ecartJournal,
         justification, validePar: currentUser.label, createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
     }
     consigner('Rapprochement de trésorerie validé', `Période ${periode} — validé par ${currentUser.label}`);
-    showToast('✓ Rapprochement validé et enregistré dans l\'historique');
+    showToast('✓ Rapprochement validé et enregistré dans l\'historique' + (ignores ? ` (${ignores} canal(aux) déjà validé(s) ignoré(s))` : ''));
   } catch (err) { showToast('Erreur: ' + err.message, 'error'); }
 }
 
