@@ -15537,7 +15537,7 @@ function renderRentJour() {
   // Marge brute : CA - coût d'achat (croisant ventesCaisse avec produits)
   const margeJour = ventesJ.reduce((s,v) => {
     const prod = produits.find(p => p.nom === v.article || p.ref === v.ref);
-    const prixAchat = prod ? (prod.prixAchat || prod.prix_achat || 0) : 0;
+    const prixAchat = prod ? (prod.pachat || 0) : 0;
     return s + (v.montant||0) - (prixAchat * (v.quantite||1));
   }, 0);
   const tauxMarge = totalCA > 0 ? Math.round(margeJour/totalCA*100) : 0;
@@ -15639,7 +15639,7 @@ function renderRentMois() {
   // Marge brute mensuelle
   const margeMois = ventesM.reduce((s,v) => {
     const prod = produits.find(p => p.nom === v.article || p.ref === v.ref);
-    const prixAchat = prod ? (prod.prixAchat || prod.prix_achat || 0) : 0;
+    const prixAchat = prod ? (prod.pachat || 0) : 0;
     return s + (v.montant||0) - (prixAchat * (v.quantite||1));
   }, 0);
   const tauxMargeMois = totalCA > 0 ? Math.round(margeMois/totalCA*100) : 0;
