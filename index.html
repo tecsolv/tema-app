@@ -2759,7 +2759,8 @@
       <!-- ONGLET 3 : HISTORIQUE -->
       <div class="caisse-tab" id="rappro-tab-historique">
         <div class="card" style="margin-bottom:16px">
-          <div class="card-body" style="display:flex;justify-content:flex-end">
+          <div class="card-body" style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-outline btn-sm" id="btn-nettoyer-doublons-rappro" onclick="nettoyerDoublonsRapprochements()">🧹 Nettoyer les doublons</button>
             <button class="btn btn-outline btn-sm" onclick="exporterHistoriqueRapprochementsCSV()">⬇ Export CSV</button>
             <button class="btn btn-outline btn-sm" onclick="imprimerHistoriqueRapprochementsPDF()">🖨️ Imprimer PDF</button>
           </div>
@@ -15665,6 +15666,38 @@ async function validerRapprochement() {
     consigner('Rapprochement de trésorerie validé', `Période ${periode} — validé par ${currentUser.label}`);
     showToast('✓ Rapprochement validé et enregistré dans l\'historique' + (ignores ? ` (${ignores} canal(aux) déjà validé(s) ignoré(s))` : ''));
   } catch (err) { showToast('Erreur: ' + err.message, 'error'); }
+}
+
+// Doublons : même canal, même période, même date de validation, mêmes montants et même justification.
+// On garde le premier enregistré de chaque groupe ; les autres sont supprimés après confirmation.
+function doublonsRapprochements() {
+  const cle = r => [r.canal, r.periode, r.dateValidation, r.montantTeMa || 0, r.montantReel || 0, r.ecart || 0, (r.justification || '').trim()].join('|');
+  const groupes = {};
+  [...rapprochements]
+    .sort((a, b) => ((a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0)) || (a.id || '').localeCompare(b.id || ''))
+    .forEach(r => { (groupes[cle(r)] = groupes[cle(r)] || []).push(r); });
+  return Object.values(groupes).filter(g => g.length > 1).map(g => ({ garde: g[0], supprimer: g.slice(1) }));
+}
+
+async function nettoyerDoublonsRapprochements() {
+  if (!peutGererCompta()) { showToast('Action réservée au Gérant ou à l\'Administrateur', 'error'); return; }
+  const groupes = doublonsRapprochements();
+  const aSupprimer = groupes.flatMap(g => g.supprimer);
+  if (!aSupprimer.length) { showToast('Aucun doublon dans l\'historique', 'success'); return; }
+  const apercu = groupes.slice(0, 8).map(g => `• ${g.garde.canal} — ${g.garde.periode} (validé le ${g.garde.dateValidation}) : ${g.supprimer.length} doublon(s)`).join('\n');
+  if (!confirm(`${aSupprimer.length} ligne(s) en double seront supprimées définitivement (la première de chaque groupe est conservée) :\n\n${apercu}${groupes.length > 8 ? '\n• …' : ''}\n\nCette action est irréversible. Continuer ?`)) return;
+  try {
+    for (let i = 0; i < aSupprimer.length; i += 400) {
+      const batch = db.batch();
+      aSupprimer.slice(i, i + 400).forEach(r => batch.delete(db.collection('rapprochements').doc(r.id)));
+      await batch.commit();
+    }
+    consigner('Doublons de rapprochements supprimés', `${aSupprimer.length} ligne(s) — ${groupes.length} groupe(s)`);
+    showToast(`✓ ${aSupprimer.length} doublon(s) supprimé(s)`, 'success');
+  } catch (err) {
+    console.error('Erreur nettoyage doublons:', err);
+    showToast('Erreur lors du nettoyage. Réessayez.', 'error');
+  }
 }
 
 function renderHistoriqueRapprochements() {
