@@ -17,7 +17,7 @@
   :root {
     --primary: #1a5276; --primary-light: #2e86c1; --accent: #f39c12; --accent-dark: #d68910;
     --success: #27ae60; --danger: #e74c3c; --warning: #f39c12; --bg: #f0f3f7;
-    --card: #ffffff; --text: #2c3e50; --text-muted: #7f8c8d; --border: #dce3ea; --sidebar-w: 240px;
+    --card: #ffffff; --text: #2c3e50; --text-muted: #7f8c8d; --border: #dce3ea; --sidebar-w: 256px;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: 'Segoe UI', Arial, sans-serif; background: #0a1628; color: var(--text); min-height: 100vh; overflow: hidden; }
@@ -45,32 +45,139 @@
   .conn-bar.offline { background: #fadbd8; color: #c0392b; display: block; }
   .conn-bar.syncing { background: #fef9e7; color: #b7950b; display: block; }
 
-  /* SIDEBAR */
-  .sidebar { width: var(--sidebar-w); background: var(--primary); color: #fff; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 100; box-shadow: 3px 0 15px rgba(0,0,0,0.2); }
-  .sidebar-logo { padding: 16px 20px 12px; border-bottom: 1px solid rgba(255,255,255,0.12); }
-  .sidebar-logo-img { display: block; width: 140px; height: auto; margin-bottom: 2px; }
-  .sidebar-logo p { font-size: 10px; color: rgba(255,255,255,0.55); margin-top: 2px; letter-spacing: 1px; text-transform: uppercase; }
-  .user-badge { background: rgba(255,255,255,0.12); border-radius: 8px; padding: 8px 12px; margin: 10px 12px 0; font-size: 12px; color: rgba(255,255,255,0.85); display: flex; align-items: center; flex-wrap: wrap; gap: 8px; cursor: pointer; transition: background .2s; }
-  .user-badge:hover, .user-badge.open { background: rgba(255,255,255,0.2); }
-  .user-badge #user-display { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-  .user-badge-chevron { font-weight: 800; font-size: 14px; transition: transform .2s; opacity: .7; }
+  /* SIDEBAR — Navigation TeMa v3 (groupes à icônes, recherche Ctrl+K, mode rail) */
+  :root { --nav-bg1: #14405f; --nav-bg2: #0b2840; --nav-ink: rgba(255,255,255,0.80); --nav-mut: rgba(255,255,255,0.46); --nav-rail-w: 76px; }
+  .sidebar { width: var(--sidebar-w); background: linear-gradient(185deg, var(--nav-bg1) 0%, var(--nav-bg2) 100%); color: #fff; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 100; box-shadow: 4px 0 26px rgba(4,18,32,0.30); transition: width .22s ease; }
+  .main { transition: margin-left .22s ease; }
+  .sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 12px 8px 18px; }
+  .sidebar-logo-img { display: block; width: 124px; height: auto; }
+  .logo-mark { display: none; width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, var(--accent), #e67e22); color: #1b2733; font-weight: 800; font-size: 20px; align-items: center; justify-content: center; letter-spacing: -1px; }
+  .nav-collapse-btn { width: 30px; height: 30px; border-radius: 9px; border: 0; background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.75); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex: none; transition: background .15s, transform .22s; }
+  .nav-collapse-btn:hover { background: rgba(255,255,255,0.18); color: #fff; }
+  .nav-collapse-btn svg { width: 16px; height: 16px; }
+  .sidebar svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  .user-badge { position: relative; margin: 6px 12px 10px; padding: 9px 10px; border-radius: 13px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.09); display: flex; align-items: center; flex-wrap: wrap; gap: 10px; cursor: pointer; transition: background .2s; font-size: 12px; color: rgba(255,255,255,0.88); }
+  .user-badge:hover, .user-badge.open { background: rgba(255,255,255,0.14); }
+  .user-avatar { position: relative; width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), #e67e22); color: #1b2733; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .user-dot { position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; background: var(--success); border: 2px solid #12385a; border-radius: 50%; }
+  .user-badge #user-display { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; font-weight: 600; font-size: 13px; }
+  .user-badge-chevron { font-weight: 800; font-size: 14px; transition: transform .2s; opacity: .6; }
   .user-badge:hover .user-badge-chevron, .user-badge.open .user-badge-chevron { transform: rotate(90deg); opacity: 1; }
-  .user-badge .logout-btn { display: none; width: 100%; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.15); }
+  .user-badge .logout-btn { display: none; width: 100%; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.15); }
   .user-badge:hover .logout-btn, .user-badge.open .logout-btn { display: flex; align-items: center; gap: 6px; }
-  .user-dot { width: 8px; height: 8px; background: var(--success); border-radius: 50%; flex-shrink: 0; }
-  .sidebar-nav { flex: 1; padding: 14px 0; overflow-y: auto; }
-  .nav-section { font-size: 10px; text-transform: uppercase; color: rgba(255,255,255,0.4); padding: 10px 20px 5px; letter-spacing: 1.5px; cursor: pointer; display: flex; align-items: center; justify-content: flex-start; gap: 6px; user-select: none; }
-  .nav-section:hover { color: rgba(255,255,255,0.7); }
-  .nav-group-arrow { display: inline-block; font-size: 9px; transition: transform 0.2s ease; }
+
+  .nav-search { position: relative; margin: 0 12px 6px; }
+  .nav-search input { width: 100%; height: 37px; border-radius: 11px; border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.07); color: #fff; padding: 0 52px 0 36px; font-size: 13px; outline: none; transition: background .15s, border-color .15s, box-shadow .15s; font-family: inherit; }
+  .nav-search input::placeholder { color: rgba(255,255,255,0.52); }
+  .nav-search input:focus { background: rgba(255,255,255,0.13); border-color: rgba(243,156,18,0.75); box-shadow: 0 0 0 3px rgba(243,156,18,0.18); }
+  .nav-search .ns-ico { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: rgba(255,255,255,0.6); pointer-events: none; display: inline-flex; }
+  .nav-search .ns-ico svg { width: 16px; height: 16px; }
+  .nav-search kbd { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font: 600 10px/1 inherit; padding: 4px 6px; border-radius: 6px; background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.7); pointer-events: none; white-space: nowrap; }
+  .nav-search input:focus ~ kbd, .nav-search.has-value kbd { display: none; }
+
+  .sidebar-nav { flex: 1; padding: 4px 10px 14px; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.2) transparent; }
+  .sidebar-nav::-webkit-scrollbar { width: 6px; }
+  .sidebar-nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 6px; }
+  .nav-empty { display: none !important; }
+  .nav-caption { font-size: 10px; text-transform: uppercase; letter-spacing: 1.6px; color: var(--nav-mut); padding: 16px 10px 6px; }
+
+  .nav-item { position: relative; display: flex; align-items: center; gap: 11px; padding: 9px 10px; margin: 1px 0; border-radius: 10px; cursor: pointer; color: var(--nav-ink); font-size: 13.5px; transition: background .15s, color .15s; }
+  .nav-item:hover { background: rgba(255,255,255,0.09); color: #fff; }
+  .nav-item .icon { width: 30px; height: 30px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; background: rgba(255,255,255,0.09); color: rgba(255,255,255,0.85); transition: background .2s, color .2s; }
+  .nav-item .icon svg { width: 17px; height: 17px; }
+  .nav-item .nav-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav-item .badge { margin-left: auto; flex: none; }
+  .nav-item.active { background: linear-gradient(90deg, rgba(243,156,18,0.24), rgba(243,156,18,0.06)); color: #fff; font-weight: 600; }
+  .nav-item.active::before { content: ''; position: absolute; left: -10px; top: 9px; bottom: 9px; width: 4px; border-radius: 0 4px 4px 0; background: var(--accent); }
+  .nav-item.active .icon { background: var(--accent); color: #1b2733; }
+
+  .nav-section { display: flex; align-items: center; gap: 11px; padding: 9px 10px; margin: 2px 0; border-radius: 10px; cursor: pointer; user-select: none; color: #fff; font-size: 13.5px; font-weight: 600; text-transform: none; letter-spacing: 0; position: relative; transition: background .15s; }
+  .nav-section:hover { background: rgba(255,255,255,0.08); color: #fff; }
+  .nav-sec-icon { width: 30px; height: 30px; border-radius: 9px; background: rgba(255,255,255,0.09); display: inline-flex; align-items: center; justify-content: center; flex: none; color: rgba(255,255,255,0.88); transition: background .2s, color .2s; }
+  .nav-sec-icon svg { width: 17px; height: 17px; }
+  .nav-sec-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav-group-arrow { width: 14px; height: 14px; opacity: .5; display: inline-flex; transition: transform .2s ease, opacity .2s; font-size: 0; }
+  .nav-group-arrow svg { width: 14px; height: 14px; }
+  .nav-section:hover .nav-group-arrow { opacity: .9; }
   .nav-group:not(.collapsed) .nav-group-arrow { transform: rotate(90deg); }
-  .nav-group-body { overflow: hidden; max-height: 1000px; opacity: 1; transition: max-height 0.25s ease-in-out, opacity 0.2s ease-in-out; }
+  .nav-group:not(.collapsed) > .nav-section .nav-sec-icon { background: rgba(243,156,18,0.22); color: var(--accent); }
+  .nav-group.has-active > .nav-section .nav-sec-icon { background: var(--accent); color: #1b2733; }
+  .nav-dot { display: none; position: absolute; left: 31px; top: 7px; width: 9px; height: 9px; border-radius: 50%; background: var(--danger); border: 2px solid #12385a; }
+  .nav-group.has-alert.collapsed .nav-dot { display: block; }
+
+  .nav-group-body { position: relative; overflow: hidden; max-height: 900px; opacity: 1; margin-left: 24px; padding-left: 14px; transition: max-height 0.25s ease-in-out, opacity 0.2s ease-in-out; }
+  .nav-group-body::before { content: ''; position: absolute; left: 6px; top: 3px; bottom: 3px; width: 1px; background: rgba(255,255,255,0.14); }
   .nav-group.collapsed .nav-group-body { max-height: 0; opacity: 0; }
-  .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 20px; cursor: pointer; color: rgba(255,255,255,0.78); font-size: 13.5px; transition: all 0.2s; border-left: 3px solid transparent; }
-  .nav-item:hover { background: rgba(255,255,255,0.1); color: #fff; }
-  .nav-item.active { background: rgba(255,255,255,0.15); color: #fff; border-left-color: var(--accent); font-weight: 600; }
-  .nav-item .icon { font-size: 17px; width: 22px; text-align: center; }
-  .nav-item-pinned { padding-bottom: 12px; margin-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.08); }
-  .sidebar-footer { padding: 12px 16px; border-top: 1px solid rgba(255,255,255,0.12); font-size: 11px; color: rgba(255,255,255,0.45); }
+  .nav-group-body .nav-item { padding: 7px 10px; font-size: 13px; color: rgba(255,255,255,0.7); }
+  .nav-group-body .nav-item.active { color: #fff; }
+  .nav-group-body .nav-item.active::before { left: -11px; top: 50%; bottom: auto; width: 7px; height: 7px; border-radius: 50%; transform: translateY(-50%); box-shadow: 0 0 0 3px rgba(243,156,18,0.25); }
+
+  .nav-results { display: none; padding: 2px 0; }
+  .sidebar.searching .nav-tree { display: none; }
+  .sidebar.searching .nav-results { display: block; }
+  .nav-res { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin: 1px 0; border-radius: 10px; cursor: pointer; color: var(--nav-ink); }
+  .nav-res .icon { width: 30px; height: 30px; border-radius: 9px; background: rgba(255,255,255,0.09); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .nav-res .icon svg { width: 16px; height: 16px; }
+  .nav-res .r-txt { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .nav-res .r-lab { font-size: 13.5px; font-weight: 600; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav-res .r-grp { font-size: 11px; color: var(--nav-mut); }
+  .nav-res mark { background: none; color: var(--accent); font-weight: 800; }
+  .nav-res:hover, .nav-res.sel { background: rgba(255,255,255,0.12); }
+  .nav-res.sel .icon { background: var(--accent); color: #1b2733; }
+  .nav-res-empty { padding: 22px 12px; text-align: center; font-size: 12.5px; color: var(--nav-mut); line-height: 1.5; }
+
+  .nav-kiosk-wrap { padding: 10px 12px; border-top: 1px solid rgba(255,255,255,0.08); }
+  .nav-kiosk { width: 100%; background: rgba(255,255,255,0.09); color: #fff; border: 1px solid rgba(255,255,255,0.18); border-radius: 12px; padding: 9px 12px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 9px; justify-content: center; font-family: inherit; transition: background .15s; }
+  .nav-kiosk:hover { background: rgba(255,255,255,0.18); }
+  .nav-kiosk svg { width: 17px; height: 17px; }
+  .sidebar-footer { padding: 10px 16px 12px; border-top: 1px solid rgba(255,255,255,0.10); font-size: 11px; color: rgba(255,255,255,0.45); line-height: 1.5; }
+  .nav-footer-logout { display: none; }
+
+  /* Mode rail (bureau uniquement) : icônes seules, sous-menus en bulle au survol */
+  @media (min-width: 881px) {
+    body.nav-rail { --sidebar-w: var(--nav-rail-w); }
+    body.nav-rail .sidebar-head { flex-direction: column; justify-content: center; padding: 14px 0 8px; gap: 10px; }
+    body.nav-rail .sidebar-logo-img { display: none; }
+    body.nav-rail .logo-mark { display: inline-flex; }
+    body.nav-rail .nav-collapse-btn svg { transform: rotate(180deg); }
+    body.nav-rail .user-badge { margin: 4px 14px 8px; padding: 6px; justify-content: center; background: none; border-color: transparent; }
+    body.nav-rail #user-display, body.nav-rail .user-badge-chevron, body.nav-rail .user-badge .logout-btn { display: none !important; }
+    body.nav-rail .nav-search { margin: 0 14px 6px; }
+    body.nav-rail .nav-search input { padding: 0; color: transparent; cursor: pointer; }
+    body.nav-rail .nav-search input::placeholder { color: transparent; }
+    body.nav-rail .nav-search .ns-ico { left: 50%; transform: translate(-50%, -50%); }
+    body.nav-rail .nav-search kbd { display: none; }
+    body.nav-rail .sidebar-nav { padding: 4px 0 14px; overflow-x: visible; }
+    body.nav-rail .nav-item, body.nav-rail .nav-section { justify-content: center; padding: 6px 0; margin: 3px 14px; }
+    body.nav-rail .nav-item .icon, body.nav-rail .nav-sec-icon { width: 40px; height: 40px; border-radius: 12px; }
+    body.nav-rail .nav-item .icon svg, body.nav-rail .nav-sec-icon svg { width: 20px; height: 20px; }
+    body.nav-rail .nav-sec-label, body.nav-rail .nav-group-arrow, body.nav-rail .nav-tree > .nav-item .nav-label, body.nav-rail .nav-zone > .nav-item .nav-label { display: none; }
+    body.nav-rail .nav-item.active::before { left: -14px; }
+    body.nav-rail .nav-dot { left: 38px; top: 4px; }
+    body.nav-rail .nav-group.has-alert .nav-dot { display: block; }
+    body.nav-rail .nav-tree > .nav-item .badge, body.nav-rail .nav-zone > .nav-item .badge { position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; font-size: 9px; }
+    body.nav-rail .nav-caption { font-size: 0; padding: 8px 22px; }
+    body.nav-rail .nav-caption::after { content: ''; display: block; height: 1px; background: rgba(255,255,255,0.12); }
+    body.nav-rail .nav-group-body { display: none; margin: 0; }
+    body.nav-rail .nav-group-body::before { display: none; }
+    body.nav-rail .nav-group:hover > .nav-group-body { display: block; position: fixed; left: calc(var(--nav-rail-w) - 4px); top: var(--fly-top, 100px); width: 232px; max-height: calc(100vh - 20px); overflow-y: auto; opacity: 1; padding: 8px; background: #103451; border: 1px solid rgba(255,255,255,0.14); border-radius: 14px; box-shadow: 0 14px 40px rgba(2,12,22,0.45); z-index: 300; }
+    body.nav-rail .nav-group:hover > .nav-group-body::before { display: block; position: static; content: attr(data-label); width: auto; height: auto; background: none; padding: 2px 10px 8px; font-size: 11px; text-transform: uppercase; letter-spacing: 1.4px; color: var(--accent); font-weight: 700; }
+    body.nav-rail .nav-group-body .nav-item { justify-content: flex-start; margin: 1px 0; padding: 8px 10px; }
+    body.nav-rail .nav-group-body .nav-item.active::before { display: none; }
+    body.nav-rail .nav-group-body .nav-item.active { background: rgba(243,156,18,0.22); }
+    body.nav-rail .nav-group:hover > .nav-section { background: rgba(255,255,255,0.08); }
+    body.nav-rail .nav-kiosk-wrap { padding: 10px 14px; }
+    body.nav-rail .nav-kiosk { padding: 10px 0; }
+    body.nav-rail .nav-kiosk .nav-label { display: none; }
+    body.nav-rail .sidebar-footer { padding: 10px 0; text-align: center; font-size: 0; }
+    body.nav-rail .sidebar-footer .realtime-dot { margin: 0 0 8px; }
+    body.nav-rail .sidebar-footer .nav-foot-txt { display: none; }
+    body.nav-rail .nav-footer-logout { display: inline-flex; width: 38px; height: 38px; border-radius: 11px; border: 0; background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.8); align-items: center; justify-content: center; cursor: pointer; }
+    body.nav-rail .nav-footer-logout:hover { background: rgba(231,76,60,0.35); color: #fff; }
+    body.nav-rail .nav-footer-logout svg { width: 18px; height: 18px; }
+  }
+  @media (max-width: 880px) { .nav-collapse-btn { display: none; } }
 
   /* SIDEBAR OVERLAY (mobile) */
   .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 99; }
@@ -1891,109 +1998,111 @@
 <!-- SIDEBAR OVERLAY (mobile) -->
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
 
-<!-- SIDEBAR -->
+<!-- SIDEBAR — Navigation TeMa v3 -->
 <nav class="sidebar" id="sidebar" style="display:flex;flex-direction:column">
-  <div class="sidebar-logo">
+  <div class="sidebar-head">
     <img src="assets/logo_tema_sidebar_v2.png" alt="TeMa Boutique" class="sidebar-logo-img">
+    <span class="logo-mark" aria-hidden="true">T</span>
+    <button class="nav-collapse-btn" id="nav-collapse-btn" onclick="basculerNavRail()" title="Réduire / agrandir le menu" aria-label="Réduire ou agrandir le menu"><span data-ico="collapse" style="display:inline-flex"></span></button>
   </div>
   <div class="user-badge" id="user-badge" onclick="toggleUserMenu(event)">
-    <div class="user-dot"></div>
+    <span class="user-avatar" id="user-avatar">·<span class="user-dot"></span></span>
     <span id="user-display">—</span>
     <span class="user-badge-chevron">›</span>
     <span class="logout-btn" onclick="event.stopPropagation();seDeconnecter()">🚪 Se déconnecter</span>
   </div>
+  <div class="nav-search" id="nav-search">
+    <span class="ns-ico" data-ico="search"></span>
+    <input id="nav-search-input" type="text" placeholder="Aller à…" autocomplete="off" spellcheck="false" aria-label="Rechercher une page du menu">
+    <kbd id="nav-search-kbd">Ctrl K</kbd>
+  </div>
   <div class="sidebar-nav">
-    <div class="nav-item active nav-item-pinned" onclick="navigate('dashboard')"><span class="icon">📊</span> Tableau de Bord</div>
-    <div class="nav-item nav-item-pinned" id="nav-annuaire" onclick="navigate('annuaire')"><span class="icon">📞</span> Annuaire Prestataires</div>
-    <div class="nav-group" data-group="ventes">
-      <div class="nav-section" id="nav-section-ventes" onclick="toggleNavGroup(this)"><span class="nav-group-arrow">▶</span>Ventes</div>
-      <div class="nav-group-body">
-        <div class="nav-item" id="nav-pos" onclick="ouvrirPOSAvecSession()" style="display:none"><span class="icon">🖥️</span> Caisse POS</div>
-        <div class="nav-item" id="nav-caisse-journal" onclick="navigate('caisse')"><span class="icon">💵</span> Journal de Caisse</div>
+    <div class="nav-results" id="nav-results" role="listbox" aria-label="Résultats"></div>
+    <div class="nav-tree" id="nav-tree">
+        <div class="nav-item active" id="nav-dashboard" onclick="navigate('dashboard')" data-kw="accueil kpi synthese resume"><span class="icon" data-ico="grid"></span><span class="nav-label">Tableau de Bord</span></div>
+    <div class="nav-group" data-group="ventes" data-label="Ventes">
+      <div class="nav-section" id="nav-section-ventes" onclick="toggleNavGroup(this)" role="button" tabindex="0" title="Ventes"><span class="nav-sec-icon" data-ico="cart"></span><span class="nav-sec-label">Ventes</span><span class="nav-group-arrow" data-ico="chev"></span><span class="nav-dot"></span></div>
+      <div class="nav-group-body" data-label="Ventes">
+        <div class="nav-item" id="nav-pos" onclick="ouvrirPOSAvecSession()" data-kw="vente encaisser caissier ticket" style="display:none"><span class="nav-label">Caisse POS</span></div>
+        <div class="nav-item" id="nav-caisse-journal" onclick="navigate('caisse')" data-kw="seances sessions retours tiroir encaissements"><span class="nav-label">Journal de Caisse</span></div>
+        <div class="nav-item" id="nav-services" onclick="navigate('services')" data-kw="impression photocopie service numerique"><span class="nav-label">Services Numériques</span></div>
       </div>
     </div>
-    <div class="nav-group" data-group="achats">
-      <div class="nav-section" id="nav-section-achats" onclick="toggleNavGroup(this)"><span class="nav-group-arrow">▶</span>Approvisionnement</div>
-      <div class="nav-group-body">
-        <div class="nav-item" id="nav-categories" onclick="navigate('categories')"><span class="icon">🗂️</span> Catégories</div>
-        <div class="nav-item" id="nav-fournisseurs" onclick="navigate('fournisseurs')"><span class="icon">🏭</span> Fournisseurs</div>
-        <div class="nav-item" id="nav-commandes" onclick="navigate('commandes')"><span class="icon">🛒</span> Commandes</div>
-        <div class="nav-item" id="nav-inventaire" onclick="navigate('inventaire')"><span class="icon">📦</span> Inventaire</div>
-        <div class="nav-item" id="nav-alertes" onclick="navigate('alertes')"><span class="icon">🔔</span> Alertes Stock</div>
+    <div class="nav-group" data-group="stock" data-label="Stock & Articles">
+      <div class="nav-section" onclick="toggleNavGroup(this)" role="button" tabindex="0" title="Stock & Articles"><span class="nav-sec-icon" data-ico="box"></span><span class="nav-sec-label">Stock & Articles</span><span class="nav-group-arrow" data-ico="chev"></span><span class="nav-dot"></span></div>
+      <div class="nav-group-body" data-label="Stock & Articles">
+        <div class="nav-item" id="nav-inventaire" onclick="navigate('inventaire')" data-kw="produits inventaire stock prix listes des prix reference"><span class="nav-label">Articles</span></div>
+        <div class="nav-item" id="nav-categories" onclick="navigate('categories')" data-kw="rayons familles classement"><span class="nav-label">Catégories</span></div>
+        <div class="nav-item" id="nav-alertes" onclick="navigate('alertes')" data-kw="rupture seuil minimum reapprovisionnement"><span class="nav-label">Alertes Stock</span></div>
       </div>
     </div>
-    <div class="nav-group" data-group="finance">
-      <div class="nav-section" onclick="toggleNavGroup(this)"><span class="nav-group-arrow">▶</span>Finance</div>
-      <div class="nav-group-body">
-        <div class="nav-item" id="nav-comptabilite" onclick="navigate('comptabilite')" style="display:none"><span class="icon">📒</span> Comptabilité</div>
-        <div class="nav-item" id="nav-depenses" onclick="navigate('depenses')" style="display:none"><span class="icon">🧾</span> Dépenses</div>
-        <div class="nav-item" id="nav-rapprochement" onclick="navigate('rapprochement')" style="display:none"><span class="icon">💰</span> Trésorerie</div>
-        <div class="nav-item" id="nav-mobilemoney" onclick="navigate('mobilemoney')"><span class="icon">📱</span> Mobile Money</div>
-        <div class="nav-item" id="nav-rentabilite" onclick="navigate('rentabilite')" style="display:none"><span class="icon">📈</span> Rentabilité</div>
+    <div class="nav-group" data-group="achats" data-label="Achats">
+      <div class="nav-section" id="nav-section-achats" onclick="toggleNavGroup(this)" role="button" tabindex="0" title="Achats"><span class="nav-sec-icon" data-ico="bag"></span><span class="nav-sec-label">Achats</span><span class="nav-group-arrow" data-ico="chev"></span><span class="nav-dot"></span></div>
+      <div class="nav-group-body" data-label="Achats">
+        <div class="nav-item" id="nav-fournisseurs" onclick="navigate('fournisseurs')" data-kw="vendeurs achats"><span class="nav-label">Fournisseurs</span></div>
+        <div class="nav-item" id="nav-commandes" onclick="navigate('commandes')" data-kw="approvisionnement bons de commande reception"><span class="nav-label">Commandes fournisseurs</span></div>
+        <div class="nav-item" id="nav-depenses" onclick="navigate('depenses')" data-kw="charges loyer electricite cie internet recharge reparations entretien salaires foyer" style="display:none"><span class="nav-label">Dépenses</span></div>
+        <div class="nav-item" id="nav-annuaire" onclick="navigate('annuaire')" data-kw="contacts telephone plombier electricien prestataire"><span class="nav-label">Annuaire Prestataires</span></div>
       </div>
     </div>
-    <div class="nav-group" data-group="services-finance">
-      <div class="nav-section" onclick="toggleNavGroup(this)"><span class="nav-group-arrow">▶</span>Services</div>
-      <div class="nav-group-body">
-        <div class="nav-item" id="nav-services" onclick="navigate('services')"><span class="icon">🖨️</span> Services Numériques</div>
+    <div class="nav-group" data-group="finance" data-label="Finance">
+      <div class="nav-section" onclick="toggleNavGroup(this)" role="button" tabindex="0" title="Finance"><span class="nav-sec-icon" data-ico="bank"></span><span class="nav-sec-label">Finance</span><span class="nav-group-arrow" data-ico="chev"></span><span class="nav-dot"></span></div>
+      <div class="nav-group-body" data-label="Finance">
+        <div class="nav-item" id="nav-comptabilite" onclick="navigate('comptabilite')" data-kw="journal comptable ecritures plan comptable balance journaux manuels ohada" style="display:none"><span class="nav-label">Comptabilité</span></div>
+        <div class="nav-item" id="nav-rapprochement" onclick="navigate('rapprochement')" data-kw="banque petite caisse rapprochement bdu releves tresorerie" style="display:none"><span class="nav-label">Trésorerie</span></div>
+        <div class="nav-item" id="nav-mobilemoney" onclick="navigate('mobilemoney')" data-kw="wave orange money momo commissions transactions"><span class="nav-label">Mobile Money</span></div>
       </div>
     </div>
-    <div class="nav-group" data-group="rh">
-      <div class="nav-section" id="nav-section-rh" onclick="toggleNavGroup(this)" style="display:none"><span class="nav-group-arrow">▶</span>Ressources Humaines</div>
-      <div class="nav-group-body">
-        <div class="nav-item" id="nav-rh-employes" onclick="navigate('rh-employes')" style="display:none"><span class="icon">👤</span> Employés</div>
-        <div class="nav-item" id="nav-rh-contrats" onclick="navigate('rh-contrats')" style="display:none"><span class="icon">📄</span> Contrats</div>
-        <div class="nav-item" id="nav-rh-presences" onclick="navigate('rh-presences')" style="display:none"><span class="icon">🕑</span> Pointages</div>
-        <div class="nav-item" id="nav-presences" onclick="navigate('presences')" style="display:none"><span class="icon">🪪</span> Présences (Caisses)</div>
-        <div class="nav-item" id="nav-rh-absences" onclick="navigate('rh-absences')" style="display:none"><span class="icon">🌴</span> Congés & Absences</div>
-        <div class="nav-item" id="nav-rh-planning" onclick="navigate('rh-planning')" style="display:none"><span class="icon">🗓️</span> Planning</div>
-        <div class="nav-item" id="nav-rh-formations" onclick="navigate('rh-formations')" style="display:none"><span class="icon">🎓</span> Formations</div>
-        <div class="nav-item" id="nav-rh-avances" onclick="navigate('rh-avances')" style="display:none"><span class="icon">💰</span> Avances & Prêts</div>
-        <div class="nav-item" id="nav-rh-paie" onclick="navigate('rh-paie')" style="display:none"><span class="icon">💴</span> Paie</div>
-        <div class="nav-item" id="nav-rh-dashboard" onclick="navigate('rh-dashboard')" style="display:none"><span class="icon">📊</span> Tableau RH</div>
-        <div class="nav-item" id="nav-rh-parametres" onclick="navigate('rh-parametres')" style="display:none"><span class="icon">⚙️</span> Paramètres de Paie</div>
+    <div class="nav-group" data-group="rapports" data-label="Analyse">
+      <div class="nav-section" onclick="toggleNavGroup(this)" role="button" tabindex="0" title="Analyse"><span class="nav-sec-icon" data-ico="trend"></span><span class="nav-sec-label">Analyse</span><span class="nav-group-arrow" data-ico="chev"></span><span class="nav-dot"></span></div>
+      <div class="nav-group-body" data-label="Analyse">
+        <div class="nav-item" id="nav-rentabilite" onclick="navigate('rentabilite')" data-kw="marge benefice objectif cmup zones categories" style="display:none"><span class="nav-label">Rentabilité</span></div>
+        <div class="nav-item" id="nav-rapports" onclick="navigate('rapports')" data-kw="statistiques bilans exports"><span class="nav-label">Rapports</span></div>
       </div>
     </div>
-    <div class="nav-group" data-group="rapports">
-      <div class="nav-section" onclick="toggleNavGroup(this)"><span class="nav-group-arrow">▶</span>Analyse & Reporting</div>
-      <div class="nav-group-body">
-        <div class="nav-item" id="nav-rapports" onclick="navigate('rapports')"><span class="icon">📄</span> Rapports</div>
+    <div class="nav-group" data-group="rh" data-label="Ressources Humaines">
+      <div class="nav-section" id="nav-section-rh" onclick="toggleNavGroup(this)" role="button" tabindex="0" title="Ressources Humaines" style="display:none"><span class="nav-sec-icon" data-ico="users"></span><span class="nav-sec-label">Ressources Humaines</span><span class="nav-group-arrow" data-ico="chev"></span><span class="nav-dot"></span></div>
+      <div class="nav-group-body" data-label="Ressources Humaines">
+        <div class="nav-item" id="nav-rh-employes" onclick="navigate('rh-employes')" data-kw="personnel salaries staff" style="display:none"><span class="nav-label">Employés</span></div>
+        <div class="nav-item" id="nav-rh-contrats" onclick="navigate('rh-contrats')" data-kw="cdi cdd embauche" style="display:none"><span class="nav-label">Contrats</span></div>
+        <div class="nav-item" id="nav-rh-presences" onclick="navigate('rh-presences')" data-kw="horaires arrivees departs" style="display:none"><span class="nav-label">Pointages</span></div>
+        <div class="nav-item" id="nav-presences" onclick="navigate('presences')" data-kw="historique caisses caissieres" style="display:none"><span class="nav-label">Présences (Caisses)</span></div>
+        <div class="nav-item" id="nav-rh-absences" onclick="navigate('rh-absences')" data-kw="conges absences vacances maladie" style="display:none"><span class="nav-label">Congés &amp; Absences</span></div>
+        <div class="nav-item" id="nav-rh-planning" onclick="navigate('rh-planning')" data-kw="horaires equipes roulement" style="display:none"><span class="nav-label">Planning</span></div>
+        <div class="nav-item" id="nav-rh-formations" onclick="navigate('rh-formations')" data-kw="formation competences" style="display:none"><span class="nav-label">Formations</span></div>
+        <div class="nav-item" id="nav-rh-avances" onclick="navigate('rh-avances')" data-kw="acompte pret salaire retenue" style="display:none"><span class="nav-label">Avances &amp; Prêts</span></div>
+        <div class="nav-item" id="nav-rh-paie" onclick="navigate('rh-paie')" data-kw="bulletins salaires cnps paiement" style="display:none"><span class="nav-label">Paie</span></div>
+        <div class="nav-item" id="nav-rh-dashboard" onclick="navigate('rh-dashboard')" data-kw="indicateurs effectif masse salariale" style="display:none"><span class="nav-label">Tableau RH</span></div>
+        <div class="nav-item" id="nav-rh-parametres" onclick="navigate('rh-parametres')" data-kw="taux cnps primes bareme" style="display:none"><span class="nav-label">Paramètres de Paie</span></div>
       </div>
     </div>
-    <div class="nav-group" data-group="administration">
-      <div class="nav-section" id="nav-admin-section" onclick="toggleNavGroup(this)" style="display:none"><span class="nav-group-arrow">▶</span>Administration</div>
-      <div class="nav-group-body">
-        <div class="nav-item" id="nav-suivicaisse" onclick="navigate('suivicaisse')" style="display:none"><span class="icon">📊</span> Suivi de Caisse</div>
-        <div class="nav-item" id="nav-comptes" onclick="navigate('comptes')" style="display:none"><span class="icon">👥</span> Gestion de Comptes</div>
-        <div class="nav-item" id="nav-journal" onclick="navigate('journal')" style="display:none"><span class="icon">📜</span> Journal d'Activité</div>
-        <div class="nav-item" id="nav-support" onclick="navigate('support')" style="display:none"><span class="icon">💬</span> Support <span class="badge" id="support-badge" style="display:none">0</span></div>
-        <div class="nav-item" id="nav-reinitialisation" onclick="navigate('reinitialisation')" style="display:none"><span class="icon">🔄</span> Réinitialisation</div>
-        <div class="nav-item" id="nav-club-tema" onclick="navigate('club-tema')" style="display:none"><span class="icon">🌟</span> Club TeMa Family</div>
+    <div class="nav-group" data-group="administration" data-label="Administration">
+      <div class="nav-section" id="nav-admin-section" onclick="toggleNavGroup(this)" role="button" tabindex="0" title="Administration" style="display:none"><span class="nav-sec-icon" data-ico="shield"></span><span class="nav-sec-label">Administration</span><span class="nav-group-arrow" data-ico="chev"></span><span class="nav-dot"></span></div>
+      <div class="nav-group-body" data-label="Administration">
+        <div class="nav-item" id="nav-suivicaisse" onclick="navigate('suivicaisse')" data-kw="ecarts comptage caissieres seances" style="display:none"><span class="nav-label">Suivi de Caisse</span></div>
+        <div class="nav-item" id="nav-comptes" onclick="navigate('comptes')" data-kw="utilisateurs mots de passe roles acces" style="display:none"><span class="nav-label">Gestion de Comptes</span></div>
+        <div class="nav-item" id="nav-journal" onclick="navigate('journal')" data-kw="audit historique actions logs" style="display:none"><span class="nav-label">Journal d'Activité</span></div>
+        <div class="nav-item" id="nav-support" onclick="navigate('support')" data-kw="messages aide assistance" style="display:none"><span class="nav-label">Support</span> <span class="badge" id="support-badge" style="display:none">0</span></div>
+        <div class="nav-item" id="nav-reinitialisation" onclick="navigate('reinitialisation')" data-kw="remise a zero ouverture donnees" style="display:none"><span class="nav-label">Réinitialisation</span></div>
       </div>
     </div>
-    <div class="nav-group" data-group="diffusion">
-      <div class="nav-section" onclick="toggleNavGroup(this)"><span class="nav-group-arrow">▶</span>Diffusion</div>
-      <div class="nav-group-body">
-        <div class="nav-item" id="nav-media-center" onclick="navigate('media-center')" style="display:none"><span class="icon">🎵</span> Media Center</div>
-      </div>
+    <div class="nav-zone" data-label="Canaux">
+      <div class="nav-caption">Canaux &amp; clients</div>
+      <div class="nav-item" id="nav-boutique" onclick="navigate('boutique')" data-kw="commandes en ligne site web livraison" style="display:none"><span class="icon" data-ico="store"></span><span class="nav-label">Boutique en ligne</span> <span class="badge" id="boutique-badge" style="display:none">0</span></div>
+      <div class="nav-item" id="nav-club-tema" onclick="navigate('club-tema')" data-kw="fidelite clients points avantages programme" style="display:none"><span class="icon" data-ico="star"></span><span class="nav-label">Club TeMa Family</span></div>
+      <div class="nav-item" id="nav-media-center" onclick="navigate('media-center')" data-kw="musique audio diffusion annonces radio" style="display:none"><span class="icon" data-ico="music"></span><span class="nav-label">Media Center</span></div>
     </div>
-    <div class="nav-group" data-group="boutique-en-ligne">
-      <div class="nav-section" onclick="toggleNavGroup(this)"><span class="nav-group-arrow">▶</span>Boutique en Ligne</div>
-      <div class="nav-group-body">
-        <div class="nav-item" id="nav-boutique" onclick="navigate('boutique')" style="display:none"><span class="icon">🛍️</span> Commandes Boutique <span class="badge" id="boutique-badge" style="display:none">0</span></div>
-      </div>
     </div>
   </div>
   <!-- Bouton Kiosk Self-Service -->
-  <div style="padding:10px 14px;border-top:1px solid rgba(255,255,255,0.08)">
-    <button onclick="ouvrirKiosk()" style="width:100%;background:rgba(255,255,255,0.12);color:#fff;border:1.5px solid rgba(255,255,255,0.25);border-radius:10px;padding:9px 12px;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px;justify-content:center" title="Ouvrir le mode Self-Service client">
-      🖥️ Mode Kiosk
-    </button>
+  <div class="nav-kiosk-wrap">
+    <button class="nav-kiosk" onclick="ouvrirKiosk()" title="Ouvrir le mode Self-Service client"><span data-ico="monitor" style="display:inline-flex"></span><span class="nav-label">Mode Kiosk</span></button>
   </div>
   <div class="sidebar-footer">
-    <span class="realtime-dot"></span> Synchronisation temps réel<br>
+    <span class="realtime-dot"></span><span class="nav-foot-txt">Synchronisation temps réel<br>
     <span style="cursor:pointer;color:rgba(255,150,150,0.8);font-size:10px;text-decoration:underline" onclick="seDeconnecter()">↩ Changer d'utilisateur</span>
-    <br>&copy; 2026 Boutique TeMa v2.0
+    <br>&copy; 2026 Boutique TeMa v2.0</span>
+    <button class="nav-footer-logout" onclick="seDeconnecter()" title="Se déconnecter" aria-label="Se déconnecter"><span data-ico="logout" style="display:inline-flex"></span></button>
   </div>
 </nav>
 
@@ -7102,6 +7211,8 @@ function afficherApp() {
     appliquerFiltreNavigation(isAdmin, isGerant, isComptable, isMagasinier);
     appliquerFiltreActionsRapides(isAdmin, isGerant, isComptable, isMagasinier);
     appliquerFiltrePermissionsEmployes();
+    initNavigationModerne();
+    majNavVide();
     restaurerNavGroupState();
     checkEtInitialiserDonnees();
     renderDashboard();
@@ -10425,6 +10536,223 @@ function navigate(page) {
   ouvrirGroupeActif();
 }
 
+
+// ═══════════════════════════════════════════════════════════════
+// Navigation TeMa v3 : icônes vectorielles, groupes auto-masqués,
+// recherche "Aller à…" (Ctrl/⌘ K), mode rail réductible.
+// Aucune logique de rôle ici : on lit seulement l'état affiché par appliquerFiltreNavigation().
+// ═══════════════════════════════════════════════════════════════
+const NAV_ICONS = {
+  grid: '<rect x="3" y="3" width="7" height="9" rx="1.6"/><rect x="14" y="3" width="7" height="5" rx="1.6"/><rect x="14" y="12" width="7" height="9" rx="1.6"/><rect x="3" y="16" width="7" height="5" rx="1.6"/>',
+  cart: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L21 8H6"/>',
+  box: '<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>',
+  bag: '<path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  bank: '<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 21h18"/>',
+  trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14a5 5 0 0 1 5 5"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  store: '<path d="M3 9l2-5h14l2 5"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/>',
+  star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  chev: '<path d="M9 6l6 6-6 6"/>',
+  collapse: '<path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'
+};
+const NAV_RAIL_KEY = 'tema_nav_rail';
+
+function navNorm(t) { return (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+
+function injecterIconesNav() {
+  document.querySelectorAll('#sidebar [data-ico]').forEach(el => {
+    if (el.dataset.icoDone) return;
+    const p = NAV_ICONS[el.dataset.ico];
+    if (!p) return;
+    el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>';
+    el.dataset.icoDone = '1';
+  });
+}
+
+function navItemVisible(el) { return getComputedStyle(el).display !== 'none'; }
+
+// Masque un groupe dont tous les items sont cachés (rôle/permissions) ; garde l'en-tête cliquable sinon.
+function majNavVide() {
+  document.querySelectorAll('#sidebar .nav-group, #sidebar .nav-zone').forEach(g => {
+    const visibles = Array.from(g.querySelectorAll('.nav-item')).some(navItemVisible);
+    g.classList.toggle('nav-empty', !visibles);
+    const head = g.querySelector(':scope > .nav-section');
+    if (head && visibles) head.style.display = '';
+  });
+  majPastillesNav();
+}
+
+function majPastillesNav() {
+  document.querySelectorAll('#sidebar .nav-group').forEach(g => {
+    const alerte = Array.from(g.querySelectorAll('.badge')).some(b => navItemVisible(b) && (b.textContent || '').trim() !== '0' && (b.textContent || '').trim() !== '');
+    g.classList.toggle('has-alert', alerte);
+  });
+}
+
+function majAvatarNav() {
+  const lab = (document.getElementById('user-display')?.textContent || '').trim();
+  const av = document.getElementById('user-avatar');
+  if (!av) return;
+  const ini = (lab.match(/[A-Za-zÀ-ÿ0-9]/) || ['·'])[0].toUpperCase();
+  av.firstChild.nodeType === 3 ? (av.firstChild.nodeValue = ini) : av.insertBefore(document.createTextNode(ini), av.firstChild);
+}
+
+function basculerNavRail(force, persister) {
+  const rail = typeof force === 'boolean' ? force : !document.body.classList.contains('nav-rail');
+  document.body.classList.toggle('nav-rail', rail);
+  if (persister !== false) { try { localStorage.setItem(NAV_RAIL_KEY, rail ? '1' : '0'); } catch(e) {} }
+  setTimeout(() => window.dispatchEvent(new Event('resize')), 280);
+}
+
+// ── Recherche "Aller à…" ──
+let _navSel = 0, _navRailTemp = false;
+function navEntrees() {
+  const out = [];
+  document.querySelectorAll('#nav-tree .nav-item').forEach(el => {
+    if (!navItemVisible(el)) return;
+    const grp = el.closest('.nav-group, .nav-zone');
+    const lab = (el.querySelector('.nav-label')?.textContent || '').trim();
+    out.push({
+      el, lab,
+      groupe: grp ? (grp.dataset.label || '') : 'Accueil',
+      ico: (grp && grp.querySelector(':scope > .nav-section .nav-sec-icon')?.dataset.ico) || el.querySelector('.icon')?.dataset.ico || 'grid',
+      hay: navNorm(lab + ' ' + (grp ? grp.dataset.label : '') + ' ' + (el.dataset.kw || ''))
+    });
+  });
+  return out;
+}
+
+function navSurligner(lab, tokens) {
+  let html = lab.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const n = navNorm(lab);
+  for (const t of tokens) {
+    const i = n.indexOf(t);
+    if (i >= 0 && n.length === lab.length) {
+      const seg = lab.slice(i, i + t.length).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+      html = html.replace(seg, '<mark>' + seg + '</mark>');
+      break;
+    }
+  }
+  return html;
+}
+
+function rechercherNav(q) {
+  const sb = document.getElementById('sidebar');
+  const box = document.getElementById('nav-results');
+  const tokens = navNorm(q).split(/\s+/).filter(Boolean);
+  document.getElementById('nav-search').classList.toggle('has-value', tokens.length > 0);
+  if (!tokens.length) { sb.classList.remove('searching'); box.innerHTML = ''; return; }
+  sb.classList.add('searching');
+  const res = navEntrees().filter(e => tokens.every(t => e.hay.includes(t)));
+  res.sort((a, b) => (navNorm(b.lab).startsWith(tokens[0]) ? 1 : 0) - (navNorm(a.lab).startsWith(tokens[0]) ? 1 : 0));
+  window._navRes = res;
+  _navSel = 0;
+  if (!res.length) {
+    box.innerHTML = '<div class="nav-res-empty">Aucune page ne correspond à « ' + navSurligner(q, []) + ' »<br>Essayez un autre mot (ex. banque, salaire, stock).</div>';
+    return;
+  }
+  box.innerHTML = res.map((e, i) =>
+    '<div class="nav-res' + (i === 0 ? ' sel' : '') + '" data-i="' + i + '" role="option"><span class="icon" data-ico="' + e.ico + '"></span><span class="r-txt"><span class="r-lab">' + navSurligner(e.lab, tokens) + '</span><span class="r-grp">' + e.groupe + '</span></span></div>').join('');
+  injecterIconesNav();
+}
+
+function fermerRechercheNav(vider) {
+  const inp = document.getElementById('nav-search-input');
+  if (vider !== false) { inp.value = ''; rechercherNav(''); }
+  inp.blur();
+  if (_navRailTemp) { _navRailTemp = false; basculerNavRail(true, false); }
+}
+
+function ouvrirResultatNav(i) {
+  const r = (window._navRes || [])[i];
+  if (!r) return;
+  fermerRechercheNav(true);
+  r.el.click();
+}
+
+function focaliserRechercheNav() {
+  if (document.body.classList.contains('kiosk-mode')) return;
+  if (!document.getElementById('screen-erp')?.classList.contains('active')) return;
+  if (window.innerWidth <= 880) toggleSidebar(true);
+  if (document.body.classList.contains('nav-rail') && window.innerWidth > 880) { _navRailTemp = true; basculerNavRail(false, false); }
+  const inp = document.getElementById('nav-search-input');
+  setTimeout(() => { inp.focus(); inp.select(); }, 60);
+}
+
+function initNavigationModerne() {
+  if (window._navInit) { injecterIconesNav(); majAvatarNav(); return; }
+  window._navInit = true;
+  injecterIconesNav();
+
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  const kbd = document.getElementById('nav-search-kbd');
+  if (kbd) kbd.textContent = mac ? '⌘ K' : 'Ctrl K';
+
+  // Libellés → infobulles (utiles en mode rail)
+  document.querySelectorAll('#nav-tree > .nav-item, #nav-tree .nav-zone > .nav-item').forEach(el => {
+    el.title = (el.querySelector('.nav-label')?.textContent || '').trim();
+  });
+
+  // Avatar utilisateur
+  const ud = document.getElementById('user-display');
+  if (ud) new MutationObserver(majAvatarNav).observe(ud, { childList: true, characterData: true, subtree: true });
+  majAvatarNav();
+
+  // Pastilles d'alerte (badges Support / Boutique) : réagir aux changements d'affichage
+  let raf = 0;
+  new MutationObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(majPastillesNav); })
+    .observe(document.getElementById('sidebar'), { subtree: true, attributes: true, attributeFilter: ['style'], characterData: true, childList: true });
+
+  // Recherche
+  const inp = document.getElementById('nav-search-input');
+  inp.addEventListener('input', () => rechercherNav(inp.value));
+  inp.addEventListener('focus', () => {
+    if (document.body.classList.contains('nav-rail') && window.innerWidth > 880) { _navRailTemp = true; basculerNavRail(false, false); }
+  });
+  inp.addEventListener('blur', () => {
+    setTimeout(() => { if (document.activeElement !== inp) fermerRechercheNav(!inp.value.trim() ? true : false); }, 120);
+  });
+  inp.addEventListener('keydown', e => {
+    const n = (window._navRes || []).length;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!n) return;
+      _navSel = (_navSel + (e.key === 'ArrowDown' ? 1 : n - 1)) % n;
+      document.querySelectorAll('#nav-results .nav-res').forEach((r, i) => r.classList.toggle('sel', i === _navSel));
+      document.querySelector('#nav-results .nav-res.sel')?.scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter') { e.preventDefault(); ouvrirResultatNav(_navSel); }
+    else if (e.key === 'Escape') { e.preventDefault(); fermerRechercheNav(true); }
+  });
+  const box = document.getElementById('nav-results');
+  box.addEventListener('mousedown', e => e.preventDefault());
+  box.addEventListener('click', e => { const r = e.target.closest('.nav-res'); if (r) ouvrirResultatNav(+r.dataset.i); });
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); focaliserRechercheNav(); }
+  });
+
+  // Mode rail : bulle de sous-menu positionnée au survol
+  const sb = document.getElementById('sidebar');
+  sb.addEventListener('mouseover', e => {
+    if (!document.body.classList.contains('nav-rail') || window.innerWidth <= 880) return;
+    const g = e.target.closest('.nav-group');
+    if (!g) return;
+    const body = g.querySelector(':scope > .nav-group-body');
+    const r = g.querySelector(':scope > .nav-section').getBoundingClientRect();
+    body.style.setProperty('--fly-top', Math.max(8, r.top) + 'px');
+    requestAnimationFrame(() => {
+      const h = body.offsetHeight;
+      if (r.top + h > window.innerHeight - 10) body.style.setProperty('--fly-top', Math.max(8, window.innerHeight - h - 10) + 'px');
+    });
+  });
+
+  try { if (localStorage.getItem(NAV_RAIL_KEY) === '1' && window.innerWidth > 880) document.body.classList.add('nav-rail'); } catch(e) {}
+}
+
 const NAV_GROUP_STATE_KEY = 'tema_nav_group_state';
 
 const NAV_GROUP_MAX_OPEN = 2;
@@ -10478,7 +10806,7 @@ function restaurerNavGroupState() {
     if (Object.prototype.hasOwnProperty.call(state, key)) {
       g.classList.toggle('collapsed', !state[key]);
     } else {
-      g.classList.remove('collapsed');
+      g.classList.add('collapsed');
     }
     if (!g.classList.contains('collapsed')) window._navGroupOpenOrder.push(key);
   });
@@ -10494,6 +10822,7 @@ function restaurerNavGroupState() {
 
 function ouvrirGroupeActif() {
   const activeItem = document.querySelector('.nav-item.active');
+  document.querySelectorAll('.nav-group').forEach(g => g.classList.toggle('has-active', !!activeItem && g.contains(activeItem)));
   if (!activeItem) return;
   const group = activeItem.closest('.nav-group');
   if (group && group.classList.contains('collapsed')) {
