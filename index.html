@@ -3993,26 +3993,6 @@
   </div>
 </div>
 
-<!-- MODAL: Numéro de série (POS — produits serialisés) -->
-<div class="modal-overlay" id="modal-pos-numserie">
-  <div class="modal" style="max-width:380px">
-    <div class="modal-header">
-      <h3>🔢 Numéro de série</h3>
-      <button class="modal-close" onclick="closeModal('modal-pos-numserie')">×</button>
-    </div>
-    <div style="padding:16px 20px">
-      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">Scannez ou saisissez le numéro de série de l'unité vendue.</p>
-      <input class="form-control" id="pos-numserie-input" placeholder="Ex : R3CN01234ABC"
-             onkeydown="if(event.key==='Enter'){event.preventDefault();confirmerNumSerie();}"
-             style="font-size:15px;letter-spacing:0.03em">
-      <input type="hidden" id="pos-numserie-prodid">
-    </div>
-    <div class="modal-footer">
-      <button type="button" class="btn btn-outline" onclick="closeModal('modal-pos-numserie')">Annuler</button>
-      <button type="button" class="btn btn-primary" onclick="confirmerNumSerie()">Confirmer</button>
-    </div>
-  </div>
-</div>
 
 <!-- MODAL: Fournisseur -->
 <div class="modal-overlay" id="modal-fournisseur">
@@ -4972,7 +4952,7 @@
     <!-- Produits (droite) -->
     <div class="pos-products">
       <div class="products-search-bar">
-        <input type="text" id="prod-search" placeholder="🔍 Rechercher un produit..." oninput="filtrerProduits()">
+        <input type="text" id="prod-search" placeholder="🔍 Rechercher un produit ou scanner un code-barres..." oninput="filtrerProduits()" onkeydown="validerRechercheProduit(event)">
         <span style="font-size:12px;color:var(--text-muted);white-space:nowrap">📷 Scanner prêt</span>
       </div>
       <div id="pos-cat-tabs" class="cat-tabs"></div>
@@ -5318,6 +5298,27 @@
     <div style="display:flex;gap:12px;margin-top:16px">
       <button onclick="annulerComptageCaisse()" style="flex:1;padding:12px;background:var(--surface-2);color:var(--text);border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer">Annuler</button>
       <button id="cpt-btn-valider" onclick="validerComptageCaisse()" style="flex:1;padding:12px;background:var(--danger);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer">✅ Valider et clôturer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Numéro de série (POS — produits sérialisés) — hors écran ERP pour rester visible depuis la caisse -->
+<div class="modal-overlay" id="modal-pos-numserie" style="z-index:900">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-header">
+      <h3>🔢 Numéro de série</h3>
+      <button class="modal-close" onclick="closeModal('modal-pos-numserie')">×</button>
+    </div>
+    <div style="padding:16px 20px">
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">Scannez ou saisissez le numéro de série de l'unité vendue.</p>
+      <input class="form-control" id="pos-numserie-input" placeholder="Ex : R3CN01234ABC"
+             onkeydown="if(event.key==='Enter'){event.preventDefault();confirmerNumSerie();}"
+             style="font-size:15px;letter-spacing:0.03em">
+      <input type="hidden" id="pos-numserie-prodid">
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline" onclick="closeModal('modal-pos-numserie')">Annuler</button>
+      <button type="button" class="btn btn-primary" onclick="confirmerNumSerie()">Confirmer</button>
     </div>
   </div>
 </div>
@@ -7648,8 +7649,9 @@ function renderGrilleProduits() {
     } else {
       matchCat = !cat || cat === '__zone__' || (p.cat||'').toLowerCase().includes(cat.toLowerCase());
     }
-    const matchQ = !q || (p.nom||'').toLowerCase().includes(q) || (p.codeBarre||'').includes(q) || (p.ref||'').includes(q);
-    return matchCat && matchQ;
+    const matchQ = !q || (p.nom||'').toLowerCase().includes(q) || String(p.codeBarre||'').toLowerCase().includes(q) || String(p.ref||'').toLowerCase().includes(q);
+    // Une recherche (nom, EAN, scan, référence) porte sur tout le catalogue, quelle que soit la zone/catégorie affichée
+    return (q ? true : matchCat) && matchQ;
   });
 
   if (!liste.length) {
@@ -7679,6 +7681,22 @@ function renderGrilleProduits() {
   }).join('');
 }
 
+// Entrée dans la recherche POS : si le texte est exactement un code-barres/référence, on ajoute l'article au panier.
+function validerRechercheProduit(e) {
+  if (e.key !== 'Enter') return;
+  const inp = e.target;
+  const code = String(inp.value || '').trim().toLowerCase();
+  if (!code) return;
+  const prod = produits.find(p => String(p.codeBarre||'').trim().toLowerCase() === code)
+            || produits.find(p => String(p.ref||'').trim().toLowerCase() === code);
+  if (!prod) return;
+  e.preventDefault();
+  posBarcodeBuffer = '';
+  inp.value = '';
+  ajouterAuPanier(prod.id);
+  filtrerProduits();
+}
+
 function activerScannerBarcode() {
   document.removeEventListener('keydown', handleBarcodeScan);
   document.addEventListener('keydown', handleBarcodeScan);
@@ -7694,8 +7712,9 @@ function handleBarcodeScan(e) {
     // Vider le champ de recherche dans tous les cas (supprime le texte parasite du scan)
     if (inp) inp.value = '';
     // Chercher par code-barres puis par ref
-    let prod = produits.find(p => (p.codeBarre||'') === code);
-    if (!prod) prod = produits.find(p => (p.ref||'').toLowerCase() === code.toLowerCase());
+    const codeN = String(code).trim().toLowerCase();
+    let prod = produits.find(p => String(p.codeBarre||'').trim().toLowerCase() === codeN);
+    if (!prod) prod = produits.find(p => String(p.ref||'').trim().toLowerCase() === codeN);
     if (prod) {
       ajouterAuPanier(prod.id);
       showToast('✅ ' + prod.nom + ' — Scanné');
@@ -9642,10 +9661,20 @@ async function validerComptageCaisse() {
   if (ecart !== 0) {
     consigner('Écart de caisse', `${posSessionActive?.utilisateurNom || currentUser?.label || '—'} — ${posSessionActive?.caisseNom || '—'} : ${ecart > 0 ? '+' : ''}${ecart} FCFA (compté ${total}, théorique ${ctx.theorique}) — ${justif}`);
   }
-  closePosModal('modal-comptage-caisse');
-  _comptageCtx = null;
-  if (ctx.mode === 'journal') await fermerSessionCaisse(comptage);
-  else await cloturerSessionService(comptage);
+  try {
+    if (ctx.mode === 'journal') await fermerSessionCaisse(comptage);
+    else await cloturerSessionService(comptage);
+  } catch (err) {
+    console.error('validerComptageCaisse:', err);
+    showToast('Erreur lors de la clôture — réessayez', 'error');
+  }
+  // Succès = la session n'est plus active. Sinon on garde la fenêtre ouverte pour pouvoir réessayer.
+  if (!posSessionActive) {
+    closePosModal('modal-comptage-caisse');
+    _comptageCtx = null;
+  } else {
+    document.getElementById('cpt-btn-valider').disabled = false;
+  }
 }
 
 async function confirmerFinService() {
@@ -9687,7 +9716,9 @@ async function cloturerSessionService(comptage) {
       if (!snap.empty) caisseRef = snap.docs[0].ref;
     }
     await db.runTransaction(async (tx) => {
+      // Firestore exige TOUTES les lectures avant la première écriture
       const sessionSnap = await tx.get(sessionRef);
+      const caisseSnap = caisseRef ? await tx.get(caisseRef) : null;
       const sData = sessionSnap.data() || {};
       if (sData.statutSession === 'fermee') throw new Error('SESSION_DEJA_FERMEE');
 
@@ -9698,8 +9729,7 @@ async function cloturerSessionService(comptage) {
         ...(comptage || {})
       });
 
-      if (caisseRef) {
-        const caisseSnap = await tx.get(caisseRef);
+      if (caisseRef && caisseSnap) {
         const cData = caisseSnap.data() || {};
         if (cData.sessionActiveId === session.id) {
           tx.update(caisseRef, { statut: 'disponible', sessionActiveId: null, utilisateurActifId: null, utilisateurActifNom: null });
@@ -10150,7 +10180,9 @@ async function fermerSessionCaisse(comptage) {
   }
   try {
     await db.runTransaction(async (tx) => {
+      // Firestore exige TOUTES les lectures avant la première écriture
       const sessionSnap = await tx.get(sessionRef);
+      const caisseSnap = caisseRef ? await tx.get(caisseRef) : null;
       const sData = sessionSnap.data() || {};
       if (sData.statutSession === 'fermee') throw new Error('SESSION_DEJA_FERMEE');
       tx.update(sessionRef, {
@@ -10159,8 +10191,7 @@ async function fermerSessionCaisse(comptage) {
         dureeTravailMin, dureePauseMin, dureeEffectiveMin,
         ...(comptage || {})
       });
-      if (caisseRef) {
-        const caisseSnap = await tx.get(caisseRef);
+      if (caisseRef && caisseSnap) {
         const cData = caisseSnap.data() || {};
         if (cData.sessionActiveId === session.id) {
           tx.update(caisseRef, { statut: 'disponible', sessionActiveId: null, utilisateurActifId: null, utilisateurActifNom: null });
