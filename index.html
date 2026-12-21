@@ -2650,15 +2650,17 @@
             <div class="card-body" id="caisse-tb-paiements"></div>
           </div>
           <div class="card">
-            <div class="card-header"><h2>🏠 Objectif Loyer Mensuel</h2></div>
+            <div class="card-header"><h2>🏠 Couverture des charges mensuelles</h2><span style="font-size:12px;color:var(--text-muted)">Loyer 300 000 + salaires 250 000 + autres 100 000</span></div>
             <div class="card-body">
               <div style="margin-bottom:6px;display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted)">
-                <span>Recettes du mois</span><span id="caisse-loyer-pct">0%</span>
+                <span>Recettes du mois / charges mensuelles</span><span id="caisse-loyer-pct">0%</span>
               </div>
-              <div style="height:10px;background:#e3e8ee;border-radius:5px;overflow:hidden">
+              <div style="position:relative;height:10px;background:#e3e8ee;border-radius:5px;overflow:hidden">
                 <div id="caisse-loyer-bar" style="height:100%;border-radius:5px;width:0%;transition:width .4s"></div>
+                <div id="caisse-loyer-palier" title="Palier : loyer couvert (300 000)" style="position:absolute;top:0;bottom:0;left:46%;width:2px;background:#1a1e2e;opacity:.55"></div>
               </div>
-              <div style="margin-top:10px;font-size:13px" id="caisse-loyer-msg"></div>
+              <div style="margin-top:6px;font-size:11px;color:var(--text-muted)">▏ Le trait marque le palier « loyer couvert ».</div>
+              <div style="margin-top:8px;font-size:13px" id="caisse-loyer-msg"></div>
             </div>
           </div>
         </div>
@@ -18116,9 +18118,11 @@ function renderCaisseTableau() {
   const moyJour = jours.length ? Math.round(totalGeneral / jours.length) : 0;
 
   document.getElementById('caisse-tb-mois').textContent = FCFA(totalMois);
-  document.getElementById('caisse-tb-loyer').innerHTML = totalMois >= LOYER_MOIS
-    ? `<span style="color:var(--success)">✓ Loyer (${FCFA(LOYER_MOIS)}) couvert</span>`
-    : `<span style="color:var(--danger)">Manque ${FCFA(LOYER_MOIS - totalMois)} pour le loyer</span>`;
+  document.getElementById('caisse-tb-loyer').innerHTML = totalMois >= DEPENSES_MOIS
+    ? `<span style="color:var(--success)">✓ Charges (${FCFA(DEPENSES_MOIS)}) couvertes</span>`
+    : totalMois >= LOYER_MOIS
+      ? `<span style="color:#b45309">Loyer couvert · manque ${FCFA(DEPENSES_MOIS - totalMois)} pour les charges</span>`
+      : `<span style="color:var(--danger)">Manque ${FCFA(DEPENSES_MOIS - totalMois)} pour les charges</span>`;
   document.getElementById('caisse-tb-7j').textContent = FCFA(total7j);
   document.getElementById('caisse-tb-moy7j').textContent = `≈ ${FCFA(Math.round(total7j/7))}/jour`;
   document.getElementById('caisse-tb-moyjour').textContent = FCFA(moyJour);
@@ -18153,14 +18157,19 @@ function renderCaisseTableau() {
       <span>${mode}</span><span style="font-weight:700;color:#C8981A">${FCFA(total)}</span>
     </div>`).join('') : '<div style="text-align:center;color:var(--text-muted);padding:20px">Aucune donnée</div>';
 
-  const pctLoyer = Math.min((totalMois / LOYER_MOIS) * 100, 100);
-  document.getElementById('caisse-loyer-pct').textContent = `${FCFA(totalMois)} / ${FCFA(LOYER_MOIS)} (${Math.round(pctLoyer)}%)`;
+  // Objectif = toutes les charges mensuelles fixes (loyer + salaires + autres), le loyer en est le premier palier
+  const pctLoyer = Math.min((totalMois / DEPENSES_MOIS) * 100, 100);
+  document.getElementById('caisse-loyer-pct').textContent = `${FCFA(totalMois)} / ${FCFA(DEPENSES_MOIS)} (${Math.round(pctLoyer)}%)`;
   const loyerBar = document.getElementById('caisse-loyer-bar');
   loyerBar.style.width = pctLoyer + '%';
-  loyerBar.style.background = totalMois >= LOYER_MOIS ? 'var(--success)' : 'linear-gradient(90deg,#E74C3C,#C8981A)';
-  document.getElementById('caisse-loyer-msg').innerHTML = totalMois >= LOYER_MOIS
-    ? `<span style="color:var(--success);font-weight:600">✓ Loyer mensuel couvert — il reste ${FCFA(totalMois - LOYER_MOIS)} de marge</span>`
-    : `<span style="color:var(--danger);font-weight:600">Il manque ${FCFA(LOYER_MOIS - totalMois)} pour couvrir le loyer ce mois-ci</span>`;
+  loyerBar.style.background = totalMois >= DEPENSES_MOIS ? 'var(--success)' : totalMois >= LOYER_MOIS ? 'linear-gradient(90deg,#C8981A,#F5C842)' : 'linear-gradient(90deg,#E74C3C,#C8981A)';
+  const palier = document.getElementById('caisse-loyer-palier');
+  if (palier) palier.style.left = (LOYER_MOIS / DEPENSES_MOIS * 100) + '%';
+  document.getElementById('caisse-loyer-msg').innerHTML = totalMois >= DEPENSES_MOIS
+    ? `<span style="color:var(--success);font-weight:600">✓ Charges mensuelles couvertes — il reste ${FCFA(totalMois - DEPENSES_MOIS)} de marge</span>`
+    : totalMois >= LOYER_MOIS
+      ? `<span style="color:#b45309;font-weight:600">✓ Loyer couvert (${FCFA(LOYER_MOIS)}) — il manque ${FCFA(DEPENSES_MOIS - totalMois)} pour couvrir toutes les charges du mois</span>`
+      : `<span style="color:var(--danger);font-weight:600">Il manque ${FCFA(LOYER_MOIS - totalMois)} pour le loyer, et ${FCFA(DEPENSES_MOIS - totalMois)} pour toutes les charges du mois</span>`;
 }
 
 // ---- Analyse "conseiller" basée sur les vraies données de vente (calcul local, pas d'appel externe) ----
@@ -18855,7 +18864,7 @@ function exporterRecapMensuelCaisse() {
         <div style="flex:1;min-width:180px;border:1px solid #ddd;border-radius:8px;padding:14px;text-align:center"><div style="font-size:11px;color:#888;text-transform:uppercase">Total encaissé</div><div style="font-size:22px;font-weight:800;color:#C8981A">${FCFA(totalMois)}</div></div>
         <div style="flex:1;min-width:180px;border:1px solid #ddd;border-radius:8px;padding:14px;text-align:center"><div style="font-size:11px;color:#888;text-transform:uppercase">Jours actifs</div><div style="font-size:22px;font-weight:800;color:#1A1A1A">${jours.length}</div></div>
         <div style="flex:1;min-width:180px;border:1px solid #ddd;border-radius:8px;padding:14px;text-align:center"><div style="font-size:11px;color:#888;text-transform:uppercase">Moyenne / jour</div><div style="font-size:22px;font-weight:800;color:#1A1A1A">${FCFA(jours.length ? Math.round(totalMois/jours.length) : 0)}</div></div>
-        <div style="flex:1;min-width:180px;border:1px solid #ddd;border-radius:8px;padding:14px;text-align:center"><div style="font-size:11px;color:#888;text-transform:uppercase">Loyer (${FCFA(LOYER_MOIS)})</div><div style="font-size:16px;font-weight:800;color:${totalMois>=LOYER_MOIS?'#1e8449':'#c0392b'}">${totalMois>=LOYER_MOIS?'✓ Couvert':'Manque ' + FCFA(LOYER_MOIS-totalMois)}</div></div>
+        <div style="flex:1;min-width:180px;border:1px solid #ddd;border-radius:8px;padding:14px;text-align:center"><div style="font-size:11px;color:#888;text-transform:uppercase">Charges (${FCFA(DEPENSES_MOIS)})</div><div style="font-size:16px;font-weight:800;color:${totalMois>=DEPENSES_MOIS?'#1e8449':totalMois>=LOYER_MOIS?'#b45309':'#c0392b'}">${totalMois>=DEPENSES_MOIS?'✓ Couvertes':(totalMois>=LOYER_MOIS?'Loyer couvert · manque ':'Manque ') + FCFA(DEPENSES_MOIS-totalMois)}</div></div>
       </div>
       <h3 style="color:#1A1A1A;border-bottom:2px solid #eee;padding-bottom:6px">Performance par zone</h3>
       <table style="width:100%;border-collapse:collapse;margin-bottom:24px;font-size:13px">
