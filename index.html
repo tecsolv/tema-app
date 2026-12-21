@@ -1181,6 +1181,71 @@
   /* Dans le POS */
   .product-card .prod-img { width:52px;height:52px;object-fit:contain;border-radius:6px;margin-bottom:4px }
 </style>
+<style id="css-dashboard">
+  /* ── Tableau de bord professionnel ── */
+  .db-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+  .db-hello { font-size: 22px; font-weight: 800; color: #fff; letter-spacing: -.2px; }
+  .db-sub { font-size: 12.5px; color: rgba(255,255,255,.66); margin-top: 3px; }
+  .db-pills { display: inline-flex; background: #e4eaf1; border-radius: 11px; padding: 3px; gap: 2px; }
+  .db-pills button { border: 0; background: transparent; padding: 7px 14px; border-radius: 9px; font-size: 12.5px; font-weight: 600; color: var(--text-muted); cursor: pointer; font-family: inherit; }
+  .db-pills button:hover { color: var(--primary); }
+  .db-pills button.on { background: #fff; color: var(--primary); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  .db-note { background: #fef9e7; border: 1px solid #f9e79f; color: #7d6608; border-radius: 10px; padding: 9px 14px; font-size: 12px; margin-bottom: 14px; }
+  .db-kpis { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px; margin-bottom: 18px; }
+  .db-kpi { background: var(--card); border-radius: 14px; padding: 16px 18px 0; box-shadow: 0 1px 3px rgba(16,24,40,.06), 0 4px 14px rgba(16,24,40,.05); overflow: hidden; display: flex; flex-direction: column; }
+  .db-k-top { display: flex; align-items: center; justify-content: space-between; }
+  .db-k-label { font-size: 11.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .6px; }
+  .db-k-ico { width: 30px; height: 30px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; }
+  .db-k-val { font-size: 26px; font-weight: 800; color: var(--text); margin: 10px 0 4px; letter-spacing: -.5px; line-height: 1.1; }
+  .db-k-val small { font-size: 12px; font-weight: 600; color: var(--text-muted); letter-spacing: 0; margin-left: 4px; }
+  .db-k-foot { font-size: 11.5px; color: var(--text-muted); display: flex; align-items: center; gap: 7px; flex-wrap: wrap; min-height: 20px; }
+  .db-spark { height: 54px; margin: 6px -18px 0; }
+  .db-badge { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 20px; font-size: 11.5px; font-weight: 700; }
+  .db-good { background: #d5f5e3; color: #1e8449; } .db-bad { background: #fadbd8; color: #c0392b; } .db-flat { background: #eaeded; color: #5d6d7e; }
+  .db-grid { display: grid; grid-template-columns: repeat(12, minmax(0,1fr)); gap: 18px; }
+  .db-grid .card { margin-bottom: 0; border-radius: 14px; box-shadow: 0 1px 3px rgba(16,24,40,.06), 0 4px 14px rgba(16,24,40,.05); }
+  .db-c4 { grid-column: span 4; } .db-c8 { grid-column: span 8; } .db-c12 { grid-column: span 12; }
+  .db-grid .card-header h2 { font-size: 14px; }
+  .db-chart { position: relative; width: 100%; }
+  .db-legend { display: flex; gap: 14px; font-size: 11.5px; color: var(--text-muted); }
+  .db-legend i { display: inline-block; width: 18px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+  .db-legend i.db-dash { background: repeating-linear-gradient(90deg,#9aa7b4 0 4px,transparent 4px 7px); }
+  .db-link { font-size: 12px; font-weight: 600; color: var(--primary-light); cursor: pointer; }
+  .db-link:hover { text-decoration: underline; }
+  .db-donut { position: relative; height: 170px; margin-bottom: 12px; }
+  .db-donut-c { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+  .db-donut-c b { font-size: 17px; font-weight: 800; color: var(--text); }
+  .db-donut-c span { font-size: 11px; color: var(--text-muted); }
+  .db-list .row { display: flex; align-items: center; gap: 9px; padding: 6px 0; font-size: 12.5px; border-bottom: 1px solid #eef2f6; }
+  .db-list .row:last-child { border-bottom: 0; }
+  .db-list .dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .db-list .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+  .db-list .vl { font-weight: 700; color: var(--text); white-space: nowrap; }
+  .db-list .pc { width: 44px; text-align: right; color: var(--text-muted); font-size: 11.5px; }
+  .db-bar { margin-bottom: 13px; }
+  .db-bar:last-child { margin-bottom: 0; }
+  .db-bar-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; margin-bottom: 5px; }
+  .db-bar-top b { font-weight: 700; }
+  .db-bar-track { height: 8px; background: #eef2f6; border-radius: 6px; overflow: hidden; }
+  .db-bar-fill { height: 100%; border-radius: 6px; transition: width .5s ease; }
+  .db-rank { display: flex; align-items: center; gap: 11px; padding: 8px 0; border-bottom: 1px solid #eef2f6; }
+  .db-rank:last-child { border-bottom: 0; }
+  .db-rank .n { width: 24px; height: 24px; border-radius: 8px; background: #e8f1f8; color: var(--primary); font-weight: 800; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .db-rank .t { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .db-rank .t small { display: block; font-weight: 400; color: var(--text-muted); font-size: 11px; }
+  .db-rank .v { text-align: right; font-weight: 700; font-size: 12.5px; white-space: nowrap; }
+  .db-empty { color: var(--text-muted); text-align: center; padding: 26px 8px; font-size: 13px; }
+  .db-stockstrip { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px; }
+  .db-mini { background: var(--card); border-radius: 14px; padding: 14px 16px; box-shadow: 0 1px 3px rgba(16,24,40,.06), 0 4px 14px rgba(16,24,40,.05); display: flex; align-items: center; gap: 13px; border: 0; text-align: left; font-family: inherit; width: 100%; }
+  .db-mini.clk { cursor: pointer; transition: transform .15s, box-shadow .15s; }
+  .db-mini.clk:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(16,24,40,.12); }
+  .db-mini .ic { width: 40px; height: 40px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; font-size: 19px; flex: none; }
+  .db-mini b { display: block; font-size: 19px; font-weight: 800; color: var(--text); line-height: 1.15; }
+  .db-mini span { font-size: 11.5px; color: var(--text-muted); }
+  .db-mini em { display: block; font-style: normal; font-size: 11px; font-weight: 700; margin-top: 2px; }
+  @media (max-width: 1180px) { .db-kpis, .db-stockstrip { grid-template-columns: repeat(2, minmax(0,1fr)); } .db-c8, .db-c4 { grid-column: span 12; } }
+  @media (max-width: 640px) { .db-kpis, .db-stockstrip { grid-template-columns: 1fr; } .db-hello { font-size: 19px; } .db-pills { width: 100%; } .db-pills button { flex: 1; padding: 7px 4px; } }
+</style>
 </head>
 <body>
 
@@ -2137,23 +2202,59 @@
 
     <!-- DASHBOARD -->
     <div class="page active" id="page-dashboard">
-      <div class="kpi-grid">
-        <div class="kpi-card"><div class="kpi-icon">📦</div><div class="kpi-info"><h3 id="kpi-total-produits">—</h3><p>Unités en stock</p><div class="trend up" id="kpi-total-ref">— références</div></div></div>
-        <div class="kpi-card accent"><div class="kpi-icon">💰</div><div class="kpi-info"><h3 id="kpi-valeur">—</h3><p>Valeur du stock (FCFA)</p><div class="trend up">Stock total estimé</div></div></div>
-        <div class="kpi-card danger kpi-clickable" onclick="accederRapide('alertes','nav-alertes')"><div class="kpi-icon">⚠️</div><div class="kpi-info"><h3 id="kpi-alertes">—</h3><p>Articles en alerte</p><div class="trend down" id="kpi-critique">— critiques</div></div></div>
-        <div class="kpi-card success kpi-clickable" onclick="accederRapide('commandes','nav-commandes')"><div class="kpi-icon">🛒</div><div class="kpi-info"><h3 id="kpi-commandes">—</h3><p>Commandes en cours</p><div class="trend up">Fournisseurs actifs</div></div></div>
-        <div class="kpi-card success kpi-clickable" onclick="accederRapide('suivicaisse','nav-suivicaisse')"><div class="kpi-icon">💵</div><div class="kpi-info"><h3 id="kpi-caisse-especes">—</h3><p>Caisse espèces (FCFA)</p><div class="trend up">Recettes espèces du mois</div></div></div>
-        <div class="kpi-card accent kpi-clickable" onclick="accederRapide('mobilemoney','nav-mobilemoney')"><div class="kpi-icon">📲</div><div class="kpi-info"><h3 id="kpi-mobile-money">—</h3><p>Ventes Mobile Money (FCFA)</p><div class="trend up">Orange Money + MTN MoMo + Wave + Moov — mois</div></div></div>
-        <div class="kpi-card kpi-clickable" onclick="accederRapide('mobilemoney','nav-mobilemoney')"><div class="kpi-icon">📱</div><div class="kpi-info"><h3 id="kpi-comm-mm">—</h3><p>Commissions MM (FCFA)</p><div class="trend up">Revenus d'agent Mobile Money — mois</div></div></div>
-        <div class="kpi-card success kpi-clickable" onclick="accederRapide('services','nav-services')"><div class="kpi-icon">🖨️</div><div class="kpi-info"><h3 id="kpi-services">—</h3><p>Services Numériques (FCFA)</p><div class="trend up">Photocopie, impression, CV... — mois</div></div></div>
+      <div class="db-head">
+        <div>
+          <div class="db-hello" id="db-hello">Tableau de bord</div>
+          <div class="db-sub" id="db-sub"></div>
+        </div>
+        <div class="db-pills" id="db-pills" role="tablist" aria-label="Période"></div>
       </div>
-      <div class="grid-2">
-        <div class="card"><div class="card-header"><h2>📈 Stock par Catégorie</h2></div><div class="card-body"><canvas id="chartCateg" height="220"></canvas></div></div>
-        <div class="card"><div class="card-header"><h2>🔔 Articles à Réapprovisionner</h2></div><div class="card-body" id="dash-alertes-list" style="max-height:260px;overflow-y:auto"></div></div>
+      <div class="db-note" id="db-note" style="display:none"></div>
+
+      <div class="db-kpis">
+        <div class="db-kpi"><div class="db-k-top"><span class="db-k-label">Chiffre d'affaires</span><span class="db-k-ico" style="background:#e8f1f8;color:#1a5276">💰</span></div><div class="db-k-val" id="db-k1">—</div><div class="db-k-foot" id="db-d1"></div><div class="db-spark"><canvas id="db-sp1"></canvas></div></div>
+        <div class="db-kpi"><div class="db-k-top"><span class="db-k-label">Ventes (tickets)</span><span class="db-k-ico" style="background:#fdf2e3;color:#b9770e">🧾</span></div><div class="db-k-val" id="db-k2">—</div><div class="db-k-foot" id="db-d2"></div><div class="db-spark"><canvas id="db-sp2"></canvas></div></div>
+        <div class="db-kpi"><div class="db-k-top"><span class="db-k-label">Panier moyen</span><span class="db-k-ico" style="background:#e9f7ef;color:#1e8449">🛍️</span></div><div class="db-k-val" id="db-k3">—</div><div class="db-k-foot" id="db-d3"></div><div class="db-spark"><canvas id="db-sp3"></canvas></div></div>
+        <div class="db-kpi"><div class="db-k-top"><span class="db-k-label" id="db-k4-label">Dépenses</span><span class="db-k-ico" style="background:#fdedec;color:#c0392b" id="db-k4-ico">📉</span></div><div class="db-k-val" id="db-k4">—</div><div class="db-k-foot" id="db-d4"></div><div class="db-spark"><canvas id="db-sp4"></canvas></div></div>
       </div>
-      <div class="grid-2">
-        <div class="card"><div class="card-header"><h2>💹 Valeur par Catégorie</h2></div><div class="card-body"><canvas id="chartValeur" height="200"></canvas></div></div>
-        <div class="card"><div class="card-header"><h2>🛒 Dernières Commandes</h2></div><div class="card-body" id="dash-commandes-list" style="max-height:260px;overflow-y:auto"></div></div>
+
+      <div class="db-grid">
+        <div class="card db-c8">
+          <div class="card-header"><h2>Évolution du chiffre d'affaires</h2><div class="db-legend"><span><i style="background:#2e86c1"></i>Période actuelle</span><span><i class="db-dash"></i>Période précédente</span></div></div>
+          <div class="card-body"><div class="db-chart" style="height:300px"><canvas id="db-ca"></canvas></div></div>
+        </div>
+        <div class="card db-c4">
+          <div class="card-header"><h2>Modes de paiement</h2></div>
+          <div class="card-body"><div class="db-donut"><canvas id="db-modes-chart"></canvas><div class="db-donut-c"><b id="db-modes-total">—</b><span>encaissé</span></div></div><div id="db-modes" class="db-list"></div></div>
+        </div>
+
+        <div class="card db-c4">
+          <div class="card-header"><h2>Ventes par univers</h2></div>
+          <div class="card-body" id="db-zones"></div>
+        </div>
+        <div class="card db-c4">
+          <div class="card-header"><h2>Articles les plus vendus</h2></div>
+          <div class="card-body" id="db-top"></div>
+        </div>
+        <div class="card db-c4">
+          <div class="card-header"><h2>Affluence par heure</h2></div>
+          <div class="card-body"><div class="db-chart" style="height:230px"><canvas id="db-heures"></canvas></div></div>
+        </div>
+
+        <div class="db-c12 db-stockstrip" id="db-stock-kpis"></div>
+
+        <div class="card db-c4">
+          <div class="card-header"><h2>Valeur du stock par catégorie</h2></div>
+          <div class="card-body"><div class="db-donut"><canvas id="db-stock-chart"></canvas><div class="db-donut-c"><b id="db-stock-total">—</b><span>FCFA</span></div></div><div id="db-stock-list" class="db-list"></div></div>
+        </div>
+        <div class="card db-c4">
+          <div class="card-header"><h2>Articles à réapprovisionner</h2><a class="db-link" onclick="navigate('alertes')">Tout voir →</a></div>
+          <div class="card-body" id="dash-alertes-list" style="max-height:340px;overflow-y:auto"></div>
+        </div>
+        <div class="card db-c4">
+          <div class="card-header"><h2>Dernières commandes</h2><a class="db-link" onclick="accederRapide('commandes','nav-commandes')">Tout voir →</a></div>
+          <div class="card-body" id="dash-commandes-list" style="max-height:340px;overflow-y:auto"></div>
+        </div>
       </div>
     </div>
 
@@ -6051,7 +6152,6 @@ function assurerFirebaseInit() {
 }
 let cmdLignes = [];
 let stockAjustId = null;
-let chartCateg = null, chartValeur = null;
 
 // ===== UTILS =====
 const FCFA = n => new Intl.NumberFormat('fr-FR').format(Math.round(n)) + ' FCFA';
@@ -11082,78 +11182,234 @@ function renderRapports() {
 }
 
 // ===== DASHBOARD =====
+// ═══ TABLEAU DE BORD — indicateurs, courbes de variation et comparaison avec la période précédente ═══
+const DASH_PERIODES = { '7': '7 jours', '30': '30 jours', 'mois': 'Ce mois', '90': '90 jours' };
+let _dashPeriode = (() => { try { return localStorage.getItem('tema_dash_periode') || '30'; } catch (e) { return '30'; } })();
+const dashCharts = {};
+const DASH_MODES_COULEURS = { 'Espèces': '#1E8449', 'Orange Money': '#E67E22', 'MTN MoMo': '#D4AC0D', 'Wave': '#2E86C1', 'Moov Money': '#8E44AD', 'Carte': '#34495E', 'Commissions MM': '#16A085' };
+
+function dashJour(d) {
+  if (!d) return '';
+  if (typeof d === 'string') return d.slice(0, 10);
+  if (typeof d.toDate === 'function') return d.toDate().toISOString().slice(0, 10);
+  if (d instanceof Date) return d.toISOString().slice(0, 10);
+  return '';
+}
+function dashAddDays(iso, k) { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + k); return d.toISOString().slice(0, 10); }
+function dashNum(n) { return new Intl.NumberFormat('fr-FR').format(Math.round(n || 0)); }
+function dashCourt(v) { const a = Math.abs(v); return a >= 1e6 ? (v / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace('.', ',') + ' M' : a >= 1e3 ? Math.round(v / 1e3) + ' k' : String(Math.round(v)); }
+function dashBornes() {
+  const fin = today();
+  const n = _dashPeriode === 'mois' ? Number(fin.slice(8, 10)) : Number(_dashPeriode) || 30;
+  const debut = dashAddDays(fin, -(n - 1));
+  return { fin, debut, n, debutPrec: dashAddDays(debut, -n), finPrec: dashAddDays(debut, -1) };
+}
+function dashCanal(v) {
+  if (v.source === 'mobile_money') return 'Commissions MM';
+  if (v.source === 'service_digital' || v.source === 'service_pos') return 'Services numériques';
+  if (v.zone === 'kiosk') return 'Kiosque en ligne';
+  return (ZONES_CAISSE[v.zone] || {}).label || 'Autres';
+}
+function dashCanalCouleur(lbl) {
+  const z = Object.values(ZONES_CAISSE).find(z => z.label === lbl);
+  return z ? z.color : ({ 'Services numériques': '#16A085', 'Commissions MM': '#2980B9', 'Kiosque en ligne': '#C0392B' }[lbl] || '#7F8C8D');
+}
+function dashBadge(cur, prev, inverse) {
+  if (!prev) return cur ? '<span class="db-badge db-flat">Nouveau</span>' : '<span class="db-badge db-flat">—</span>';
+  const pct = (cur - prev) / prev * 100;
+  if (Math.abs(pct) < 0.05) return '<span class="db-badge db-flat">= stable</span>';
+  const up = pct > 0, bon = inverse ? !up : up;
+  return `<span class="db-badge ${bon ? 'db-good' : 'db-bad'}">${up ? '▲' : '▼'} ${Math.abs(pct).toFixed(1).replace('.', ',')} %</span>`;
+}
+function dashChart(id, config) {
+  const el = document.getElementById(id);
+  if (!el || typeof Chart === 'undefined') return;
+  const ex = dashCharts[id];
+  if (ex && ex.config.type === config.type) {
+    ex.data = config.data; ex.options = config.options; ex.update('none');
+    return;
+  }
+  if (ex) ex.destroy();
+  dashCharts[id] = new Chart(el, config);
+}
+function dashSpark(id, serie, couleur) {
+  dashChart(id, {
+    type: 'line',
+    data: { labels: serie.map((_, i) => i), datasets: [{ data: serie, borderColor: couleur, borderWidth: 2, cubicInterpolationMode: 'monotone', pointRadius: 0, fill: true,
+      backgroundColor: ctx => { const c = ctx.chart; const a = c.chartArea; if (!a) return couleur + '22'; const g = c.ctx.createLinearGradient(0, a.top, 0, a.bottom); g.addColorStop(0, couleur + '40'); g.addColorStop(1, couleur + '00'); return g; } }] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, layout: { padding: 0 }, plugins: { legend: { display: false }, tooltip: { enabled: false } }, scales: { x: { display: false }, y: { display: false, beginAtZero: true } }, events: [] }
+  });
+}
+function dashSetPeriode(p) {
+  _dashPeriode = p;
+  try { localStorage.setItem('tema_dash_periode', p); } catch (e) {}
+  renderDashboard();
+}
+
 function renderDashboard() {
   if (!document.getElementById('page-dashboard').classList.contains('active') && document.querySelector('.page.active')) return;
-  const total = produits.reduce((s,p) => s + (p.stock||0), 0);
-  const valeur = produits.reduce((s,p) => s + (p.stock||0) * (p.pachat||0), 0);
+  const B = dashBornes();
+  const dansP = j => j >= B.debut && j <= B.fin, dansPrec = j => j >= B.debutPrec && j <= B.finPrec;
+
+  // En-tête
+  const h = new Date().getHours();
+  const prenom = ((currentUser && currentUser.label) || '').split(' ')[0];
+  document.getElementById('db-hello').textContent = `${h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir'}${prenom ? ', ' + prenom : ''} 👋`;
+  const fmtJ = iso => new Date(iso + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  document.getElementById('db-sub').textContent = `${fmtJ(B.debut)} → ${fmtJ(B.fin)} · comparé aux ${B.n} jours précédents`;
+  document.getElementById('db-pills').innerHTML = Object.entries(DASH_PERIODES).map(([k, l]) => `<button class="${k === _dashPeriode ? 'on' : ''}" onclick="dashSetPeriode('${k}')">${l}</button>`).join('');
+
+  // Données : ventes encaissées (hors ventes marquées retournées)
+  const ventes = ventesCaisse.filter(v => !v.retourne).map(v => ({ v, j: dashJour(v.date) })).filter(x => x.j);
+  const jours = []; for (let i = 0; i < B.n; i++) jours.push(dashAddDays(B.debut, i));
+  const joursPrec = []; for (let i = 0; i < B.n; i++) joursPrec.push(dashAddDays(B.debutPrec, i));
+  const caJ = {}, ticketsJ = {};
+  let ca = 0, caPrec = 0;
+  const ticketsP = new Set(), ticketsPrec = new Set();
+  const modes = {}, canaux = {}, canauxPrec = {}, articles = {}, heures = {};
+  ventes.forEach(({ v, j }) => {
+    const m = v.montant || 0;
+    const tk = v.ticketNum || v.id;
+    if (dansP(j)) {
+      ca += m; caJ[j] = (caJ[j] || 0) + m;
+      (ticketsJ[j] = ticketsJ[j] || new Set()).add(tk); ticketsP.add(tk);
+      const mode = v.source === 'mobile_money' ? 'Commissions MM' : (v.modePaiement || 'Autres');
+      modes[mode] = (modes[mode] || 0) + m;
+      const c = dashCanal(v); canaux[c] = (canaux[c] || 0) + m;
+      if (v.source === 'pos' || v.zone === 'kiosk') {
+        const nom = v.article || v.produit || '—';
+        const a = articles[nom] || (articles[nom] = { nom, qte: 0, ca: 0 });
+        a.qte += v.quantite || 1; a.ca += m;
+      }
+      const hh = parseInt(String(v.heure || '').slice(0, 2), 10);
+      if (!isNaN(hh) && (v.source === 'pos' || v.zone === 'kiosk')) heures[hh] = (heures[hh] || 0) + 1;
+    } else if (dansPrec(j)) {
+      caPrec += m; ticketsPrec.add(tk);
+      const c = dashCanal(v); canauxPrec[c] = (canauxPrec[c] || 0) + m;
+    }
+  });
+  const caPrecJ = {};
+  ventes.forEach(({ v, j }) => { if (dansPrec(j)) caPrecJ[j] = (caPrecJ[j] || 0) + (v.montant || 0); });
+  const nbT = ticketsP.size, nbTPrec = ticketsPrec.size;
+  const panier = nbT ? ca / nbT : 0, panierPrec = nbTPrec ? caPrec / nbTPrec : 0;
+  const serieCA = jours.map(j => caJ[j] || 0);
+  const serieTk = jours.map(j => ticketsJ[j] ? ticketsJ[j].size : 0);
+  const seriePan = jours.map(j => ticketsJ[j] ? (caJ[j] || 0) / ticketsJ[j].size : 0);
+
+  // Couverture des données (les 500 dernières ventes seulement sont chargées)
+  const note = document.getElementById('db-note');
+  const datesCh = ventes.map(x => x.j).sort();
+  if (ventesCaisse.length >= 500 && datesCh.length && datesCh[0] > B.debutPrec) {
+    note.style.display = ''; note.textContent = `ℹ️ Seules les 500 dernières ventes sont chargées (depuis le ${fmtJ(datesCh[0])}) : les périodes plus anciennes peuvent apparaître incomplètes.`;
+  } else note.style.display = 'none';
+
+  // KPI 1-3
+  const set = (id, html) => { const e = document.getElementById(id); if (e) e.innerHTML = html; };
+  const foot = (cur, prev, inv) => dashBadge(cur, prev, inv) + `<span>vs ${B.n} j précédents</span>`;
+  set('db-k1', `${dashNum(ca)}<small>FCFA</small>`); set('db-d1', foot(ca, caPrec));
+  set('db-k2', dashNum(nbT)); set('db-d2', foot(nbT, nbTPrec));
+  set('db-k3', `${dashNum(panier)}<small>FCFA</small>`); set('db-d3', foot(panier, panierPrec));
+  dashSpark('db-sp1', serieCA, '#2e86c1'); dashSpark('db-sp2', serieTk, '#d68910'); dashSpark('db-sp3', seriePan, '#27ae60');
+
+  // KPI 4 : dépenses (Admin/Gérant/Comptable) sinon services numériques
+  if (peutGererDepenses()) {
+    const dep = depenses.filter(d => d.statut !== 'annulée').map(d => ({ d, j: dashJour(d.date) }));
+    const depJ = {}; let dp = 0, dpPrec = 0;
+    dep.forEach(({ d, j }) => { if (dansP(j)) { dp += d.montant || 0; depJ[j] = (depJ[j] || 0) + (d.montant || 0); } else if (dansPrec(j)) dpPrec += d.montant || 0; });
+    document.getElementById('db-k4-label').textContent = 'Dépenses';
+    document.getElementById('db-k4-ico').textContent = '📉';
+    set('db-k4', `${dashNum(dp)}<small>FCFA</small>`); set('db-d4', foot(dp, dpPrec, true));
+    dashSpark('db-sp4', jours.map(j => depJ[j] || 0), '#e74c3c');
+  } else {
+    const sv = ventes.filter(({ v }) => dashCanal(v) === 'Services numériques');
+    const svJ = {}; let s1 = 0, s0 = 0;
+    sv.forEach(({ v, j }) => { if (dansP(j)) { s1 += v.montant || 0; svJ[j] = (svJ[j] || 0) + (v.montant || 0); } else if (dansPrec(j)) s0 += v.montant || 0; });
+    document.getElementById('db-k4-label').textContent = 'Services numériques';
+    document.getElementById('db-k4-ico').textContent = '🖨️';
+    set('db-k4', `${dashNum(s1)}<small>FCFA</small>`); set('db-d4', foot(s1, s0));
+    dashSpark('db-sp4', jours.map(j => svJ[j] || 0), '#16a085');
+  }
+
+  // Courbe principale : période actuelle vs précédente
+  const etiq = jours.map(j => new Date(j + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }));
+  const tooltipFCFA = { callbacks: { label: c => ` ${c.dataset.label} : ${dashNum(c.parsed.y)} FCFA`, title: items => items[0].dataset.label === 'Période précédente' ? fmtJ(joursPrec[items[0].dataIndex]) : etiq[items[0].dataIndex] } };
+  dashChart('db-ca', {
+    type: 'line',
+    data: { labels: etiq, datasets: [
+      { label: 'Période actuelle', data: serieCA, borderColor: '#2e86c1', borderWidth: 2.5, cubicInterpolationMode: 'monotone', pointRadius: 0, pointHoverRadius: 5, pointHoverBackgroundColor: '#2e86c1', fill: true,
+        backgroundColor: ctx => { const c = ctx.chart, a = c.chartArea; if (!a) return '#2e86c133'; const g = c.ctx.createLinearGradient(0, a.top, 0, a.bottom); g.addColorStop(0, '#2e86c142'); g.addColorStop(1, '#2e86c100'); return g; } },
+      { label: 'Période précédente', data: joursPrec.map(j => caPrecJ[j] || 0), borderColor: '#9aa7b4', borderWidth: 1.8, borderDash: [5, 5], cubicInterpolationMode: 'monotone', pointRadius: 0, pointHoverRadius: 4, fill: false }
+    ] },
+    options: { responsive: true, maintainAspectRatio: false, animation: { duration: 400 }, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, tooltip: Object.assign({ backgroundColor: '#1b2733', padding: 10, cornerRadius: 8, titleFont: { weight: '700' } }, tooltipFCFA) },
+      scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8, color: '#7f8c8d', font: { size: 11 } } },
+                y: { beginAtZero: true, grid: { color: '#eef2f6' }, border: { display: false }, ticks: { color: '#7f8c8d', font: { size: 11 }, callback: v => dashCourt(v), maxTicksLimit: 6 } } } }
+  });
+
+  // Modes de paiement
+  const modesL = Object.entries(modes).sort((a, b) => b[1] - a[1]);
+  const totM = modesL.reduce((t, [, v]) => t + v, 0);
+  document.getElementById('db-modes-total').textContent = dashCourt(totM);
+  dashChart('db-modes-chart', { type: 'doughnut',
+    data: { labels: modesL.map(([k]) => k), datasets: [{ data: modesL.map(([, v]) => v), backgroundColor: modesL.map(([k]) => DASH_MODES_COULEURS[k] || '#95a5a6'), borderWidth: 2, borderColor: '#fff', hoverOffset: 4 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '72%', animation: { duration: 400 }, plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1b2733', callbacks: { label: c => ` ${c.label} : ${dashNum(c.parsed)} FCFA` } } } } });
+  set('db-modes', modesL.length ? modesL.map(([k, v]) => `<div class="row"><span class="dot" style="background:${DASH_MODES_COULEURS[k] || '#95a5a6'}"></span><span class="nm">${escDep(k)}</span><span class="vl">${dashNum(v)}</span><span class="pc">${totM ? Math.round(v / totM * 100) : 0} %</span></div>`).join('') : '<div class="db-empty">Aucun encaissement sur la période</div>');
+
+  // Ventes par univers
+  const canL = Object.entries(canaux).sort((a, b) => b[1] - a[1]);
+  const maxC = canL.length ? canL[0][1] : 0;
+  set('db-zones', canL.length ? canL.map(([k, v]) => `<div class="db-bar"><div class="db-bar-top"><span>${escDep(k)}</span><span><b>${dashNum(v)}</b> ${dashBadge(v, canauxPrec[k] || 0)}</span></div><div class="db-bar-track"><div class="db-bar-fill" style="width:${maxC ? Math.max(3, v / maxC * 100) : 0}%;background:${dashCanalCouleur(k)}"></div></div></div>`).join('') : '<div class="db-empty">Aucune vente sur la période</div>');
+
+  // Top articles
+  const topL = Object.values(articles).sort((a, b) => b.ca - a.ca).slice(0, 6);
+  set('db-top', topL.length ? topL.map((a, i) => `<div class="db-rank"><span class="n">${i + 1}</span><span class="t">${escDep(a.nom)}<small>${dashNum(a.qte)} vendu${a.qte > 1 ? 's' : ''}</small></span><span class="v">${dashNum(a.ca)}</span></div>`).join('') : '<div class="db-empty">Aucun article vendu sur la période</div>');
+
+  // Affluence par heure
+  const hh = Object.keys(heures).map(Number);
+  const h0 = hh.length ? Math.min(8, ...hh) : 8, h1 = hh.length ? Math.max(19, ...hh) : 19;
+  const plage = []; for (let x = h0; x <= h1; x++) plage.push(x);
+  const maxH = Math.max(0, ...plage.map(x => heures[x] || 0));
+  dashChart('db-heures', { type: 'bar',
+    data: { labels: plage.map(x => x + 'h'), datasets: [{ label: 'Articles vendus', data: plage.map(x => heures[x] || 0), borderRadius: 5, backgroundColor: plage.map(x => (heures[x] || 0) === maxH && maxH > 0 ? '#f39c12' : '#aed6f1') }] },
+    options: { responsive: true, maintainAspectRatio: false, animation: { duration: 400 }, plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1b2733', callbacks: { label: c => ` ${c.parsed.y} article(s) vendu(s)` } } },
+      scales: { x: { grid: { display: false }, ticks: { color: '#7f8c8d', font: { size: 10 } } }, y: { beginAtZero: true, grid: { color: '#eef2f6' }, border: { display: false }, ticks: { precision: 0, color: '#7f8c8d', font: { size: 11 }, maxTicksLimit: 5 } } } } });
+
+  // ── Stock ──
+  const total = produits.reduce((t, p) => t + (p.stock || 0), 0);
+  const valeur = produits.reduce((t, p) => t + (p.stock || 0) * (p.pachat || 0), 0);
   const al = produits.filter(p => stockStatut(p) !== 'ok');
   const crit = produits.filter(p => stockStatut(p) === 'critical');
   const cmdsEnCours = commandes.filter(c => c.statut === 'pending' || c.statut === 'sent').length;
+  const mini = (ic, bg, val, lbl, sub, subCol, clic) => `<${clic ? 'button' : 'div'} class="db-mini${clic ? ' clk' : ''}" ${clic ? `onclick="${clic}"` : ''}><span class="ic" style="background:${bg}">${ic}</span><div><b>${val}</b><span>${lbl}</span>${sub ? `<em style="color:${subCol}">${sub}</em>` : ''}</div></${clic ? 'button' : 'div'}>`;
+  set('db-stock-kpis',
+    mini('📦', '#e8f1f8', dashNum(total), 'Unités en stock', `${produits.length} références`, '#27ae60', '') +
+    mini('💎', '#fdf2e3', dashNum(valeur) + ' <small style="font-size:11px;color:#7f8c8d">FCFA</small>', 'Valeur du stock (prix d\'achat)', '', '', '') +
+    mini('⚠️', '#fdedec', dashNum(al.length), 'Articles en alerte', `${crit.length} critique${crit.length > 1 ? 's' : ''}`, '#e74c3c', "accederRapide('alertes','nav-alertes')") +
+    mini('🛒', '#e9f7ef', dashNum(cmdsEnCours), 'Commandes en cours', 'Fournisseurs actifs', '#27ae60', "accederRapide('commandes','nav-commandes')"));
 
-  document.getElementById('kpi-total-produits').textContent = total;
-  document.getElementById('kpi-total-ref').textContent = produits.length + ' références';
-  document.getElementById('kpi-valeur').textContent = new Intl.NumberFormat('fr-FR').format(Math.round(valeur));
-  document.getElementById('kpi-alertes').textContent = al.length;
-  document.getElementById('kpi-critique').textContent = crit.length + ' critiques';
-  document.getElementById('kpi-commandes').textContent = cmdsEnCours;
+  const cats = ['Accessoires Informatiques', 'Fournitures Scolaires', 'Habits Enfants', 'Épicerie'];
+  const catsShort = ['Informatique', 'Fournitures', 'Habits', 'Épicerie'];
+  const couleurs = [ZONES_CAISSE.A.color, ZONES_CAISSE.B.color, ZONES_CAISSE.C.color, ZONES_CAISSE.D.color];
+  const valCat = cats.map(c => produits.filter(p => p.cat === c).reduce((t, p) => t + (p.stock || 0) * (p.pachat || 0), 0));
+  const unCat = cats.map(c => produits.filter(p => p.cat === c).reduce((t, p) => t + (p.stock || 0), 0));
+  const totV = valCat.reduce((t, v) => t + v, 0);
+  document.getElementById('db-stock-total').textContent = dashCourt(totV);
+  dashChart('db-stock-chart', { type: 'doughnut',
+    data: { labels: catsShort, datasets: [{ data: valCat, backgroundColor: couleurs, borderWidth: 2, borderColor: '#fff', hoverOffset: 4 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '72%', animation: { duration: 400 }, plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1b2733', callbacks: { label: c => ` ${c.label} : ${dashNum(c.parsed)} FCFA` } } } } });
+  set('db-stock-list', catsShort.map((n, i) => `<div class="row"><span class="dot" style="background:${couleurs[i]}"></span><span class="nm">${n} <span style="color:var(--text-muted);font-size:11px">· ${dashNum(unCat[i])} u.</span></span><span class="vl">${dashNum(valCat[i])}</span><span class="pc">${totV ? Math.round(valCat[i] / totV * 100) : 0} %</span></div>`).join(''));
 
-  // KPI Trésorerie : ventes du mois en cours, regroupées par mode de paiement
-  const moisActuel = today().slice(0,7);
-  const ventesMoisActuel = ventesCaisse.filter(v => (v.date||'').startsWith(moisActuel));
-  const sommeCanal = canal => ventesMoisActuel.filter(v=>v.modePaiement===canal).reduce((s,v)=>s+(v.montant||0),0);
-  const especes = sommeCanal('Espèces');
-  const mobileMoney = sommeCanal('Orange Money') + sommeCanal('MTN MoMo') + sommeCanal('Wave') + sommeCanal('Moov Money');
-  // Commissions MM du mois (revenus réels)
-  const commMM = transactionsMM.filter(t=>(t.date||'').startsWith(moisActuel)).reduce((s,t)=>s+(t.commission||0),0);
-  // Services du mois
-  const caSvc  = ventesServices.filter(v=>(v.date||'').startsWith(moisActuel)).reduce((s,v)=>s+(v.montant||0),0);
-  const elEsp  = document.getElementById('kpi-caisse-especes');
-  const elMM   = document.getElementById('kpi-mobile-money');
-  const elComm = document.getElementById('kpi-comm-mm');
-  const elSvc  = document.getElementById('kpi-services');
-  if (elEsp)  elEsp.textContent  = new Intl.NumberFormat('fr-FR').format(especes);
-  if (elMM)   elMM.textContent   = new Intl.NumberFormat('fr-FR').format(mobileMoney);
-  if (elComm) elComm.textContent = new Intl.NumberFormat('fr-FR').format(commMM);
-  if (elSvc)  elSvc.textContent  = new Intl.NumberFormat('fr-FR').format(caSvc);
-
-  // Ordre aligné sur les zones A-D (cf. ZONES_CAISSE / CAT_ZONE) pour que les couleurs du
-  // graphique correspondent aux couleurs officielles de zone.
-  const cats = ['Accessoires Informatiques','Fournitures Scolaires','Habits Enfants','Épicerie'];
-  const catsShort = ['Informatique','Fournitures','Habits','Épicerie'];
-  const couleursZonesABCD = [ZONES_CAISSE.A.color, ZONES_CAISSE.B.color, ZONES_CAISSE.C.color, ZONES_CAISSE.D.color];
-  const stockByCat = cats.map(c => produits.filter(p=>p.cat===c).reduce((s,p)=>s+(p.stock||0),0));
-  const valByCat = cats.map(c => produits.filter(p=>p.cat===c).reduce((s,p)=>s+(p.stock||0)*(p.pachat||0),0));
-
-  if (chartCateg) chartCateg.destroy();
-  const ctxC = document.getElementById('chartCateg');
-  if (ctxC) {
-    chartCateg = new Chart(ctxC, {
-      type:'bar', data:{labels:catsShort,datasets:[{label:'Unités',data:stockByCat,backgroundColor:couleursZonesABCD,borderRadius:6}]},
-      options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}
-    });
-  }
-  if (chartValeur) chartValeur.destroy();
-  const ctxV = document.getElementById('chartValeur');
-  if (ctxV) {
-    chartValeur = new Chart(ctxV, {
-      type:'doughnut', data:{labels:catsShort,datasets:[{data:valByCat,backgroundColor:couleursZonesABCD,borderWidth:2}]},
-      options:{responsive:true,plugins:{legend:{position:'bottom'}}}
-    });
-  }
-
-  const urgents = produits.filter(p=>stockStatut(p)!=='ok').sort((a,b)=>a.stock-b.stock).slice(0,8);
-  const al2 = document.getElementById('dash-alertes-list');
-  if (al2) al2.innerHTML = urgents.length === 0
+  const urgents = produits.filter(p => stockStatut(p) !== 'ok').sort((a, b) => a.stock - b.stock).slice(0, 8);
+  set('dash-alertes-list', urgents.length === 0
     ? '<p style="color:var(--success);text-align:center;padding:20px">✓ Tous les stocks sont OK</p>'
-    : urgents.map(p=>`<div class="stat-row"><div><strong style="font-size:13px">${p.nom}</strong><br><span style="font-size:11px;color:var(--text-muted)">${p.cat}</span></div><div style="text-align:right">${stockTag(p)}<br><span style="font-size:11px;color:var(--text-muted)">Min: ${p.stockMin}</span></div></div>`).join('');
+    : urgents.map(p => `<div class="stat-row"><div><strong style="font-size:13px">${escDep(p.nom)}</strong><br><span style="font-size:11px;color:var(--text-muted)">${escDep(p.cat)}</span></div><div style="text-align:right">${stockTag(p)}<br><span style="font-size:11px;color:var(--text-muted)">Min: ${p.stockMin}</span></div></div>`).join(''));
 
-  const fournNom = id => (fournisseurs.find(f=>f.id===id)||{nom:'?'}).nom;
-  const cl = document.getElementById('dash-commandes-list');
-  if (cl) cl.innerHTML = commandes.slice(0,5).map(c=>`
+  const fournNom = id => (fournisseurs.find(f => f.id === id) || { nom: '?' }).nom;
+  set('dash-commandes-list', commandes.length === 0 ? '<div class="db-empty">Aucune commande</div>' : commandes.slice(0, 6).map(c => `
     <div class="stat-row">
-      <div><strong style="font-size:13px">${c.num||'?'}</strong><br><span style="font-size:11px;color:var(--text-muted)">${fournNom(c.fournId)} — ${c.date||''}</span></div>
-      <div style="text-align:right">${statusTag(c.statut)}<br><span style="font-size:12px;font-weight:700;color:var(--primary)">${FCFA(c.total||0)}</span></div>
-    </div>`).join('');
+      <div><strong style="font-size:13px">${escDep(c.num || '?')}</strong><br><span style="font-size:11px;color:var(--text-muted)">${escDep(fournNom(c.fournId))} — ${escDep(c.date || '')}</span></div>
+      <div style="text-align:right">${statusTag(c.statut)}<br><span style="font-size:12px;font-weight:700;color:var(--primary)">${FCFA(c.total || 0)}</span></div>
+    </div>`).join(''));
 }
 
 function updateBadge() {
