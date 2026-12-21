@@ -776,6 +776,34 @@
     cursor: pointer; display: flex; align-items: center; justify-content: center;
   }
   .pos-back-btn:hover { background: rgba(255,255,255,.22); }
+  /* Boutons d'action de la barre POS : plus grands, avec libellé (pause, reprise, fin de service) */
+  .pos-action-btn { width: auto !important; height: 38px !important; padding: 0 16px; gap: 7px; font-size: 14px !important; font-weight: 700; white-space: nowrap; }
+  .pos-action-btn.pause { background: #f59e0b; color: #1a1a1a; }
+  .pos-action-btn.pause:hover { background: #fbbf24; }
+  .pos-action-btn.reprendre { background: #16a34a; }
+  .pos-action-btn.reprendre:hover { background: #22c55e; }
+  .pos-action-btn.fin { background: #dc2626; }
+  .pos-action-btn.fin:hover { background: #ef4444; }
+  /* Menu ☰ de l'espace caisse */
+  .pos-menu-wrap { position: relative; }
+  .pos-menu { display: none; position: absolute; right: 0; top: 46px; width: 270px; background: #fff; border-radius: 14px; box-shadow: 0 14px 44px rgba(0,0,0,.4); padding: 8px; z-index: 900; }
+  .pos-menu.open { display: block; }
+  .pos-menu button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 12px; border: none; background: none; border-radius: 10px; font-size: 14px; font-weight: 700; color: #1a1e2e; cursor: pointer; text-align: left; }
+  .pos-menu button:hover { background: #f1f5f9; }
+  .pos-menu .pm-ico { font-size: 21px; width: 28px; text-align: center; flex-shrink: 0; }
+  .pos-menu .pm-sub { display: block; font-size: 11px; font-weight: 500; color: #64748b; margin-top: 1px; }
+  #modal-vente { z-index: 810; }
+  @media (max-width: 700px) {
+    .pos-action-btn .pa-txt { display: none; } .pos-action-btn { padding: 0 11px; }
+    /* Téléphone : barre compacte pour que le menu ☰ reste visible */
+    #screen-pos .pos-topbar { padding: 0 8px; gap: 6px; }
+    #screen-pos .pos-topbar-left { gap: 6px; min-width: 0; }
+    #screen-pos .pos-topbar-right { gap: 5px; }
+    #screen-pos .pos-title, #screen-pos .pos-cashier-info, #screen-pos .pos-clock { display: none; }
+    #screen-pos .pos-back-btn { width: 34px; }
+    #screen-pos .pos-session-badge { padding: 4px 8px; font-size: 10px; white-space: nowrap; }
+    #screen-pos .pos-menu { position: fixed; right: 8px; top: 56px; width: min(290px, calc(100vw - 16px)); }
+  }
   .btn-fermer-caisse {
     display: flex; align-items: center; gap: 12px; background: #f4b400; color: #1a1a1a;
     border: none; border-radius: 10px; padding: 14px 22px; font-size: 14px; font-weight: 800;
@@ -4841,6 +4869,11 @@
   </div>
 </div>
 
+
+
+</div><!-- /#screen-erp -->
+
+<!-- Saisie « Ventes hors caisse » : hors de #screen-erp pour rester visible depuis l'écran POS (menu ☰) -->
 <div class="modal-overlay" id="modal-vente">
   <div class="modal">
     <div class="modal-header">
@@ -4886,8 +4919,6 @@
     </form>
   </div>
 </div>
-
-</div><!-- /#screen-erp -->
 
 <!-- ═══════════════════════════════════════════════════════
      SÉLECTION DE CAISSE — avant accès au POS
@@ -5162,11 +5193,18 @@
     <div class="pos-topbar-right">
       <span class="pos-clock" id="pos-clock">--:--</span>
       <span class="pos-session-badge closed" id="pos-session-badge">⚫ HORS SESSION</span>
-      <button class="pos-back-btn" id="btn-pos-pause" onclick="posPause()" title="Pause" style="font-size:18px;display:none">☕</button>
-      <button class="pos-back-btn" id="btn-pos-reprendre" onclick="posReprendre()" title="Reprendre" style="font-size:18px;display:none">▶</button>
-      <button class="pos-back-btn" id="btn-pos-fin-service" onclick="posFinService()" title="Fin de service" style="font-size:18px;display:none">🔴</button>
-      <button class="pos-back-btn" onclick="ouvrirEcranStats()" title="Statistiques" style="font-size:18px">📊</button>
-      <button class="pos-back-btn" onclick="ouvrirEcranStock()" title="Stock" style="font-size:18px">📦</button>
+      <button class="pos-back-btn pos-action-btn pause" id="btn-pos-pause" onclick="posPause()" title="Pause" style="display:none">☕<span class="pa-txt">Pause</span></button>
+      <button class="pos-back-btn pos-action-btn reprendre" id="btn-pos-reprendre" onclick="posReprendre()" title="Reprendre" style="display:none">▶<span class="pa-txt">Reprendre</span></button>
+      <button class="pos-back-btn pos-action-btn fin" id="btn-pos-fin-service" onclick="posFinService()" title="Fin de service" style="display:none">🔴<span class="pa-txt">Fin de service</span></button>
+      <div class="pos-menu-wrap" id="pos-menu-wrap">
+        <button class="pos-back-btn" id="btn-pos-menu" onclick="basculerMenuPOS(event)" title="Menu" style="font-size:20px">☰</button>
+        <div class="pos-menu" id="pos-menu">
+          <button onclick="posMenuAller('clients')"><span class="pm-ico">👥</span><span>Clients<span class="pm-sub">Liste en lecture seule, pour appeler</span></span></button>
+          <button id="pos-menu-vente" onclick="posMenuAller('vente')"><span class="pm-ico">🧾</span><span>Ventes hors caisse<span class="pm-sub">Vente déjà encaissée, faite hors du POS</span></span></button>
+          <button onclick="posMenuAller('stats')"><span class="pm-ico">📊</span><span>Statistiques de Vente</span></button>
+          <button onclick="posMenuAller('stock')"><span class="pm-ico">📦</span><span>État du Stock</span></button>
+        </div>
+      </div>
       <button class="pos-back-btn" onclick="ouvrirEcranJournal()" title="Caisse Journalière" style="font-size:18px">💰</button>
       <button class="pos-back-btn" onclick="ouvrirMediaCenterLecture()" title="Diffusion en cours" style="font-size:18px">🎵</button>
       <button class="pos-back-btn" onclick="ouvrirSupportModal()" title="Contacter l'Administrateur" style="font-size:18px">💬</button>
@@ -5239,6 +5277,17 @@
         </div>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- MODAL Clients — lecture seule (menu ☰ de la caisse) -->
+<div class="pos-modal-overlay" id="modal-clients-lecture" onclick="if(event.target===this)closePosModal('modal-clients-lecture')">
+  <div class="pos-modal-box" style="width:min(560px,94vw);padding:22px">
+    <button class="pos-modal-close" onclick="closePosModal('modal-clients-lecture')">×</button>
+    <h2 style="margin:0 0 2px">👥 Clients</h2>
+    <p style="color:#64748b;font-size:12px;margin:0 0 12px">Lecture seule — pour retrouver un client et l'appeler.</p>
+    <input type="text" id="clients-lecture-q" placeholder="🔍 Nom ou téléphone…" oninput="renderClientsLecture()" style="width:100%;padding:11px 14px;border:2px solid var(--border);border-radius:10px;font-size:14px;box-sizing:border-box;margin-bottom:10px">
+    <div id="clients-lecture-liste" style="max-height:55vh;overflow-y:auto"></div>
   </div>
 </div>
 
@@ -7835,6 +7884,46 @@ function ouvrirEcranPOS() {
   renderGrilleProduits();
   activerScannerBarcode();
   majBadgeSessionPOS();
+}
+
+// ── Menu ☰ de l'espace caisse ──
+function basculerMenuPOS(e) { if (e) e.stopPropagation(); majMenuPOS(); document.getElementById('pos-menu').classList.toggle('open'); }
+function fermerMenuPOS() { const m = document.getElementById('pos-menu'); if (m) m.classList.remove('open'); }
+function majMenuPOS() {
+  // « Ventes hors caisse » est ouvert par défaut ; le gérant peut le retirer en désactivant le module Ventes de l'employé
+  const v = document.getElementById('pos-menu-vente'); if (v) v.style.display = peutAccederModule('sales') ? '' : 'none';
+}
+document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('#pos-menu-wrap')) fermerMenuPOS(); });
+function posMenuAller(cible) {
+  fermerMenuPOS();
+  if (cible === 'clients') ouvrirClientsLecture();
+  else if (cible === 'vente') ouvrirVenteModal();
+  else if (cible === 'stats') ouvrirEcranStats();
+  else if (cible === 'stock') ouvrirEcranStock();
+}
+function ouvrirClientsLecture() {
+  document.getElementById('clients-lecture-q').value = '';
+  renderClientsLecture();
+  document.getElementById('modal-clients-lecture').classList.add('open');
+}
+function renderClientsLecture() {
+  const q = (document.getElementById('clients-lecture-q')?.value || '').toLowerCase().trim();
+  const qNum = q.replace(/\D/g, '');
+  const liste = posClients.filter(c => !q || (c.nom || '').toLowerCase().includes(q) || (qNum && String(c.tel || '').replace(/\D/g, '').includes(qNum)))
+    .slice().sort((a, b) => (a.nom || '').localeCompare(b.nom || ''));
+  const box = document.getElementById('clients-lecture-liste'); if (!box) return;
+  const MAX = 150;
+  box.innerHTML = liste.length ? liste.slice(0, MAX).map(c => {
+    const tel = String(c.tel || '').trim();
+    const href = tel.replace(/[^\d+]/g, '');
+    return `<div style="display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid #eef2f6">
+      <div style="width:38px;height:38px;border-radius:50%;background:#e0e7ff;color:#3730a3;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0">${escDep((c.nom || '?')[0].toUpperCase())}</div>
+      <div style="flex:1;min-width:0"><div style="font-weight:700;color:#1a1e2e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escDep(c.nom || '—')}</div>
+      <div style="font-size:12px;color:#64748b">${c.nbAchats || 0} achat(s)</div></div>
+      ${tel ? `<a href="tel:${escDep(href)}" style="font-weight:700;color:#1d4ed8;text-decoration:none;white-space:nowrap">📞 ${escDep(tel)}</a>` : '<span style="color:#94a3b8">—</span>'}
+    </div>`;
+  }).join('') + (liste.length > MAX ? `<p style="text-align:center;color:#64748b;font-size:12px;margin:10px 0 0">${MAX} premiers résultats sur ${liste.length} — affinez la recherche.</p>` : '')
+    : '<p style="text-align:center;padding:30px;color:#64748b">Aucun client trouvé</p>';
 }
 
 function ouvrirEcranStats()   { goScreen('screen-stats'); }
