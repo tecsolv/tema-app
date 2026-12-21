@@ -1246,6 +1246,64 @@
   @media (max-width: 1180px) { .db-kpis, .db-stockstrip { grid-template-columns: repeat(2, minmax(0,1fr)); } .db-c8, .db-c4 { grid-column: span 12; } }
   @media (max-width: 640px) { .db-kpis, .db-stockstrip { grid-template-columns: 1fr; } .db-hello { font-size: 19px; } .db-pills { width: 100%; } .db-pills button { flex: 1; padding: 7px 4px; } }
 </style>
+<style id="css-nora">
+  .qa-split { position: relative; display: inline-flex; }
+  .qa-split .qa-caret { border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: 1px; padding-left: 7px; padding-right: 7px; }
+  .qa-split #topbar-action-vente.has-caret { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .qa-menu { display: none; position: absolute; top: calc(100% + 6px); left: 0; min-width: 190px; background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 30px rgba(16,24,40,.18); padding: 6px; z-index: 300; }
+  .qa-menu.open { display: block; }
+  .qa-menu button { display: flex; width: 100%; align-items: center; gap: 8px; padding: 9px 12px; border: 0; background: transparent; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; font-family: inherit; text-align: left; }
+  .qa-menu button:hover { background: #eef4fa; color: var(--primary); }
+  .nora-btn { position: relative; background: linear-gradient(135deg, #1a7a6e, #2e86c1); color: #fff; border: 0; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; white-space: nowrap; }
+  .nora-btn:hover { filter: brightness(1.08); }
+  .nora-ic { display: inline-flex; }
+  .nora-dot { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #e67e22; color: #fff; font-size: 10.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; border: 2px solid #fff; }
+  .nora-dot.red { background: #e74c3c; animation: noraPulse 1.6s ease-in-out infinite; }
+  @keyframes noraPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(231,76,60,.5); } 50% { box-shadow: 0 0 0 6px rgba(231,76,60,0); } }
+  .nora-panel { position: fixed; top: 0; right: 0; bottom: 0; width: 410px; max-width: 100vw; background: #fff; box-shadow: -10px 0 40px rgba(16,24,40,.22); z-index: 260; display: flex; flex-direction: column; transform: translateX(105%); transition: transform .25s ease; }
+  .nora-panel.open { transform: none; }
+  .nora-head { display: flex; align-items: center; gap: 11px; padding: 14px 16px; background: linear-gradient(135deg, #14405f, #1a7a6e); color: #fff; }
+  .nora-av { width: 38px; height: 38px; border-radius: 12px; background: rgba(255,255,255,.18); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .nora-ht { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .nora-ht b { font-size: 16px; } .nora-ht span { font-size: 11.5px; opacity: .8; }
+  .nora-x { border: 0; background: rgba(255,255,255,.15); color: #fff; width: 30px; height: 30px; border-radius: 9px; font-size: 20px; cursor: pointer; line-height: 1; }
+  .nora-x:hover { background: rgba(255,255,255,.28); }
+  .nora-tabs { display: flex; border-bottom: 1px solid var(--border); }
+  .nora-tabs button { flex: 1; padding: 11px 8px; border: 0; background: transparent; font-size: 13px; font-weight: 600; color: var(--text-muted); cursor: pointer; border-bottom: 3px solid transparent; font-family: inherit; }
+  .nora-tabs button.on { color: var(--primary); border-bottom-color: #1a7a6e; }
+  .nora-nb { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: #e74c3c; color: #fff; font-size: 10.5px; line-height: 18px; text-align: center; margin-left: 4px; }
+  .nora-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #nora-pane-veille { overflow-y: auto; padding: 14px; background: #f6f8fb; }
+  .nora-msgs { flex: 1; overflow-y: auto; padding: 14px; background: #f6f8fb; display: flex; flex-direction: column; gap: 10px; }
+  .nora-m { max-width: 92%; padding: 10px 13px; border-radius: 14px; font-size: 13px; line-height: 1.6; white-space: pre-wrap; word-wrap: break-word; }
+  .nora-m.n { background: #fff; border: 1px solid #e3e9ef; align-self: flex-start; border-bottom-left-radius: 4px; color: var(--text); }
+  .nora-m.u { background: #1a5276; color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+  .nora-m small { display: block; opacity: .55; font-size: 10px; margin-top: 4px; }
+  .nora-typing { align-self: flex-start; color: var(--text-muted); font-size: 12px; padding: 4px 8px; }
+  .nora-chips { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 12px 0; background: #f6f8fb; }
+  .nora-chips button { border: 1px solid #cfd9e3; background: #fff; color: var(--primary); border-radius: 16px; padding: 5px 11px; font-size: 11.5px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .nora-chips button:hover { background: #e8f1f8; }
+  .nora-form { display: flex; gap: 8px; padding: 10px 12px 12px; background: #f6f8fb; border-top: 0; }
+  .nora-form input { flex: 1; min-width: 0; border: 1px solid #cfd9e3; border-radius: 22px; padding: 10px 15px; font-size: 13px; font-family: inherit; outline: none; background: #fff; }
+  .nora-form input:focus { border-color: #1a7a6e; box-shadow: 0 0 0 3px rgba(26,122,110,.15); }
+  .nora-form button { width: 42px; height: 42px; border: 0; border-radius: 50%; background: linear-gradient(135deg, #1a7a6e, #2e86c1); color: #fff; font-size: 16px; cursor: pointer; }
+  .nora-sec { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .7px; color: var(--text-muted); margin: 14px 2px 8px; }
+  .nora-sec:first-child { margin-top: 0; }
+  .nora-card { background: #fff; border: 1px solid #e3e9ef; border-left: 4px solid #2e86c1; border-radius: 10px; padding: 11px 13px; margin-bottom: 9px; font-size: 12.5px; line-height: 1.55; }
+  .nora-card.danger { border-left-color: #e74c3c; } .nora-card.warning { border-left-color: #f39c12; } .nora-card.ack { opacity: .5; }
+  .nora-card b { display: block; font-size: 13px; margin-bottom: 2px; }
+  .nora-card .det { color: #4a5a6a; word-break: break-word; }
+  .nora-card .act { margin-top: 5px; color: #1a5276; font-size: 12px; }
+  .nora-card .meta { margin-top: 6px; display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-muted); flex-wrap: wrap; }
+  .nora-card .meta button { border: 1px solid #cfd9e3; background: #fff; border-radius: 12px; padding: 2px 9px; font-size: 11px; cursor: pointer; color: var(--primary); font-family: inherit; }
+  .nora-new { background: #fdedec; color: #c0392b; border-radius: 8px; padding: 0 6px; font-size: 10px; font-weight: 800; }
+  .nora-ok { text-align: center; padding: 22px 10px; color: #1e8449; font-weight: 600; font-size: 13px; }
+  .nora-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .nora-actions button { flex: 1; min-width: 130px; border: 1px solid #cfd9e3; background: #fff; color: var(--primary); border-radius: 10px; padding: 9px 10px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .nora-actions button:hover { background: #e8f1f8; }
+  .nora-foot { font-size: 11px; color: var(--text-muted); margin-top: 12px; line-height: 1.5; }
+  @media (max-width: 640px) { .nora-panel { width: 100vw; } }
+</style>
 </head>
 <body>
 
@@ -2180,11 +2238,18 @@
     <div class="topbar-title"><button class="menu-toggle" onclick="toggleSidebar()" aria-label="Menu">☰</button><span id="page-title">Tableau de Bord</span></div>
     <div class="topbar-right">
       <div class="topbar-quick-actions" id="topbar-quick-actions">
-        <button class="btn btn-primary btn-sm" id="topbar-action-vente" onclick="ouvrirVenteModal()" title="Nouvelle vente" style="display:none">🧾<span class="qa-label"> Vente</span></button>
+        <div class="qa-split" id="topbar-vente-group">
+          <button class="btn btn-primary btn-sm" id="topbar-action-vente" onclick="ouvrirVenteModal()" title="Nouvelle vente" style="display:none">🧾<span class="qa-label"> Vente</span></button>
+          <button class="btn btn-primary btn-sm qa-caret" id="topbar-vente-more" onclick="basculerMenuVente(event)" title="Plus d'options de vente" aria-haspopup="true" style="display:none">▾</button>
+          <div class="qa-menu" id="topbar-vente-menu" role="menu">
+            <button type="button" role="menuitem" onclick="fermerMenuVente();ouvrirVenteModal()">🧾 Nouvelle vente</button>
+            <button type="button" role="menuitem" id="topbar-action-mm" onclick="fermerMenuVente();navigate('mobilemoney')" style="display:none">📲 Mobile Money</button>
+          </div>
+        </div>
         <button class="btn btn-outline btn-sm" id="topbar-action-scan" onclick="ouvrirScanProduit()" title="Scanner un produit" style="display:none">📷<span class="qa-label"> Scan</span></button>
-        <button class="btn btn-outline btn-sm" id="topbar-action-mm" onclick="navigate('mobilemoney')" title="Mobile Money" style="display:none">📲<span class="qa-label"> Mobile Money</span></button>
         <button class="btn btn-outline btn-sm" id="topbar-action-services" onclick="navigate('services')" title="Services Numériques" style="display:none">🖨️<span class="qa-label"> Services</span></button>
       </div>
+      <button class="btn btn-sm nora-btn" id="topbar-action-nora" onclick="noraToggle()" title="Nora — assistante et surveillance de l'application" style="display:none"><span class="nora-ic"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 2.5l1.9 5.1 5.1 1.9-5.1 1.9L12 16.5l-1.9-5.1L5 9.5l5.1-1.9z" fill="#fff"/><circle cx="18.5" cy="17.5" r="2" fill="#fff" opacity=".85"/><circle cx="5.5" cy="17" r="1.3" fill="#fff" opacity=".7"/></svg></span><span class="qa-label"> Nora</span><span class="nora-dot" id="nora-dot" style="display:none"></span></button>
       <button class="btn btn-outline btn-sm" onclick="ouvrirMediaCenterLecture()" title="Diffusion en cours" style="white-space:nowrap">🎵<span class="qa-label"> Diffusion</span></button>
       <button class="btn btn-outline btn-sm" onclick="ouvrirSupportModal()" title="Contacter l'Administrateur" style="white-space:nowrap">💬<span class="qa-label"> Support</span></button>
       <span style="font-size:12px;color:var(--text-muted)" id="sync-status"></span>
@@ -4933,6 +4998,25 @@
   </div>
 </div>
 
+<!-- NORA — panneau assistante / surveillance -->
+<div class="nora-panel" id="nora-panel" aria-hidden="true">
+  <div class="nora-head">
+    <span class="nora-av"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2.5l1.9 5.1 5.1 1.9-5.1 1.9L12 16.5l-1.9-5.1L5 9.5l5.1-1.9z" fill="#fff"/><circle cx="18.5" cy="17.5" r="2" fill="#fff" opacity=".85"/><circle cx="5.5" cy="17" r="1.3" fill="#fff" opacity=".7"/></svg></span>
+    <div class="nora-ht"><b>Nora</b><span id="nora-status">Surveillance active</span></div>
+    <button class="nora-x" onclick="noraToggle(false)" aria-label="Fermer">×</button>
+  </div>
+  <div class="nora-tabs">
+    <button id="nora-tab-chat" class="on" onclick="noraOnglet('chat')">💬 Discuter</button>
+    <button id="nora-tab-veille" onclick="noraOnglet('veille')">🛡️ Surveillance <span class="nora-nb" id="nora-tab-badge" style="display:none"></span></button>
+  </div>
+  <div class="nora-pane" id="nora-pane-chat">
+    <div class="nora-msgs" id="nora-msgs"></div>
+    <div class="nora-chips" id="nora-chips"></div>
+    <form class="nora-form" onsubmit="noraEnvoyer(event)"><input id="nora-q" placeholder="Posez une question à Nora…" autocomplete="off" maxlength="300"><button type="submit" aria-label="Envoyer">➤</button></form>
+  </div>
+  <div class="nora-pane" id="nora-pane-veille" style="display:none"></div>
+</div>
+
 <!-- MODAL : Versement / retrait (page Versements) -->
 <div class="modal-overlay" id="modal-versement">
   <div class="modal" style="max-width:480px">
@@ -7142,6 +7226,10 @@ function demarrerListeners() {
 
   // Listeners Suivi des présences / Tableau de bord caisses (Gérant/Admin)
   if (estGerantOuAdmin()) {
+    const uInc = db.collection('incidents').orderBy('lastAt', 'desc').limit(60).onSnapshot(snap => {
+      noraIncCentral = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    }, () => { noraSyncKO = true; });
+    unsubscribers.push(uInc);
     const u16 = db.collection('sessions_caisse').onSnapshot(snap => {
       sessionsCaisseAll = snap.docs.map(d => ({id: d.id, ...d.data()}));
       if (document.getElementById('page-presences')?.classList.contains('active')) rafraichirPage('presences');
@@ -7444,7 +7532,29 @@ function appliquerFiltrePermissionsEmployes() {
       if (el) el.style.display = 'none';
     });
   });
+  majBoutonVente();
 }
+
+// Bouton « Vente » avec menu déroulant (Nouvelle vente / Mobile Money)
+function majBoutonVente() {
+  const vente = document.getElementById('topbar-action-vente');
+  const mm = document.getElementById('topbar-action-mm');
+  const caret = document.getElementById('topbar-vente-more');
+  if (!vente || !mm || !caret) return;
+  const venteOk = vente.style.display !== 'none';
+  const mmOk = mm.style.display !== 'none';
+  vente.classList.toggle('has-caret', venteOk && mmOk);
+  caret.style.display = (venteOk && mmOk) ? 'inline-flex' : 'none';
+  if (!venteOk && mmOk) {           // pas d'accès aux ventes mais accès Mobile Money : bouton direct
+    caret.style.display = 'inline-flex'; caret.classList.remove('qa-caret'); caret.innerHTML = '📲<span class="qa-label"> Mobile Money</span>'; caret.onclick = () => navigate('mobilemoney');
+    caret.title = 'Mobile Money'; caret.className = 'btn btn-outline btn-sm';
+  } else if (caret.className.indexOf('qa-caret') < 0) {
+    caret.className = 'btn btn-primary btn-sm qa-caret'; caret.textContent = '▾'; caret.onclick = basculerMenuVente; caret.title = "Plus d'options de vente";
+  }
+}
+function basculerMenuVente(e) { if (e) e.stopPropagation(); document.getElementById('topbar-vente-menu').classList.toggle('open'); }
+function fermerMenuVente() { const m = document.getElementById('topbar-vente-menu'); if (m) m.classList.remove('open'); }
+document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('#topbar-vente-group')) fermerMenuVente(); });
 
 function appliquerFiltreNavigation(isAdmin, isGerant, isComptable, isMagasinier) {
   // Masquer tous les items optionnels d'abord
@@ -10783,8 +10893,14 @@ function appliquerFiltreActionsRapides(isAdmin, isGerant, isComptable, isMagasin
 
   document.getElementById('topbar-action-vente').style.display = (accesCaisseJournal && peutAccederModule('sales')) ? 'inline-flex' : 'none';
   document.getElementById('topbar-action-scan').style.display = (accesInventaire && peutAccederModule('scan')) ? 'inline-flex' : 'none';
-  document.getElementById('topbar-action-mm').style.display = (accesMobileMoneyServices && peutAccederModule('mobile_money')) ? 'inline-flex' : 'none';
   document.getElementById('topbar-action-services').style.display = (accesMobileMoneyServices && peutAccederModule('services')) ? 'inline-flex' : 'none';
+  // Mobile Money est rangé dans le menu déroulant du bouton « Vente »
+  document.getElementById('topbar-action-mm').style.display = (accesMobileMoneyServices && peutAccederModule('mobile_money')) ? 'flex' : 'none';
+  majBoutonVente();
+  // Nora (assistante + surveillance) : Admin et Gérant
+  const noraBtn = document.getElementById('topbar-action-nora');
+  if (noraBtn) noraBtn.style.display = (isAdmin || isGerant) ? 'inline-flex' : 'none';
+  if (isAdmin || isGerant) setTimeout(() => { try { noraTick(); } catch (e) {} }, 6000);
 
   // Mémorise les accès pour accederRapide() (raccourcis dashboard)
   window._accesRapideKpi = {
@@ -17952,7 +18068,10 @@ function renderRappelsCles() {
     </span>`;
 }
 
+function noraVentes() { return ventesCaisse.map(v => (typeof v.date === 'string' ? v : Object.assign({}, v, { date: dashJour(v.date) }))); }
+
 function checkIrregularitesNora() {
+  const ventesCaisse = noraVentes();   // dates normalisées (les ventes MM/services ont un Timestamp)
   const alerts=[];
   const now=new Date();
   const todayStr=today();
@@ -17961,7 +18080,7 @@ function checkIrregularitesNora() {
   // 1. Aucune vente après 14h
   if(now.getHours()>=14) {
     if(!ventesCaisse.filter(v=>v.date===todayStr).length) {
-      alerts.push({type:'warning',message:'Aucune vente enregistrée aujourd\'hui. Vérifier que la caisse est active et que les ventes sont bien saisies.'});
+      alerts.push({id:'biz:aucune-vente',titre:'Aucune vente aujourd\'hui',type:'warning',message:'Aucune vente enregistrée aujourd\'hui. Vérifier que la caisse est active et que les ventes sont bien saisies.'});
     }
   }
 
@@ -17970,14 +18089,14 @@ function checkIrregularitesNora() {
     const totalM=ventesCaisse.filter(v=>(v.date||'').startsWith(moisActuel)).reduce((s,v)=>s+(v.montant||0),0);
     const pct=totalM/DEPENSES_MOIS;
     if(pct<0.6) {
-      alerts.push({type:'danger',message:`Couverture des charges à ${Math.round(pct*100)}% — il manque ${FCFA(DEPENSES_MOIS-totalM)} pour couvrir les ${FCFA(DEPENSES_MOIS)} de charges (loyer, salaires, autres) ce mois. Priorité : pousser les ventes Zones A et B.`});
+      alerts.push({id:'biz:couverture-charges',titre:'Couverture des charges',type:'danger',message:`Couverture des charges à ${Math.round(pct*100)}% — il manque ${FCFA(DEPENSES_MOIS-totalM)} pour couvrir les ${FCFA(DEPENSES_MOIS)} de charges (loyer, salaires, autres) ce mois. Priorité : pousser les ventes Zones A et B.`});
     }
   }
 
   // 3. Prochain événement dans 21 jours ou moins
   const ev=getNextCalendarEvent();
   if(ev.daysLeft<=21) {
-    alerts.push({type:'info',message:`${ev.emoji} ${ev.name} dans ${ev.daysLeft} jour${ev.daysLeft>1?'s':''} — ${ev.conseil}`});
+    alerts.push({id:'biz:evenement',titre:'Événement commercial',type:'info',message:`${ev.emoji} ${ev.name} dans ${ev.daysLeft} jour${ev.daysLeft>1?'s':''} — ${ev.conseil}`});
   }
 
   // 4. Zone sans vente ces 3 derniers jours
@@ -17986,7 +18105,7 @@ function checkIrregularitesNora() {
   const szR=statsZonesCaisse(recentes);
   ['A','B','C','D'].forEach(k=>{
     if(!szR[k]||szR[k].count===0) {
-      alerts.push({type:'warning',message:`Zone ${k} — ${ZONES_CAISSE[k]?.label} : aucune vente ces 3 derniers jours. Vérifier l'achalandage et les prix.`});
+      alerts.push({id:'biz:zone-'+k,titre:'Zone '+k+' sans vente',type:'warning',message:`Zone ${k} — ${ZONES_CAISSE[k]?.label} : aucune vente ces 3 derniers jours. Vérifier l'achalandage et les prix.`});
     }
   });
 
@@ -17994,7 +18113,7 @@ function checkIrregularitesNora() {
   const ventesM = ventesCaisse.filter(v => (v.date||'').startsWith(moisActuel));
   const retoursM = ventesM.filter(v => v.retourne);
   if (ventesM.length >= 10 && retoursM.length / ventesM.length > 0.05) {
-    alerts.push({type:'warning', message:`Taux de retours élevé ce mois : ${Math.round(retoursM.length/ventesM.length*100)}% (${retoursM.length} retour${retoursM.length>1?'s':''} / ${ventesM.length} ventes). Vérifier la qualité des produits concernés.`});
+    alerts.push({id:'biz:retours',titre:'Taux de retours élevé',type:'warning', message:`Taux de retours élevé ce mois : ${Math.round(retoursM.length/ventesM.length*100)}% (${retoursM.length} retour${retoursM.length>1?'s':''} / ${ventesM.length} ventes). Vérifier la qualité des produits concernés.`});
   }
 
   // 6. Membres fidélité inactifs 30+ jours
@@ -18005,7 +18124,7 @@ function checkIrregularitesNora() {
     return d<limit30;
   }).length;
   if(inactifs>0) {
-    alerts.push({type:'info',message:`${inactifs} membre${inactifs>1?'s':''} Club TeMa Family inactif${inactifs>1?'s':''} depuis 30+ jours — penser à les relancer via WhatsApp.`});
+    alerts.push({id:'biz:membres-inactifs',titre:'Membres inactifs',type:'info',message:`${inactifs} membre${inactifs>1?'s':''} Club TeMa Family inactif${inactifs>1?'s':''} depuis 30+ jours — penser à les relancer via WhatsApp.`});
   }
 
   return alerts;
@@ -18068,11 +18187,12 @@ function lancerAnalyseCaisseIA() {
 }
 
 function genererAnalyseNora(question='') {
+  const ventesCaisse = noraVentes();   // dates normalisées
   const moisActuel=today().slice(0,7);
   const ventesMois=ventesCaisse.filter(v=>(v.date||'').startsWith(moisActuel));
   const totalMois=ventesMois.reduce((s,v)=>s+(v.montant||0),0);
   const totalJour=totalCaisseJour(today());
-  const sz=statsZonesCaisse(ventesMois);
+  const sz=statsZonesCaisse(ventesMois.filter(v=>ZONES_CAISSE[v.zone]&&v.zone!=='E'));   // ventes MM/services sans zone exclues
   const zonesTriees=Object.entries(sz).sort((a,b)=>b[1].total-a[1].total);
   const meilleureZone=zonesTriees[0];
   const pireZone=zonesTriees[zonesTriees.length-1];
@@ -18190,6 +18310,359 @@ function genererAnalyseNora(question='') {
 
   return lignes.join('\n\n');
 }
+
+// ═══ NORA 2 — mémoire, surveillance autonome de l'ERP/POS et assistante intégrée ═══
+const NORA_MEM_KEY = 'tema_nora_mem_v1', NORA_INC_KEY = 'tema_nora_inc_v1', NORA_VERSION = 'v2.0';
+let noraIncCentral = [], noraSyncKO = false, noraSyncCount = 0, noraDerniers = [], noraDerniereAnalyse = 0, noraPremierScan = true, noraOnglet_ = 'chat';
+
+function noraHash(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return Math.abs(h).toString(36); }
+function noraLire(cle, defaut) { try { const v = JSON.parse(localStorage.getItem(cle)); return v && typeof v === 'object' ? v : defaut; } catch (e) { return defaut; } }
+function noraEcrire(cle, val) { try { localStorage.setItem(cle, JSON.stringify(val)); } catch (e) {} }
+let noraMem = Object.assign({ seen: {}, ack: {}, chat: [], snap: {}, topic: null }, noraLire(NORA_MEM_KEY, {}));
+let noraIncLocal = noraLire(NORA_INC_KEY, {});
+function noraSauver() {
+  noraMem.chat = (noraMem.chat || []).slice(-30);
+  const jours = Object.keys(noraMem.snap).sort(); while (jours.length > 120) delete noraMem.snap[jours.shift()];
+  noraEcrire(NORA_MEM_KEY, noraMem);
+}
+function noraIlYa(ts) {
+  const m = Math.round((Date.now() - ts) / 60000);
+  if (m < 1) return 'à l\'instant'; if (m < 60) return `il y a ${m} min`;
+  const h = Math.round(m / 60); if (h < 24) return `il y a ${h} h`;
+  return `il y a ${Math.round(h / 24)} j`;
+}
+
+// ── Capture des erreurs de l'application (tous les postes) ──
+// Aucun message brut n'est conservé tel quel : clés, jetons et longues chaînes sont masqués.
+function noraNettoyer(t) {
+  return String(t == null ? '' : t)
+    .replace(/AIza[0-9A-Za-z_\-]{20,}/g, '[clé masquée]')
+    .replace(/https?:\/\/[^\s)'"]+/g, u => u.split('?')[0].slice(0, 80))
+    .replace(/\b[A-Za-z0-9_\-]{32,}\b/g, '[masqué]')
+    .replace(/\s+/g, ' ').trim().slice(0, 260);
+}
+const NORA_IGNORER = [/ResizeObserver/i, /^Script error\.?$/i, /Non-Error promise rejection/i, /Loading (chunk|CSS chunk)/i, /extension/i, /AbortError/i, /The user aborted/i];
+function noraCapturer(type, msg, src) {
+  try {
+    msg = noraNettoyer(msg);
+    if (!msg || NORA_IGNORER.some(r => r.test(msg))) return;
+    const pageEl = document.querySelector('.page.active');
+    const page = (pageEl ? pageEl.id.replace('page-', '') : '') || (document.getElementById('screen-pos') && document.getElementById('screen-pos').classList.contains('active') ? 'pos' : '?');
+    const sig = noraHash(type + '|' + msg.replace(/\d+/g, '#') + '|' + (src || ''));
+    const now = Date.now();
+    const e = noraIncLocal[sig] || (noraIncLocal[sig] = { sig, type, msg, src: src || '', count: 0, first: now });
+    e.count++; e.last = now; e.page = page; e.user = currentUser ? currentUser.label : '';
+    const cles = Object.keys(noraIncLocal);
+    if (cles.length > 60) cles.sort((a, b) => noraIncLocal[a].last - noraIncLocal[b].last).slice(0, cles.length - 60).forEach(k => delete noraIncLocal[k]);
+    noraEcrire(NORA_INC_KEY, noraIncLocal);
+    noraEnvoyerIncident(e);
+  } catch (_) {}
+}
+function noraEnvoyerIncident(e) {
+  try {
+    if (typeof db === 'undefined' || !db || !currentUser || noraSyncKO || noraSyncCount >= 20) return;
+    if (Date.now() - (e.sent || 0) < 10 * 60 * 1000) return;
+    e.sent = Date.now(); noraSyncCount++;
+    db.collection('incidents').doc(e.sig).set({
+      sig: e.sig, type: e.type, message: e.msg, source: e.src, page: e.page, user: e.user || '', role: currentUser.role || '',
+      version: NORA_VERSION, terminal: (typeof posSessionActive !== 'undefined' && posSessionActive && posSessionActive.caisseNom) || '',
+      count: firebase.firestore.FieldValue.increment(1), lastAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true }).catch(err => { if (err && err.code === 'permission-denied') noraSyncKO = true; });
+  } catch (_) {}
+}
+window.addEventListener('error', ev => noraCapturer('js', ev.message, ((ev.filename || '').split('/').pop() || '') + (ev.lineno ? ':' + ev.lineno : '')));
+window.addEventListener('unhandledrejection', ev => noraCapturer('promesse', ev.reason && (ev.reason.message || ev.reason.code) || String(ev.reason || ''), ''));
+(function () {
+  const ancien = console.error;
+  console.error = function () {
+    try { noraCapturer('app', Array.from(arguments).map(a => a instanceof Error ? a.message : (a && typeof a === 'object' && (a.code || a.message)) ? (a.code || '') + ' ' + (a.message || '') : (typeof a === 'string' ? a : '')).join(' ')); } catch (_) {}
+    return ancien.apply(console, arguments);
+  };
+})();
+
+// ── Surveillance : contrôles de cohérence et de santé ──
+function noraAutorisee() { return !!currentUser && estGerantOuAdmin(); }
+function noraScan() {
+  const F = [], now = Date.now(), jour = today();
+  const add = (id, sev, cat, titre, detail, action) => F.push({ id, sev, cat, titre, detail, action: action || '' });
+  const liste = (arr, f, n) => arr.slice(0, n || 4).map(f).join(', ') + (arr.length > (n || 4) ? '…' : '');
+
+  // TECHNIQUE
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) add('tech:hors-ligne', 'danger', 'tech', 'Connexion perdue', 'Ce poste est hors ligne : les ventes ne se synchronisent plus avec les autres postes.', 'Vérifier le Wi-Fi ou le modem. Les saisies faites hors ligne repartent à la reconnexion.');
+  const vus = new Set();
+  const incs = Object.values(noraIncLocal).concat(noraIncCentral.map(c => ({ sig: c.sig || c.id, type: c.type, msg: c.message, src: c.source, page: c.page, count: c.count || 1, user: c.user, last: c.lastAt && c.lastAt.toMillis ? c.lastAt.toMillis() : 0 })));
+  incs.filter(i => i.last && now - i.last < 48 * 3600e3).sort((a, b) => b.last - a.last).forEach(i => {
+    if (vus.has(i.sig)) return; vus.add(i.sig);
+    const perm = /permission-denied|insufficient permissions/i.test(i.msg);
+    add('tech:' + i.sig, perm || i.count >= 5 ? 'danger' : 'warning', 'tech', perm ? 'Accès refusé par la base de données' : 'Erreur dans l\'application',
+      `${i.msg}${i.src ? ' (' + i.src + ')' : ''} — ${i.count} fois, ${noraIlYa(i.last)}${i.page && i.page !== '?' ? ' · page « ' + i.page + ' »' : ''}${i.user ? ' · ' + i.user : ''}`,
+      perm ? 'Les règles de sécurité Firestore bloquent cet accès : à signaler à l\'administrateur technique (aucune modification des règles sans validation).' : 'Noter ce que vous faisiez à ce moment-là, puis « Copier le rapport » et l\'envoyer pour correction.');
+  });
+  if (noraSyncKO) add('tech:sync-central', 'info', 'tech', 'Remontée centrale des incidents inactive', 'La base refuse l\'écriture de la collection « incidents » : seules les erreurs de CE poste sont suivies.', 'Pour suivre aussi les caisses, la règle Firestore « incidents » doit être autorisée (décision de l\'administrateur technique).');
+
+  // DONNÉES
+  const V = noraVentes();
+  const seuil7 = dashAddDays(jour, -7);
+  const mauvaises = V.filter(v => v.date >= seuil7 && v.source !== 'mobile_money' && !(Number(v.montant) > 0));
+  if (mauvaises.length) add('data:ventes-nulles', 'warning', 'data', `${mauvaises.length} vente(s) avec un montant nul ou invalide`, liste(mauvaises, v => (v.article || v.produit || '?') + ' (' + v.date + ')'), 'Ouvrir le Journal de Caisse et corriger ou supprimer ces lignes.');
+  const neg = produits.filter(p => (p.stock || 0) < 0);
+  if (neg.length) add('data:stock-negatif', 'danger', 'data', `${neg.length} article(s) en stock négatif`, liste(neg, p => p.nom + ' (' + p.stock + ')'), 'Contrôler le stock physique puis faire un ajustement (Articles → 📦).');
+  const perte = produits.filter(p => p.pvente > 0 && p.pachat > 0 && p.pvente < p.pachat);
+  if (perte.length) add('data:vente-perte', 'warning', 'data', `${perte.length} article(s) vendus moins cher que leur prix d'achat`, liste(perte, p => p.nom + ' (achat ' + p.pachat + ' > vente ' + p.pvente + ')'), 'Revoir le prix de vente ou le prix d\'achat dans la fiche article.');
+  const sansPrix = produits.filter(p => !(p.pvente > 0) && (p.stock || 0) > 0);
+  if (sansPrix.length) add('data:sans-prix', 'warning', 'data', `${sansPrix.length} article(s) en stock sans prix de vente`, liste(sansPrix, p => p.nom), 'Renseigner le prix de vente : la caisse ne peut pas les vendre correctement.');
+  const desequilibrees = ecritures.filter(e => Math.abs((e.totalDebit || 0) - (e.totalCredit || 0)) > 0.5);
+  if (desequilibrees.length) add('data:ecritures', 'danger', 'data', `${desequilibrees.length} écriture(s) comptable(s) déséquilibrée(s)`, liste(desequilibrees, e => (e.numPiece || e.id) + ' (écart ' + Math.round(Math.abs((e.totalDebit || 0) - (e.totalCredit || 0))) + ')'), 'Corriger dans Comptabilité (écriture inverse puis nouvelle écriture).');
+  try {
+    const d = doublonsMembres(); const n = d.aSupprimer.length + d.aVerifier.length;
+    if (n) add('data:membres-doublons', 'warning', 'data', `${n} fiche(s) membre en double (même téléphone)`, 'Le Club TeMa Family contient des membres dupliqués.', 'Club TeMa Family → « 🧹 Nettoyer les doublons de membres ».');
+  } catch (e) {}
+  sessionsCaisseAll.filter(x => x.statutSession === 'ouverte' || x.statutSession === 'en_pause').forEach(x => {
+    const debut = (x.dateHeureDebutSessionTS && x.dateHeureDebutSessionTS.toMillis && x.dateHeureDebutSessionTS.toMillis()) || Date.parse(x.dateHeureDebutSession || x.dateOuverture || '') || 0;
+    const h = debut ? (now - debut) / 3600e3 : 0;
+    if (h > 14) add('caisse:longue-' + x.id, 'warning', 'caisse', `Session de caisse ouverte depuis ${Math.round(h)} h`, `${x.caisseNom || 'Caisse'} · ${x.utilisateurNom || '?'}`, 'Demander la clôture et le comptage de la caisse.');
+  });
+  const ecarts = sessionsCaisseAll.filter(x => x.ecartStatut === 'critique' && dashJour(x.dateOuverture || x.createdAt) >= seuil7);
+  if (ecarts.length) add('caisse:ecarts', 'warning', 'caisse', `${ecarts.length} écart(s) de caisse critique(s) cette semaine`, liste(ecarts, x => (x.caisseNom || '?') + ' ' + Math.round(x.ecartCaisse || 0) + ' FCFA'), 'Suivi de Caisse : demander la justification aux caissières concernées.');
+  const vieilles = commandes.filter(c => (c.statut === 'pending' || c.statut === 'sent') && c.date && (now - Date.parse(c.date)) > 14 * 864e5);
+  if (vieilles.length) add('achats:retard', 'warning', 'achats', `${vieilles.length} commande(s) fournisseur en attente depuis plus de 14 jours`, liste(vieilles, c => c.num || c.id), 'Relancer le fournisseur ou clôturer la commande si elle est reçue.');
+  const crit = produits.filter(p => stockStatut(p) === 'critical');
+  if (crit.length >= 10) add('stock:critique', 'warning', 'stock', `${crit.length} articles en stock critique`, liste(crit, p => p.nom + ' (' + p.stock + ')', 3), 'Préparer un réassort (Commandes fournisseurs).');
+
+  // ACTIVITÉ (conseils commerciaux de Nora)
+  checkIrregularitesNora().forEach(a => add(a.id || ('biz:' + noraHash(a.message.slice(0, 30))), a.type, 'business', a.titre || 'Conseil Nora', a.message, ''));
+
+  // Mémoire : nouveauté, ancienneté, mises en sourdine
+  const presents = new Set(F.map(f => f.id));
+  Object.keys(noraMem.seen).forEach(id => { if (!presents.has(id)) delete noraMem.seen[id]; });
+  F.forEach(f => {
+    const m = noraMem.seen[f.id];
+    f.nouveau = !m; f.depuis = m ? m.first : now;
+    if (!m) noraMem.seen[f.id] = { first: now };
+    f.ack = (noraMem.ack[f.id] || 0) > now;
+  });
+  Object.keys(noraMem.ack).forEach(id => { if (noraMem.ack[id] < now) delete noraMem.ack[id]; });
+  return F;
+}
+
+// Totaux quotidiens conservés en mémoire (les 500 dernières ventes seulement sont chargées)
+function noraMajSnap() {
+  const V = noraVentes().filter(v => !v.retourne && v.date);
+  if (!V.length) return;
+  const parJour = {}; V.forEach(v => { const j = parJour[v.date] || (parJour[v.date] = { ca: 0, n: new Set() }); j.ca += v.montant || 0; j.n.add(v.ticketNum || v.id); });
+  const plusAncien = V.map(v => v.date).sort()[0];
+  Object.entries(parJour).forEach(([jr, j]) => {
+    if (jr > plusAncien || ventesCaisse.length < 500) noraMem.snap[jr] = { ca: Math.round(j.ca), n: j.n.size };
+  });
+}
+
+function noraTick() {
+  if (!noraAutorisee()) return;
+  try {
+    noraMajSnap();
+    const F = noraScan(); noraDerniers = F; noraDerniereAnalyse = Date.now();
+    const actifs = F.filter(f => !f.ack && f.sev !== 'info');
+    const dot = document.getElementById('nora-dot');
+    if (dot) { dot.style.display = actifs.length ? 'inline-flex' : 'none'; dot.textContent = actifs.length; dot.classList.toggle('red', actifs.some(f => f.sev === 'danger')); }
+    const tb = document.getElementById('nora-tab-badge');
+    if (tb) { tb.style.display = actifs.length ? 'inline-block' : 'none'; tb.textContent = actifs.length; }
+    const nouveaux = actifs.filter(f => f.nouveau && f.cat !== 'business');
+    if (nouveaux.length && !document.getElementById('nora-panel').classList.contains('open')) {
+      const grave = nouveaux.find(f => f.sev === 'danger');
+      if (grave || !noraPremierScan) showToast(nouveaux.length > 1 ? `🧠 Nora a détecté ${nouveaux.length} points à vérifier` : `🧠 Nora : ${nouveaux[0].titre}`, grave ? 'error' : 'warning');
+    }
+    noraPremierScan = false;
+    noraSauver();
+    const st = document.getElementById('nora-status');
+    if (st) st.textContent = `Surveillance active · analyse ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
+    if (document.getElementById('nora-panel').classList.contains('open') && noraOnglet_ === 'veille') noraRenderVeille();
+  } catch (e) { noraCapturer('app', 'Nora scan : ' + (e && e.message), ''); }
+}
+setInterval(() => { if (document.hidden) return; noraTick(); }, 2 * 60 * 1000);
+window.addEventListener('online', () => setTimeout(noraTick, 500));
+window.addEventListener('offline', () => setTimeout(noraTick, 500));
+
+// ── Interface ──
+function noraToggle(forcer) {
+  const p = document.getElementById('nora-panel');
+  const ouvrir = typeof forcer === 'boolean' ? forcer : !p.classList.contains('open');
+  p.classList.toggle('open', ouvrir); p.setAttribute('aria-hidden', ouvrir ? 'false' : 'true');
+  if (!ouvrir) return;
+  noraTick();
+  noraRenderChips();
+  const derniere = (noraMem.chat || []).slice(-1)[0];
+  if (!derniere || Date.now() - derniere.ts > 4 * 3600e3) noraAjouter('n', noraSalutation());
+  else noraRenderChat();
+  noraOnglet(noraOnglet_);
+  setTimeout(() => { const q = document.getElementById('nora-q'); if (q && noraOnglet_ === 'chat') q.focus(); }, 280);
+}
+function noraOnglet(o) {
+  noraOnglet_ = o;
+  document.getElementById('nora-tab-chat').classList.toggle('on', o === 'chat');
+  document.getElementById('nora-tab-veille').classList.toggle('on', o === 'veille');
+  document.getElementById('nora-pane-chat').style.display = o === 'chat' ? 'flex' : 'none';
+  document.getElementById('nora-pane-veille').style.display = o === 'veille' ? 'block' : 'none';
+  if (o === 'veille') noraRenderVeille();
+}
+function noraRenderChips() {
+  const el = document.getElementById('nora-chips'); if (!el || el.dataset.ok) return;
+  el.dataset.ok = '1';
+  el.innerHTML = ['Bilan du jour', 'Tendance 7 jours', 'Santé du système', 'Stock critique', 'Caisses ouvertes', 'Dépenses du mois'].map(t => `<button type="button" onclick="noraPoser(this.textContent)">${t}</button>`).join('');
+}
+function noraRenderChat() {
+  const el = document.getElementById('nora-msgs'); if (!el) return;
+  el.innerHTML = (noraMem.chat || []).slice(-20).map(m => `<div class="nora-m ${m.r}">${escDep(m.t)}<small>${new Date(m.ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</small></div>`).join('');
+  el.scrollTop = el.scrollHeight;
+}
+function noraAjouter(role, texte) { noraMem.chat.push({ r: role, t: texte, ts: Date.now() }); noraSauver(); noraRenderChat(); }
+function noraPoser(q) { const i = document.getElementById('nora-q'); if (i) i.value = q; noraEnvoyer(); }
+function noraEnvoyer(e) {
+  if (e) e.preventDefault();
+  const i = document.getElementById('nora-q'); const q = (i.value || '').trim();
+  if (!q) return;
+  i.value = '';
+  noraAjouter('u', q);
+  const el = document.getElementById('nora-msgs');
+  el.insertAdjacentHTML('beforeend', '<div class="nora-typing" id="nora-typing">Nora réfléchit…</div>'); el.scrollTop = el.scrollHeight;
+  setTimeout(() => {
+    let rep; try { rep = noraRepondre(q); } catch (err) { noraCapturer('app', 'Nora réponse : ' + (err && err.message), ''); rep = 'Je n\'ai pas réussi à analyser cette question. L\'incident est noté — reformule ou choisis une suggestion ci-dessous.'; }
+    const t = document.getElementById('nora-typing'); if (t) t.remove();
+    noraAjouter('n', rep);
+  }, 350);
+}
+
+// ── Compréhension des questions ──
+function noraRepondre(q) {
+  const ql = q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const F = (noraDerniers.length || Date.now() - noraDerniereAnalyse < 3000) ? noraDerniers : noraScan();
+  const sansEntete = t => t.split('\n\n').slice(1).join('\n\n');
+  if (/^(bonjour|salut|bonsoir|hello|coucou|hey)\b/.test(ql)) { noraMem.topic = 'salut'; return noraSalutation(); }
+  if (/\b(aide|help|que sais|que peux|capable|quoi faire)\b/.test(ql)) return noraAide();
+  if (/(detail|plus d.info|explique|pourquoi|comment (corriger|resoudre|reparer)|que faire)/.test(ql) && noraMem.topic && noraMem.topic !== 'salut') return noraRapportSante(F, true);
+  if (/(bug|erreur|panne|probleme|sante|systeme|surveill|incident|anomalie|plant|marche pas|bloque|lent|diagnostic)/.test(ql)) { noraMem.topic = 'sante'; return noraRapportSante(F, false); }
+  if (/(tendance|evolution|semaine|compare|progress|baisse|hausse|jour de la semaine)/.test(ql)) { noraMem.topic = 'tendance'; return noraTendance(); }
+  if (/(session|caisse ouverte|caisses ouvertes|ecart|cloture|caissier|caissiere|terminal)/.test(ql)) { noraMem.topic = 'caisses'; return noraCaisses(); }
+  if (/(depense|frais|facture)/.test(ql)) { noraMem.topic = 'depenses'; return noraDepenses(); }
+  if (/(retour|echange|rembours)/.test(ql)) { noraMem.topic = 'retours'; return noraRetours(); }
+  if (/(rupture|critique|reappro|reassort)/.test(ql) || /^stock/.test(ql)) { noraMem.topic = 'stock'; return noraStock(); }
+  if (/(bilan|resume|point du jour|synthese|situation)/.test(ql)) { noraMem.topic = 'bilan'; return sansEntete(genererAnalyseNora('')); }
+  noraMem.topic = 'analyse';
+  return sansEntete(genererAnalyseNora(q));
+}
+function noraAide() {
+  return 'Voici ce que je fais :\n• Je surveille l\'application en continu : erreurs, connexion, stock négatif, écritures déséquilibrées, caisses oubliées ouvertes, doublons…\n• Je réponds à tes questions : bilan du jour, tendance, zones, loyer / charges, objectif, produits, fidélité, calendrier, dépenses, retours, caisses.\n• Je me souviens de ce que j\'ai déjà signalé, et je te dis depuis quand.\n\nEssaie : « Y a-t-il des bugs ? », « Tendance de la semaine », « Quelles caisses sont ouvertes ? ».';
+}
+function noraSalutation() {
+  const prenom = ((currentUser && currentUser.label) || '').split(' ')[0];
+  const h = new Date().getHours();
+  const F = noraDerniers.length ? noraDerniers : noraScan();
+  const actifs = F.filter(f => !f.ack && f.sev !== 'info' && f.cat !== 'business');
+  const graves = actifs.filter(f => f.sev === 'danger');
+  const ca = noraVentes().filter(v => v.date === today() && !v.retourne).reduce((t, v) => t + (v.montant || 0), 0);
+  let t = `${h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir'}${prenom ? ' ' + prenom : ''} 👋\nAujourd'hui : ${FCFA(ca)} encaissés (objectif ${FCFA(OBJECTIF_JOUR)}).\n`;
+  if (!actifs.length) t += '\n✅ Je ne détecte aucun problème technique ni incohérence de données pour l\'instant.';
+  else t += `\n${graves.length ? '🔴' : '🟠'} ${actifs.length} point${actifs.length > 1 ? 's' : ''} à vérifier${graves.length ? ' dont ' + graves.length + ' important' + (graves.length > 1 ? 's' : '') : ''} :\n` + actifs.slice(0, 3).map(f => `• ${f.titre}`).join('\n') + (actifs.length > 3 ? `\n… et ${actifs.length - 3} autre(s) (onglet Surveillance).` : '');
+  return t + '\n\nPose-moi une question, ou touche une suggestion.';
+}
+function noraRapportSante(F, verbeux) {
+  const hh = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const actifs = F.filter(f => !f.ack && f.cat !== 'business');
+  const masques = F.filter(f => f.ack && f.cat !== 'business').length;
+  const inc24 = Object.values(noraIncLocal).filter(i => Date.now() - i.last < 864e5).length;
+  let t = `🛡️ État du système — ${hh}\n• Réseau : ${navigator.onLine === false ? '🔴 hors ligne' : '🟢 en ligne'}\n• Erreurs détectées sur ce poste (24 h) : ${inc24}\n• Remontée des caisses : ${noraSyncKO ? 'inactive (règles Firestore)' : 'active'}\n`;
+  if (!actifs.length) return t + '\n✅ Rien d\'anormal : pas d\'erreur récurrente, données cohérentes.' + (masques ? `\n(${masques} point(s) mis en sourdine.)` : '');
+  const ico = { danger: '🔴', warning: '🟠', info: '🔵' };
+  t += `\n${actifs.length} point${actifs.length > 1 ? 's' : ''} à vérifier :\n`;
+  t += actifs.slice(0, verbeux ? 12 : 6).map(f => `${ico[f.sev]} ${f.titre}${f.nouveau ? ' (nouveau)' : ' — suivi ' + noraIlYa(f.depuis).replace('il y a ', 'depuis ')}\n   ${f.detail}${verbeux && f.action ? '\n   → ' + f.action : ''}`).join('\n');
+  if (!verbeux) t += '\n\nDis « détails » pour les actions à mener.';
+  return t;
+}
+function noraTendance() {
+  const jr = (k) => dashAddDays(today(), -k);
+  const val = d => (noraMem.snap[d] ? noraMem.snap[d].ca : null);
+  const somme = (a, b) => { let t = 0, n = 0; for (let k = a; k <= b; k++) { const v = val(jr(k)); if (v != null) { t += v; n++; } } return { t, n }; };
+  const cur = somme(1, 7), prev = somme(8, 14);
+  if (cur.n < 3) return 'Je n\'ai pas encore assez d\'historique pour parler de tendance (il me faut au moins 3 jours complets). Je mémorise les totaux chaque jour : reviens bientôt.';
+  let t = `📈 Tendance — 7 derniers jours complets\n• Chiffre d'affaires : ${FCFA(cur.t)} (${cur.n} jour${cur.n > 1 ? 's' : ''} de données, ${FCFA(Math.round(cur.t / cur.n))}/jour)`;
+  if (prev.n >= 3) { const pct = ((cur.t / cur.n) - (prev.t / prev.n)) / (prev.t / prev.n) * 100; t += `\n• Les 7 jours d'avant : ${FCFA(Math.round(prev.t / prev.n))}/jour → ${pct >= 0 ? '▲ +' : '▼ '}${pct.toFixed(1).replace('.', ',')} % ${Math.abs(pct) < 3 ? '(stable)' : pct > 0 ? '👍' : '⚠️'}`; }
+  const jours = Object.entries(noraMem.snap).filter(([d]) => d < today());
+  if (jours.length >= 10) {
+    const noms = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], tot = {}, nb = {};
+    jours.forEach(([d, v]) => { const w = new Date(d + 'T12:00:00').getDay(); tot[w] = (tot[w] || 0) + v.ca; nb[w] = (nb[w] || 0) + 1; });
+    const moy = Object.keys(tot).map(w => [Number(w), tot[w] / nb[w]]).sort((a, b) => b[1] - a[1]);
+    t += `\n• Meilleur jour de la semaine : ${noms[moy[0][0]]} (${FCFA(Math.round(moy[0][1]))} en moyenne)\n• Jour le plus calme : ${noms[moy[moy.length - 1][0]]} (${FCFA(Math.round(moy[moy.length - 1][1]))})`;
+  }
+  const mois = today().slice(0, 7);
+  const dep = DEPENSES_MOIS ? Math.round(Object.entries(noraMem.snap).filter(([d]) => d.startsWith(mois)).reduce((a, [, v]) => a + v.ca, 0) / DEPENSES_MOIS * 100) : 0;
+  return t + `\n• Couverture des charges du mois : ${dep} %\n\n✅ Action : ${cur.t / cur.n < OBJECTIF_JOUR ? `la moyenne reste sous l'objectif de ${FCFA(OBJECTIF_JOUR)}/jour — concentre l'effort sur le meilleur jour et les articles phares.` : 'continue sur ce rythme et sécurise le stock des articles qui se vendent le mieux.'}`;
+}
+function noraCaisses() {
+  if (!sessionsCaisseAll.length) return 'Je ne vois aucune session de caisse pour l\'instant.';
+  const now = Date.now();
+  const ouvertes = sessionsCaisseAll.filter(x => x.statutSession === 'ouverte' || x.statutSession === 'en_pause');
+  let t = `🖥️ Caisses — ${ouvertes.length} session${ouvertes.length > 1 ? 's' : ''} ouverte${ouvertes.length > 1 ? 's' : ''}`;
+  ouvertes.forEach(x => { const d = (x.dateHeureDebutSessionTS && x.dateHeureDebutSessionTS.toMillis && x.dateHeureDebutSessionTS.toMillis()) || Date.parse(x.dateHeureDebutSession || '') || 0; t += `\n• ${x.caisseNom || 'Caisse'} — ${x.utilisateurNom || '?'}${x.statutSession === 'en_pause' ? ' (en pause)' : ''}${d ? ', ouverte ' + noraIlYa(d).replace('il y a ', 'depuis ') : ''} · ${FCFA(x.totalVentes || 0)} encaissés`; });
+  const sem = dashAddDays(today(), -7);
+  const ecarts = sessionsCaisseAll.filter(x => x.ecartCaisse != null && dashJour(x.dateOuverture || x.createdAt) >= sem);
+  if (ecarts.length) { const crit = ecarts.filter(x => x.ecartStatut === 'critique').length; t += `\n\n7 derniers jours : ${ecarts.length} clôture${ecarts.length > 1 ? 's' : ''} comptée${ecarts.length > 1 ? 's' : ''}, ${crit} écart${crit > 1 ? 's' : ''} critique${crit > 1 ? 's' : ''}, écart cumulé ${FCFA(ecarts.reduce((a, x) => a + (x.ecartCaisse || 0), 0))}.`; }
+  return t;
+}
+function noraDepenses() {
+  if (!peutGererDepenses()) return 'Les dépenses sont réservées à l\'Admin, au Gérant et au Comptable.';
+  const mois = today().slice(0, 7);
+  const dm = depenses.filter(d => d.statut !== 'annulée' && (d.date || '').startsWith(mois));
+  if (!dm.length) return 'Aucune dépense enregistrée ce mois-ci.';
+  const par = {}; dm.forEach(d => { const k = depCat(d.categorie).lbl; par[k] = (par[k] || 0) + (d.montant || 0); });
+  const tot = dm.reduce((a, d) => a + (d.montant || 0), 0);
+  const top = Object.entries(par).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  return `💸 Dépenses de ${mois} : ${FCFA(tot)} (${dm.length} pièce${dm.length > 1 ? 's' : ''})\n` + top.map(([k, v]) => `• ${k} : ${FCFA(v)} (${Math.round(v / tot * 100)} %)`).join('\n') + `\n\nCharges de référence : ${FCFA(DEPENSES_MOIS)}/mois.`;
+}
+function noraRetours() {
+  const mois = today().slice(0, 7);
+  const r = (typeof returnsList !== 'undefined' ? returnsList : []).filter(x => (x.date || '').startsWith(mois));
+  if (!r.length) return '↩ Aucun retour enregistré ce mois-ci.';
+  const rendu = r.reduce((a, x) => a + retourArgentRendu(x), 0);
+  const motifs = {}; r.forEach(x => { const m = (x.motif || '—').trim().toLowerCase(); motifs[m] = (motifs[m] || 0) + 1; });
+  const top = Object.entries(motifs).sort((a, b) => b[1] - a[1])[0];
+  return `↩ Retours du mois : ${r.length} (${FCFA(rendu)} rendus aux clients)\nMotif le plus fréquent : « ${top[0]} » (${top[1]}).`;
+}
+function noraStock() {
+  const crit = produits.filter(p => stockStatut(p) === 'critical').sort((a, b) => a.stock - b.stock);
+  const enCours = commandes.filter(c => c.statut === 'pending' || c.statut === 'sent').length;
+  if (!crit.length) return '✅ Aucun article en stock critique.';
+  return `📦 ${crit.length} article${crit.length > 1 ? 's' : ''} en stock critique (rupture ou presque) :\n` + crit.slice(0, 8).map(p => `• ${p.nom} — ${p.stock} en stock (minimum ${p.stockMin})`).join('\n') + (crit.length > 8 ? `\n… et ${crit.length - 8} autres.` : '') + `\n\n${enCours} commande${enCours > 1 ? 's' : ''} fournisseur en cours. ✅ Action : prioriser les articles à forte rotation (voir « articles les plus vendus » sur le tableau de bord).`;
+}
+
+// ── Onglet Surveillance ──
+function noraRenderVeille() {
+  const el = document.getElementById('nora-pane-veille'); if (!el) return;
+  const F = noraDerniers.length ? noraDerniers : noraScan();
+  const ico = { danger: '🔴', warning: '🟠', info: '🔵' };
+  const groupes = [['tech', '🛠️ Technique'], ['data', '🧮 Données'], ['caisse', '🖥️ Caisses'], ['achats', '🛒 Achats'], ['stock', '📦 Stock'], ['business', '💡 Activité']];
+  const carte = f => `<div class="nora-card ${f.sev}${f.ack ? ' ack' : ''}"><b>${ico[f.sev]} ${escDep(f.titre)} ${f.nouveau ? '<span class="nora-new">NOUVEAU</span>' : ''}</b><div class="det">${escDep(f.detail)}</div>${f.action ? `<div class="act">→ ${escDep(f.action)}</div>` : ''}<div class="meta"><span>Suivi ${noraIlYa(f.depuis).replace('il y a ', 'depuis ')}</span>${f.ack ? `<button onclick="noraMasquer('${f.id}',0)">Réactiver</button>` : `<button onclick="noraMasquer('${f.id}',1)">Compris (24 h)</button><button onclick="noraMasquer('${f.id}',7)">Ignorer 7 j</button>`}</div></div>`;
+  let h = '';
+  groupes.forEach(([k, titre]) => { const l = F.filter(f => f.cat === k); if (l.length) h += `<div class="nora-sec">${titre}</div>` + l.map(carte).join(''); });
+  if (!F.length) h = '<div class="nora-ok">✅ Tout est en ordre.<br><span style="font-weight:400;color:var(--text-muted);font-size:12px">Aucune erreur, aucune incohérence détectée.</span></div>';
+  h += `<div class="nora-actions"><button onclick="noraTick();noraRenderVeille()">🔄 Analyser maintenant</button><button onclick="noraCopierRapport()">📋 Copier le rapport de bugs</button></div>
+    <div class="nora-foot">Dernière analyse : ${noraDerniereAnalyse ? new Date(noraDerniereAnalyse).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—'} · Nora ré-analyse toutes les 2 minutes et se souvient de ce qu'elle a déjà signalé. ${noraSyncKO ? 'Seules les erreurs de ce poste sont suivies.' : 'Les erreurs de tous les postes sont regroupées.'}</div>`;
+  el.innerHTML = h;
+}
+function noraMasquer(id, jours) { if (jours) noraMem.ack[id] = Date.now() + jours * 864e5; else delete noraMem.ack[id]; noraSauver(); noraTick(); noraRenderVeille(); }
+function noraRapportTexte() {
+  const F = noraDerniers.length ? noraDerniers : noraScan();
+  const l = [`Rapport Nora — TeMa Boutique ${NORA_VERSION} — ${new Date().toLocaleString('fr-FR')}`, `Utilisateur : ${currentUser ? currentUser.label + ' (' + currentUser.role + ')' : '?'}`, `Navigateur : ${noraNettoyer((navigator.userAgent || '').replace(/\(.*?\)/, '').slice(0, 120))}`, `Réseau : ${navigator.onLine === false ? 'hors ligne' : 'en ligne'}`, ''];
+  const tech = F.filter(f => f.cat !== 'business');
+  if (!tech.length) l.push('Aucun incident ni incohérence détectés.');
+  tech.forEach(f => l.push(`[${f.sev.toUpperCase()}] ${f.titre}\n   ${f.detail}${f.action ? '\n   Action : ' + f.action : ''}`));
+  return l.join('\n');
+}
+function noraCopierRapport() {
+  const t = noraRapportTexte();
+  const ok = () => showToast('Rapport copié ✓ — colle-le dans un message pour le faire corriger');
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok).catch(() => noraCopierSecours(t, ok));
+  else noraCopierSecours(t, ok);
+}
+function noraCopierSecours(t, ok) { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); ok(); } catch (e) { showToast('Copie impossible', 'error'); } a.remove(); }
 
 // ---- Exports : Excel (CSV) et récapitulatif mensuel imprimable (PDF via impression navigateur) ----
 function exportCaisseExcel() {
