@@ -2147,7 +2147,7 @@
       <div class="nav-section" id="nav-section-ventes" onclick="toggleNavGroup(this)" role="button" tabindex="0" title="Ventes"><span class="nav-sec-icon" data-ico="cart"></span><span class="nav-sec-label">Ventes</span><span class="nav-group-arrow" data-ico="chev"></span><span class="nav-dot"></span></div>
       <div class="nav-group-body" data-label="Ventes">
         <div class="nav-item" id="nav-pos" onclick="ouvrirPOSAvecSession()" data-kw="vente encaisser caissier ticket" style="display:none"><span class="nav-label">Caisse POS</span></div>
-        <div class="nav-item" id="nav-caisse-journal" onclick="navigate('caisse')" data-kw="seances sessions tiroir encaissements"><span class="nav-label">Journal de Caisse</span></div>
+        <div class="nav-item" id="nav-caisse-journal" onclick="navigate('caisse')" data-kw="journal de caisse ventes hors caisse rattrapage saisie manuelle encaissements"><span class="nav-label">Ventes du jour</span></div>
         <div class="nav-item" id="nav-retours" onclick="navigate('retours')" data-kw="retour echange remboursement client produit defectueux ticket" style="display:none"><span class="nav-label">Retours</span></div>
         <div class="nav-item" id="nav-services" onclick="navigate('services')" data-kw="impression photocopie service numerique"><span class="nav-label">Services Numériques</span></div>
       </div>
@@ -2493,7 +2493,7 @@
 
     <!-- JOURNAL DE CAISSE (CAISSIÈRES — saisie uniquement) -->
     <div class="page" id="page-caisse">
-      <div class="alert alert-info no-print">✏️ Enregistre ici chaque vente du jour : choisis la zone, l'article, la quantité et le mode de paiement.</div>
+      <div class="alert alert-info no-print">✏️ Ventes du jour : retrouve ici les ventes d'aujourd'hui et enregistre à la main celles faites <strong>hors de la caisse POS</strong> ou à rattraper (la date peut être modifiée). La vente doit déjà être encaissée ; le stock n'est pas déduit automatiquement.</div>
 
       <div class="card">
         <div class="card-header"><h2>📅 Aujourd'hui</h2></div>
@@ -7607,7 +7607,7 @@ function appliquerFiltreNavigation(isAdmin, isGerant, isComptable, isMagasinier)
   }
 
   // Comptable externe (rôle Finance-only, READ ONLY opérationnel) : masquer les modules
-  // strictement opérationnels (Stock, Achats, Journal de Caisse) — Phase 3A Comptable Correctif
+  // strictement opérationnels (Stock, Achats, Ventes du jour) — Phase 3A Comptable Correctif
   const navOperationnels = ['nav-inventaire','nav-categories',
    'nav-section-achats','nav-fournisseurs','nav-commandes',
    'nav-section-ventes','nav-caisse-journal','nav-alertes'];
@@ -10860,7 +10860,7 @@ const pageTitles = {
   comptabilite:'Comptabilité OHADA', depenses:'Dépenses — Charges de la boutique', rapprochement:'Trésorerie — Rapprochement',
   mobilemoney:'Mobile Money — Transactions & Commissions',
   services:'Services Numériques', rentabilite:'Rentabilité Avancée',
-  caisse:'Journal de Caisse', suivicaisse:'Suivi de Caisse (Admin)',
+  caisse:'Ventes du jour', suivicaisse:'Suivi de Caisse (Admin)',
   presences:'Historique des Caisses',
   'rh-employes':'Ressources Humaines — Employés', 'rh-contrats':'Ressources Humaines — Contrats',
   'rh-presences':'Ressources Humaines — Pointages', 'rh-absences':'Ressources Humaines — Congés & Absences',
