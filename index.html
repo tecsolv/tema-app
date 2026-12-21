@@ -11042,9 +11042,9 @@ function initNavigationModerne() {
 
 const NAV_GROUP_STATE_KEY = 'tema_nav_group_state';
 
-const NAV_GROUP_MAX_OPEN = 2;
+const NAV_GROUP_MAX_OPEN = 1; // accordéon strict : un seul groupe ouvert à la fois
 
-// Menu accordéon intelligent : au plus NAV_GROUP_MAX_OPEN groupes ouverts simultanément.
+// Menu accordéon : un seul groupe ouvert à la fois (NAV_GROUP_MAX_OPEN).
 // Si l'ouverture d'un groupe dépasse la limite, le groupe ouvert le plus ancien se replie.
 function appliquerLimiteAccordeon(keyJusteOuvert) {
   if (!window._navGroupOpenOrder) window._navGroupOpenOrder = [];
