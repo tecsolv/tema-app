@@ -2493,7 +2493,7 @@
 
     <!-- JOURNAL DE CAISSE (CAISSIÈRES — saisie uniquement) -->
     <div class="page" id="page-caisse">
-      <div class="alert alert-info no-print">✏️ Ventes du jour : retrouve ici les ventes d'aujourd'hui et enregistre à la main celles faites <strong>hors de la caisse POS</strong> ou à rattraper (la date peut être modifiée). La vente doit déjà être encaissée ; le stock n'est pas déduit automatiquement.</div>
+      <div class="alert alert-info no-print">✏️ Ventes du jour : retrouve ici les ventes d'aujourd'hui et enregistre à la main celles faites <strong>hors de la caisse POS</strong> ou à rattraper (la date peut être modifiée). La vente doit déjà être encaissée. Pour un article du catalogue, le stock est déduit automatiquement.</div>
 
       <div class="card">
         <div class="card-header"><h2>📅 Aujourd'hui</h2></div>
@@ -11405,7 +11405,7 @@ function renderDashboard() {
       const mode = v.source === 'mobile_money' ? 'Commissions MM' : (v.modePaiement || 'Autres');
       modes[mode] = (modes[mode] || 0) + m;
       const c = dashCategorieVente(v, parId, parNom); canaux[c] = (canaux[c] || 0) + m;
-      if (v.source === 'pos' || v.zone === 'kiosk') {
+      if (!v.source || v.source === 'pos' || v.zone === 'kiosk') {
         const nom = v.article || v.produit || '—';
         const a = articles[nom] || (articles[nom] = { nom, qte: 0, ca: 0 });
         a.qte += v.quantite || 1; a.ca += m;
@@ -17768,14 +17768,15 @@ function rechercherArticleCaisse() {
   const saisie = document.getElementById('cs-article').value.trim();
   const infoBox = document.getElementById('cs-article-stock');
   if (!saisie) { infoBox.textContent = ''; return; }
-  const p = produits.find(x => (x.nom||'').toLowerCase() === saisie.toLowerCase());
+  const p = produits.find(x => (x.nom||'').trim().toLowerCase() === saisie.toLowerCase());
   if (p) {
     document.getElementById('cs-prix').value = p.pvente || 0;
-    infoBox.textContent = `📦 Stock disponible: ${p.stock||0} ${p.unite||''} — Réf: ${p.ref||'—'}`;
+    infoBox.textContent = `📦 Stock disponible: ${p.stock||0} ${p.unite||''} — Réf: ${p.ref||'—'} — le stock sera déduit à l'enregistrement`;
     infoBox.style.color = (p.stock||0) > 0 ? 'var(--text-muted)' : 'var(--danger,#e74c3c)';
     majMontantCaisse();
   } else {
-    infoBox.textContent = '';
+    infoBox.textContent = 'Article hors catalogue : aucun stock à déduire';
+    infoBox.style.color = 'var(--text-muted)';
   }
 }
 
@@ -17824,6 +17825,11 @@ async function ajouterVenteCaisse(event) {
   const prixUnitaire = Number(document.getElementById('cs-prix').value);
   const quantite = Number(document.getElementById('cs-quantite').value || 1);
   if (!article || !prixUnitaire || prixUnitaire <= 0) { showToast('Article et prix sont obligatoires', 'error'); return; }
+  if (!(quantite > 0) || !Number.isInteger(quantite)) { showToast('La quantité doit être un nombre entier positif', 'error'); return; }
+  const btn = event.submitter || document.querySelector('#modal-vente form button[type="submit"]');
+  if (btn) btn.disabled = true;
+  // Article du catalogue : le stock est déduit comme pour une vente de la caisse POS
+  const produit = produits.find(x => (x.nom || '').trim().toLowerCase() === article.toLowerCase());
   const data = {
     date: document.getElementById('cs-date').value || today(),
     zone: document.getElementById('cs-zone').value,
@@ -17835,17 +17841,39 @@ async function ajouterVenteCaisse(event) {
     createdBy: currentUser.label,
     createdAt: firebase.firestore.FieldValue.serverTimestamp()
   };
+  let stockDeduit = false;
   try {
+    if (produit) {
+      data.produitId = produit.id;
+      data.categorie = produit.cat || '';
+      try {
+        await decrementStockAtomic(produit.id, quantite, produit.nom);
+        stockDeduit = true;
+      } catch (errStock) {
+        if (!/Stock insuffisant/i.test(errStock && errStock.message || '')) throw errStock;
+        // Stock insuffisant : cas d'un rattrapage de vente dont le stock n'était pas à jour → l'utilisateur décide
+        if (!confirm(`${errStock.message}.\n\nEnregistrer quand même la vente SANS déduire le stock ?\n(Pensez à corriger le stock de l'article ensuite.)`)) { if (btn) btn.disabled = false; return; }
+      }
+    }
+    data.stockDeduit = stockDeduit;
     await db.collection('ventesCaisse').add(data);
     await genererEcritureVente(data); // Liaison automatique Comptabilité OHADA : Débit Trésorerie / Crédit Produits
-    consigner('Vente enregistrée (caisse)', `${ZONES_CAISSE[data.zone]?.label} — ${article} — ${FCFA(data.montant)}`);
-    showToast(`✓ Vente enregistrée — ${FCFA(data.montant)}`);
+    consigner('Vente enregistrée (caisse)', `${ZONES_CAISSE[data.zone]?.label} — ${article} × ${quantite} — ${FCFA(data.montant)}${stockDeduit ? ' — stock déduit' : ''}`);
+    showToast(`✓ Vente enregistrée — ${FCFA(data.montant)}${stockDeduit ? ' · stock mis à jour' : ''}`);
     ['cs-article','cs-prix','cs-client','cs-note'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('cs-quantite').value = 1;
+    document.getElementById('cs-article-stock').textContent = '';
     document.getElementById('caisse-montant-preview').style.display = 'none';
     closeModal('modal-vente');
     localStorage.removeItem(DRAFT_VENTE_KEY);
-  } catch (err) { showToast('Erreur: ' + err.message, 'error'); }
+  } catch (err) {
+    // La vente n'a pas pu être enregistrée : on remet le stock déduit
+    if (stockDeduit && produit) {
+      try { await db.collection('produits').doc(produit.id).update({ stock: firebase.firestore.FieldValue.increment(quantite) }); } catch (e) {}
+    }
+    console.error('ajouterVenteCaisse:', err);
+    showToast('Vente non enregistrée. Vérifiez la connexion et réessayez.', 'error');
+  } finally { if (btn) btn.disabled = false; }
 }
 
 const DRAFT_VENTE_KEY = 'tema_brouillon_vente';
@@ -17908,9 +17936,14 @@ async function supprimerVenteCaisse(id) {
   }
   if (!confirm(`Supprimer cette vente "${v.article}" (${FCFA(v.montant)}) ?`)) return;
   try {
-    await db.collection('ventesCaisse').doc(id).delete();
-    consigner('Vente supprimée (caisse)', `${v.article} — ${FCFA(v.montant)}`);
-    showToast('Vente supprimée', 'warning');
+    const batch = db.batch();
+    batch.delete(db.collection('ventesCaisse').doc(id));
+    // Vente saisie à la main avec déduction du stock : on le remet
+    const remet = v.stockDeduit === true && v.produitId;
+    if (remet) batch.update(db.collection('produits').doc(v.produitId), { stock: firebase.firestore.FieldValue.increment(v.quantite || 1), updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+    await batch.commit();
+    consigner('Vente supprimée (caisse)', `${v.article} — ${FCFA(v.montant)}${remet ? ' — stock remis' : ''}`);
+    showToast(remet ? 'Vente supprimée — stock remis' : 'Vente supprimée', 'warning');
   } catch (err) { showToast('Erreur: ' + err.message, 'error'); }
 }
 
