@@ -3808,7 +3808,16 @@
 
     <!-- MODULE RH — TABLEAU DE BORD -->
     <div class="page" id="page-rh-dashboard">
-      <div class="alert alert-info no-print">📊 Indicateurs Ressources Humaines en temps réel — effectif, statuts et contrats arrivant à échéance.</div>
+      <div class="alert alert-info no-print">📊 Indicateurs Ressources Humaines en temps réel — présences du jour, effectif, paie et contrats arrivant à échéance.</div>
+      <div class="kpi-grid" id="rh-dashboard-presence-kpis"></div>
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-header"><h2>🕑 Pointage du jour <span style="font-weight:400;color:var(--text-muted);font-size:13px" id="rh-dash-presence-date"></span></h2>
+          <span style="font-size:12px;color:var(--text-muted)">Présent(e) / absent(e) d'après le planning, les pointages et les congés</span></div>
+        <div class="card-body table-wrap">
+          <table><thead><tr><th>Employé</th><th>Poste</th><th>Prévu</th><th>Arrivée</th><th>Départ</th><th>Statut</th></tr></thead>
+          <tbody id="tbody-rh-dashboard-presence"></tbody></table>
+        </div>
+      </div>
       <div class="kpi-grid" id="rh-dashboard-kpis"></div>
       <div class="card">
         <div class="card-header"><h2>⏳ Contrats arrivant à échéance (≤ 30 jours)</h2></div>
@@ -19541,7 +19550,66 @@ function renderRHContrats() {
 }
 
 // ── Tableau de bord RH ─────────────────────────────────────
+// Situation de chaque employé actif pour une date : d'après le planning, les pointages et les absences validées.
+// statut : 'en_service' | 'termine' | 'attendu' | 'retard' | 'absent' | 'conge' | 'repos' (non planifié, ni pointé)
+function rhPresenceDuJour(dateISO, maintenantHM) {
+  const hm = s => { const m = /^(\d{1,2}):(\d{2})/.exec(s || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+  const now = hm(maintenantHM);
+  return rhEmployes.filter(e => e.statut === 'actif').map(e => {
+    const plan = rhPlanning.filter(p => p.employeId === e.id && p.date === dateISO).sort((a, b) => (a.heureDebut || '').localeCompare(b.heureDebut || ''));
+    const pt = rhPointages.filter(p => p.employeId === e.id && p.date === dateISO).sort((a, b) => (a.heureArrivee || '').localeCompare(b.heureArrivee || ''));
+    const abs = rhAbsences.find(a => a.employeId === e.id && a.statut === 'validé' && a.dateDebut <= dateISO && (a.dateFin || a.dateDebut) >= dateISO);
+    const p0 = plan[0], pl = plan[plan.length - 1], t0 = pt[0], tl = pt[pt.length - 1];
+    let statut = 'repos';
+    if (t0 && t0.heureArrivee) statut = (tl.heureDepart ? 'termine' : 'en_service');
+    else if (abs) statut = 'conge';
+    else if (p0) {
+      const debut = hm(p0.heureDebut), fin = hm(pl.heureFin);
+      if (now != null && fin != null && now > fin) statut = 'absent';
+      else if (now != null && debut != null && now >= debut + 15) statut = 'retard';
+      else statut = 'attendu';
+    }
+    return { emp: e, statut, absence: abs || null, poste: (p0 && p0.poste) || e.poste || '',
+      prevuDebut: p0 ? p0.heureDebut : '', prevuFin: pl ? pl.heureFin : '',
+      arrivee: t0 ? t0.heureArrivee : '', depart: tl ? tl.heureDepart : '' };
+  });
+}
+const RH_PRESENCE_LIBELLES = {
+  en_service: { lbl: '🟢 Présent(e) — en service', color: '#047857' }, termine: { lbl: '✅ Présent(e) — journée terminée', color: '#047857' },
+  attendu: { lbl: '⏳ Attendu(e)', color: '#64748b' }, retard: { lbl: '🟠 En retard — pas encore pointé(e)', color: '#c2410c' },
+  absent: { lbl: '🔴 Absent(e)', color: '#b91c1c' }, conge: { lbl: '🏖️ Absent(e) — congé / absence validée', color: '#b91c1c' },
+  repos: { lbl: '— Non planifié(e)', color: '#94a3b8' }
+};
+
+function renderRHPresenceDashboard() {
+  const kpis = document.getElementById('rh-dashboard-presence-kpis'); if (!kpis) return;
+  const d = new Date(); const dateISO = today();
+  const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  const rows = rhPresenceDuJour(dateISO, hm);
+  const n = st => rows.filter(r => st.includes(r.statut)).length;
+  const presents = n(['en_service', 'termine']), enService = n(['en_service']);
+  const absents = n(['absent', 'conge']), retards = n(['retard']), attendus = n(['attendu']);
+  const prevus = rows.filter(r => r.statut !== 'repos').length;
+  kpis.innerHTML = `
+    <div class="kpi-card success"><div class="kpi-icon">🟢</div><div class="kpi-info"><h3>${presents}</h3><p>Présent(e)s aujourd'hui</p><div class="trend up">${enService} en service maintenant</div></div></div>
+    <div class="kpi-card danger"><div class="kpi-icon">🔴</div><div class="kpi-info"><h3>${absents}</h3><p>Absent(e)s aujourd'hui</p><div class="trend down">Absences validées ou jamais pointé(e)s</div></div></div>
+    <div class="kpi-card accent"><div class="kpi-icon">🟠</div><div class="kpi-info"><h3>${retards}</h3><p>En retard</p><div class="trend">Heure de début dépassée, pas de pointage</div></div></div>
+    <div class="kpi-card"><div class="kpi-icon">⏳</div><div class="kpi-info"><h3>${attendus}</h3><p>Attendu(e)s plus tard</p><div class="trend">${prevus} employé(s) prévu(s) au planning ou pointé(s)</div></div></div>`;
+  const dt = document.getElementById('rh-dash-presence-date'); if (dt) dt.textContent = `— ${new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}, ${hm}`;
+  const ordre = { retard: 0, absent: 1, conge: 2, en_service: 3, attendu: 4, termine: 5, repos: 6 };
+  const tb = document.getElementById('tbody-rh-dashboard-presence');
+  if (tb) tb.innerHTML = rows.length ? rows.slice().sort((a, b) => ordre[a.statut] - ordre[b.statut] || (a.emp.nom || '').localeCompare(b.emp.nom || '')).map(r => {
+    const inf = RH_PRESENCE_LIBELLES[r.statut];
+    const prevu = r.prevuDebut ? `${escDep(r.prevuDebut)} – ${escDep(r.prevuFin || '?')}` : '—';
+    const stLbl = r.statut === 'conge' && r.absence ? `🏖️ Absent(e) — ${escDep(r.absence.type || 'absence validée')}` : inf.lbl;
+    return `<tr><td><strong>${escDep(r.emp.nom || '')} ${escDep(r.emp.prenom || '')}</strong></td><td>${escDep(r.poste) || '—'}</td><td>${prevu}</td><td>${escDep(r.arrivee) || '—'}</td><td>${escDep(r.depart) || '—'}</td><td style="color:${inf.color};font-weight:600">${stLbl}</td></tr>`;
+  }).join('') : `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px">Aucun employé actif enregistré</td></tr>`;
+}
+// Le statut dépend de l'heure : on rafraîchit chaque minute tant que le tableau de bord RH est affiché
+setInterval(() => { if (document.getElementById('page-rh-dashboard')?.classList.contains('active')) renderRHPresenceDashboard(); }, 60000);
+
 function renderRHDashboard() {
+  renderRHPresenceDashboard();
   const kpis = document.getElementById('rh-dashboard-kpis'); if (!kpis) return;
   const effectifTotal = rhEmployes.length;
   const actifs = rhEmployes.filter(e => e.statut === 'actif').length;
