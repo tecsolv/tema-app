@@ -16029,6 +16029,20 @@ function retourEligible(v) {
   return (Date.now() - dateVente.getTime()) / 86400000 <= 30;
 }
 
+// La vente a-t-elle retiré du stock ? (caisse, kiosk, ou vente hors caisse avec stock déduit)
+function venteARetireDuStock(v) { return v.source === 'pos' || v.source === 'kiosk_selfservice' || v.stockDeduit === true; }
+
+// Article du catalogue correspondant à une vente ; null s'il ne peut pas être identifié avec certitude
+function produitDeLaVente(v) {
+  const id = v.produitId || v.productId;
+  if (id) return produits.find(p => p.id === id) || null;
+  // Anciennes ventes : seul le nom est enregistré. Entre homonymes, on départage par le prix.
+  const nom = String(v.article || '').trim().toLowerCase();
+  let trouves = produits.filter(p => String(p.nom || '').trim().toLowerCase() === nom);
+  if (trouves.length > 1) trouves = trouves.filter(p => (p.pvente||p.prix||0) === v.prixUnitaire);
+  return trouves.length === 1 ? trouves[0] : null;
+}
+
 function ouvrirRetourArticle(venteId) {
   const v = ventesCaisse.find(x => x.id === venteId);
   if (!v) return showToast('Vente introuvable', 'error');
@@ -16061,9 +16075,10 @@ async function retourPasserEtape2() {
   const montantRetour = qte * prix;
   document.getElementById('retour-montant-info').textContent = `Montant concerné : ${FCFA(montantRetour)} (${qte} × ${FCFA(prix)})`;
   let stock2Dispo = false;
-  if (v.productId) {
+  const vendu = produitDeLaVente(v);
+  if (vendu) {
     try {
-      const snap = await db.collection('produits').doc(v.productId).get();
+      const snap = await db.collection('produits').doc(vendu.id).get();
       _retourStockDisp = snap.exists ? (snap.data().stock || 0) : 0;
       stock2Dispo = _retourStockDisp > 0;
     } catch(e) { _retourStockDisp = 0; }
@@ -16086,7 +16101,7 @@ async function retourPasserEtape2() {
       <div style="font-size:12px;color:var(--text-muted)">Choisir un article de remplacement (différentiel calculé)</div></div>
     </label>`;
   const sel = document.getElementById('retour-cas3-produit');
-  const prodsDisp = produits.filter(p => p.type !== 'service' && p.id !== v.productId && (p.stock || 0) > 0);
+  const prodsDisp = produits.filter(p => p.type !== 'service' && p.id !== vendu?.id && (p.stock || 0) > 0);
   sel.innerHTML = '<option value="">— Sélectionner —</option>' +
     prodsDisp.map(p => `<option value="${p.id}" data-prix="${p.prix||0}">${p.nom} — ${FCFA(p.prix||0)} (stock: ${p.stock})</option>`).join('');
   document.getElementById('retour-cas3-article').style.display = 'none';
@@ -16144,6 +16159,7 @@ function retourPasserEtape3() {
     else if (diff < 0) html += `<div><strong style="color:#dc2626">Différentiel à rembourser : ${FCFA(-diff)}</strong></div>`;
     else html += `<div>Valeur identique — aucun différentiel</div>`;
   }
+  if (venteARetireDuStock(v) && !produitDeLaVente(v)) html += `<div style="margin-top:6px;color:#b45309;font-weight:700">⚠️ Article non retrouvé au catalogue : corrigez son stock à la main après le retour.</div>`;
   if (motif) html += `<div style="margin-top:4px"><strong>Motif :</strong> ${motif}</div>`;
   html += '</div>';
   document.getElementById('retour-recap').innerHTML = html;
@@ -16160,12 +16176,14 @@ async function confirmerRetour() {
   const motif = document.getElementById('retour-motif').value.trim();
   const prix = v.prixUnitaire || (v.montant / (v.quantite || 1));
   const montantRetour = qte * prix;
+  const vendu = produitDeLaVente(v);
+  const remettre = vendu && venteARetireDuStock(v);
   try {
     const batch = db.batch();
     // 1. Enregistrement retour
     batch.set(db.collection('returns').doc(), {
       venteId: v.id, ticketNum: v.ticketNum || null,
-      article: v.article, productId: v.productId || null,
+      article: v.article, productId: vendu?.id || null,
       numSerie: v.numSerie || null,
       quantiteRetournee: qte, montantRetourne: montantRetour,
       typeRetour: _retourCas,
@@ -16180,19 +16198,20 @@ async function confirmerRetour() {
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
     // 2. Marquer la vente comme retournée
-    batch.update(db.collection('ventesCaisse').doc(v.id), { retourne: true });
-    // 3. Réintégration stock article retourné
-    if (v.productId) {
-      batch.update(db.collection('produits').doc(v.productId), {
+    batch.update(db.collection('ventesCaisse').doc(v.id), { retourne: true, stockRemis: remettre ? qte - (_retourCas === 'cas2' ? 1 : 0) : 0 });
+    // 3. Réintégration stock article retourné (et sortie de l'unité donnée en échange du même article)
+    if (remettre) {
+      batch.update(db.collection('produits').doc(vendu.id), {
         stock: firebase.firestore.FieldValue.increment(qte)
       });
+      if (_retourCas === 'cas2') {
+        batch.update(db.collection('produits').doc(vendu.id), {
+          stock: firebase.firestore.FieldValue.increment(-1)
+        });
+      }
     }
-    // 3b. Sortie stock échange
-    if (_retourCas === 'cas2' && v.productId) {
-      batch.update(db.collection('produits').doc(v.productId), {
-        stock: firebase.firestore.FieldValue.increment(-1)
-      });
-    } else if (_retourCas === 'cas3' && _retourCas3Prod?.id) {
+    // 3b. Sortie stock échange autre article
+    if (_retourCas === 'cas3' && _retourCas3Prod?.id) {
       batch.update(db.collection('produits').doc(_retourCas3Prod.id), {
         stock: firebase.firestore.FieldValue.increment(-1)
       });
@@ -18118,8 +18137,9 @@ async function supprimerVenteCaisse(id) {
     const batch = db.batch();
     batch.delete(db.collection('ventesCaisse').doc(id));
     // Vente saisie à la main avec déduction du stock : on le remet
-    const remet = v.stockDeduit === true && v.produitId;
-    if (remet) batch.update(db.collection('produits').doc(v.produitId), { stock: firebase.firestore.FieldValue.increment(v.quantite || 1), updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+    const aRemettre = (v.quantite || 1) - (v.stockRemis || 0);
+    const remet = v.stockDeduit === true && v.produitId && aRemettre > 0;
+    if (remet) batch.update(db.collection('produits').doc(v.produitId), { stock: firebase.firestore.FieldValue.increment(aRemettre), updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
     await batch.commit();
     consigner('Vente supprimée (caisse)', `${v.article} — ${FCFA(v.montant)}${remet ? ' — stock remis' : ''}`);
     showToast(remet ? 'Vente supprimée — stock remis' : 'Vente supprimée', 'warning');
