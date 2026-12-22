@@ -8085,7 +8085,7 @@ function renderGrilleProduits() {
         + `<span style="display:none;font-size:36px">${emoji}</span>`
       : `<div class="product-emoji">${emoji}</div>`;
     return `<div class="product-card${outOfStock?' out-of-stock':''}"
-      onclick="${outOfStock?`showToast('🚫 Rupture de stock — article non disponible','error')`:`ajouterAuPanier('${p.id}')`}"
+      onclick="${outOfStock?`showToast('🚫 Rupture de stock — article non disponible','error')`:`clicProduit('${p.id}')`}"
       title="${p.nom} — Stock: ${stock} | Prix achat: ${posF0(p.pachat||0)} F | Prix vente: ${posF0(prixAff)} F">
       ${imgEl}
       <div class="product-name">${p.nom||'—'}</div>
@@ -8146,15 +8146,24 @@ function handleBarcodeScan(e) {
   }
 }
 
-function ajouterAuPanier(id) {
+// Quantité d'un article déjà au panier, toutes lignes confondues (avec et sans n° de série)
+function qteAuPanier(id) { return posPanier.reduce((n, i) => n + (i.id === id && !i.serviceType ? i.qte : 0), 0); }
+
+// Clic sur une tuile : ajout direct. Si l'article vient d'être cherché dans la barre de recherche, on demande le n° de série.
+function clicProduit(id) {
+  const recherche = (document.getElementById('prod-search')?.value || '').trim();
+  ajouterAuPanier(id, { sansSerie: !recherche });
+}
+
+function ajouterAuPanier(id, { sansSerie = false } = {}) {
   if (!posSessionActive) { showToast('⚠️ Aucune session de caisse active — reconnectez-vous', 'error'); forcerSelectionCaisse(); return; }
   const p = produits.find(x => x.id === id);
   if (!p) return;
   if ((p.stock||0) <= 0) { showToast('🚫 Rupture de stock — article non disponible', 'error'); return; }
-  if (p.serialise) { ouvrirModalNumSerie(id); return; }
-  const exist = posPanier.find(item => item.id === id && !item.serviceType);
+  if (qteAuPanier(id) >= (p.stock||0)) { showToast('Stock insuffisant', 'error'); return; }
+  if (p.serialise && !sansSerie) { ouvrirModalNumSerie(id); return; }
+  const exist = posPanier.find(item => item.id === id && !item.serviceType && !item.numSerie);
   if (exist) {
-    if ((p.stock||0) > 0 && exist.qte >= (p.stock||0)) { showToast('Stock insuffisant', 'error'); return; }
     exist.qte++; exist.total = exist.qte * exist.prix;
   } else {
     const prix = p.pvente||p.prix||0;
@@ -8176,6 +8185,7 @@ function confirmerNumSerie() {
   if (!sn) { showToast('Veuillez saisir ou scanner le numéro de série', 'error'); return; }
   const p = produits.find(x => x.id === id);
   if (!p) return;
+  if (qteAuPanier(id) >= (p.stock||0)) { showToast('Stock insuffisant', 'error'); return; }
   const prix = p.pvente||p.prix||0;
   posPanier.push({id, nom:p.nom, prix, qte:1, total:prix, cat:p.cat||'', codeBarre:p.codeBarre||'', numSerie:sn});
   closeModal('modal-pos-numserie');
@@ -8427,7 +8437,8 @@ function changerQte(idx, delta) {
   const nq=item.qte+delta;
   if (nq<=0) { supprimerLigne(idx); return; }
   const prod=produits.find(p=>p.id===item.id);
-  if (prod && nq>(prod.stock||0) && !item.serviceType) { showToast('Stock insuffisant','error'); return; }
+  if (prod && delta>0 && !item.serviceType && qteAuPanier(item.id)+delta>(prod.stock||0)) { showToast('Stock insuffisant','error'); return; }
+  if (item.numSerie && delta>0) { ouvrirModalNumSerie(item.id); return; }  // un n° de série = une seule unité
   item.qte=nq; item.total=nq*item.prix; renderPanier();
 }
 
