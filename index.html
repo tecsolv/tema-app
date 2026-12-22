@@ -8105,9 +8105,11 @@ function validerRechercheProduit(e) {
             || produits.find(p => String(p.ref||'').trim().toLowerCase() === code);
   if (!prod) return;
   e.preventDefault();
+  // Un lecteur tape tout le code d'un trait ; une saisie au clavier ne reste pas dans le tampon
+  const scanne = code.length > 3 && posBarcodeBuffer.trim().toLowerCase() === code;
   posBarcodeBuffer = '';
   inp.value = '';
-  ajouterAuPanier(prod.id);
+  ajouterAuPanier(prod.id, { sansSerie: scanne });
   filtrerProduits();
 }
 
@@ -8130,7 +8132,7 @@ function handleBarcodeScan(e) {
     let prod = produits.find(p => String(p.codeBarre||'').trim().toLowerCase() === codeN);
     if (!prod) prod = produits.find(p => String(p.ref||'').trim().toLowerCase() === codeN);
     if (prod) {
-      ajouterAuPanier(prod.id);
+      ajouterAuPanier(prod.id, { sansSerie: true });
       showToast('✅ ' + prod.nom + ' — Scanné');
     } else {
       showToast('Code non trouvé : ' + code, 'error');
@@ -8149,7 +8151,7 @@ function handleBarcodeScan(e) {
 // Quantité d'un article déjà au panier, toutes lignes confondues (avec et sans n° de série)
 function qteAuPanier(id) { return posPanier.reduce((n, i) => n + (i.id === id && !i.serviceType ? i.qte : 0), 0); }
 
-// Clic sur une tuile : ajout direct. Si l'article vient d'être cherché dans la barre de recherche, on demande le n° de série.
+// Clic ou scan : ajout direct. Si l'article vient d'être cherché au clavier dans la barre de recherche, on demande le n° de série.
 function clicProduit(id) {
   const recherche = (document.getElementById('prod-search')?.value || '').trim();
   ajouterAuPanier(id, { sansSerie: !recherche });
