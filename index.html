@@ -302,6 +302,7 @@
   .progress-fill { height: 100%; border-radius: 10px; }
 
   .toast { position: fixed; bottom: 22px; right: 22px; background: var(--text); color: #fff; padding: 11px 18px; border-radius: 10px; z-index: 9999; font-size: 13px; font-weight: 500; box-shadow: 0 4px 20px rgba(0,0,0,0.25); display: none; }
+  @media print { .toast { display: none !important; } }
   .toast.success { background: var(--success); }
   .toast.error { background: var(--danger); }
   .toast.warning { background: var(--warning); color: #333; }
@@ -4043,7 +4044,7 @@
 </div>
 
 <!-- TOAST -->
-<div class="toast" id="toast"></div>
+
 
 <!-- MODAL: Import Inventaire CSV -->
 <div class="modal-overlay" id="modal-import-inventaire">
@@ -5393,6 +5394,9 @@
 </div>
 
 <!-- POS MODAL: Club TeMa Family — Checkout fidélité (avant paiement) -->
+<!-- Messages flottants : hors de tout écran, pour être visibles aussi à la caisse -->
+<div class="toast" id="toast"></div>
+
 <div class="pos-modal-overlay" id="modal-loyalty-checkout">
   <div class="pos-modal-box" style="max-width:440px">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
@@ -7916,7 +7920,7 @@ function renderClientsLecture() {
   const q = (document.getElementById('clients-lecture-q')?.value || '').toLowerCase().trim();
   const qNum = q.replace(/\D/g, '');
   const nomDe = c => `${c.firstName || ''} ${c.lastName || ''}`.trim();
-  const liste = loyaltyCustomers.filter(c => !q || nomDe(c).toLowerCase().includes(q) || (qNum && String(c.phone || '').replace(/\D/g, '').includes(qNum)))
+  const liste = loyaltyCustomers.filter(c => !q || nomDe(c).toLowerCase().includes(q) || (qNum && telAffiche(c.phone).replace(/\D/g, '').includes(qNum)))
     .sort((a, b) => nomDe(a).localeCompare(nomDe(b)));
   const box = document.getElementById('clients-lecture-liste'); if (!box) return;
   const MAX = 150;
@@ -7924,12 +7928,12 @@ function renderClientsLecture() {
   const td = (h, style) => `<td style="padding:9px 10px;border-bottom:1px solid #eef2f6;white-space:nowrap;${style || ''}">${h}</td>`;
   const lignes = liste.slice(0, MAX).map(c => {
     const t = TIERS[getTier(c.stars || 0, c.totalVisits || 0)];
-    const tel = String(c.phone || '').trim();
+    const tel = c.phone ? telAffiche(c.phone) : '';
     const bons = (c.vouchers || []).filter(v => !v.used && v.value > 0).length;
     const visite = formatTimestamp(c.lastPurchase).split(' | ')[0];
     return '<tr>'
       + td(escDep(nomDe(c) || '—'), 'font-weight:700;color:#1a1e2e;white-space:normal')
-      + td(tel ? `<a href="tel:${escDep(tel.replace(/[^\d+]/g, ''))}" style="font-weight:700;color:#1d4ed8;text-decoration:none">📞 ${escDep(tel)}</a>` : '—')
+      + td(tel ? `<a href="tel:${escDep(tel.replace(/[^\d+]/g, ''))}" style="font-weight:700;color:#1d4ed8;text-decoration:none">📞 ${escDep(tel)}</a>${telAlerte(c.phone)}` : '—')
       + td(`<span style="background:${t.color};color:#fff;border-radius:10px;padding:2px 10px;font-size:11px;font-weight:700">${t.emoji} ${t.name}</span>`)
       + td(`⭐ ${(c.stars || 0).toLocaleString('fr-FR')}`, 'font-weight:700')
       + td(visite, 'color:#64748b')
@@ -8782,13 +8786,25 @@ const STAR_REWARDS = [
 ];
 
 // ── Utilitaires ─────────────────────────────────────────────
+// ── Numéros de Côte d'Ivoire : +225 suivi de 10 chiffres (le « 0 » de 01, 05, 07 en fait partie) ──
+function sansIndicatif(raw) {
+  let d=String(raw||'').replace(/\D/g,'');
+  if(d.startsWith('00225')) d=d.slice(5);
+  else if(d.startsWith('225') && d.length>10) d=d.slice(3);
+  return d;
+}
 function normalizePhone(raw) {
-  const d=raw.replace(/\D/g,'');
-  if(d.startsWith('225'))          return '+'+d;
-  if(d.startsWith('0')&&d.length===10) return '+225'+d.slice(1);
-  if(d.length===9)                 return '+225'+d;
+  let d=sansIndicatif(raw);
+  // Fiches enregistrées avant le 22/12/2026 : le « 0 » des mobiles avait été supprimé
+  if(d.length===9 && /^[157]/.test(d)) d='0'+d;
   return '+225'+d;
 }
+function telValide(phone) { return /^\+225\d{10}$/.test(normalizePhone(phone)); }
+function telAffiche(phone) { return phone ? normalizePhone(phone) : '—'; }
+function telAlerte(phone) { return phone && !telValide(phone) ? ' <span title="Numéro incomplet : à corriger" style="color:#d97706">⚠️</span>' : ''; }
+// Recherche un membre sous le numéro actuel, ou sous l'ancienne écriture sans le « 0 »
+function ecrituresTel(phone) { return phone.startsWith('+2250') ? [phone, '+225'+phone.slice(5)] : [phone]; }
+function erreurNumero(chiffres) { showToast(`❌ Numéro incorrect : 10 chiffres obligatoires (ex : 07 00 00 00 00). Saisi : ${chiffres}.`, 'error'); }
 function calculateStars(amount) { return Math.floor((amount||0)/500); }
 function getTier(stars, visits) {
   const s=stars||0, v=visits||0;
@@ -8821,8 +8837,10 @@ function renderLoyaltyCheckout(phase) {
       <div style="margin-bottom:12px">
         <input type="tel" id="loyalty-phone-input"
           placeholder="Numéro de téléphone (ex : 07 00 00 00 00)"
-          maxlength="12"
+          maxlength="20" inputmode="tel"
           oninput="onPhoneInput(this.value)"
+          onchange="verifierNumeroSaisi()"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();verifierNumeroSaisi();}"
           style="width:100%;padding:13px;border:2px solid var(--border);border-radius:10px;font-size:15px;box-sizing:border-box;outline:none">
       </div>
       <div id="loyalty-checkout-status" style="font-size:13px;color:#64748b;margin-bottom:16px;min-height:18px">
@@ -8870,23 +8888,34 @@ function renderLoyaltyCheckout(phase) {
 
 function onPhoneInput(rawValue) {
   clearTimeout(_phoneTimer);
-  const digits=rawValue.replace(/\D/g,'');
+  const digits=sansIndicatif(rawValue);
   const statusEl=document.getElementById('loyalty-checkout-status');
-  if(digits.length<9) {
-    if(statusEl) statusEl.textContent=digits.length?'Continuez à saisir...':'Saisissez votre numéro pour appliquer vos avantages membres';
+  if(digits.length!==10) {
+    if(statusEl) statusEl.textContent=!digits.length?'Saisissez votre numéro pour appliquer vos avantages membres'
+      :digits.length<10?`Continuez à saisir... (${digits.length}/10 chiffres)`:`⚠️ ${digits.length} chiffres : il en faut 10`;
+    if(digits.length>10) erreurNumero(digits.length);
+    else if(digits.length) _phoneTimer=setTimeout(verifierNumeroSaisi,2500);   // saisie arrêtée en route
     return;
   }
   if(statusEl) statusEl.innerHTML='<span style="color:#94a3b8">🔍 Recherche en cours...</span>';
   _phoneTimer=setTimeout(()=>lookupCustomer(digits),400);
 }
 
+// Message flottant si la saisie est laissée incomplète (Entrée, sortie du champ, pause)
+function verifierNumeroSaisi() {
+  const champ=document.getElementById('loyalty-phone-input');
+  if(!champ||!document.getElementById('modal-loyalty-checkout')?.classList.contains('open')) return;
+  const n=sansIndicatif(champ.value).length;
+  if(n&&n!==10) erreurNumero(n);
+}
+
 async function lookupCustomer(rawDigits) {
   const phone=normalizePhone(rawDigits);
   const statusEl=document.getElementById('loyalty-checkout-status');
   try {
-    const local=loyaltyCustomers.find(c=>(c.phone||'')===phone);
+    const local=loyaltyCustomers.find(c=>c.phone&&normalizePhone(c.phone)===phone);
     if(local){openLoyaltySession(local);return;}
-    const snap=await db.collection('customers').where('phone','==',phone).limit(1).get();
+    const snap=await db.collection('customers').where('phone','in',ecrituresTel(phone)).limit(1).get();
     if(snap.empty){handleNewCustomer(phone);}
     else{openLoyaltySession({id:snap.docs[0].id,...snap.docs[0].data()});}
   } catch(e) {
@@ -8984,7 +9013,7 @@ function removeVoucher() {
   renderLoyaltyCheckout('active');
 }
 
-function skipLoyalty(){closePosModal('modal-loyalty-checkout');ouvrirModalPaiement();}
+function skipLoyalty(){clearTimeout(_phoneTimer);closePosModal('modal-loyalty-checkout');ouvrirModalPaiement();}
 function proceedToPayment(){closePosModal('modal-loyalty-checkout');ouvrirModalPaiement();}
 function removeLoyaltySession(){resetLoyaltySession();renderLoyaltyCheckout('phone');}
 
@@ -8998,18 +9027,19 @@ async function createLoyaltyCustomer() {
   const lastName=(document.getElementById('loyalty-new-nom')?.value||'').trim();
   const phone=document.getElementById('loyalty-new-phone-val')?.value||'';
   if(!firstName||!lastName){showToast('Prénom et nom requis','error');return;}
+  if(!telValide(phone)){erreurNumero(sansIndicatif(phone).length);return;}
   if(_creationMembreEnCours) return;           // anti double-clic
   _creationMembreEnCours=true;
   const btn=document.getElementById('loyalty-create-btn');
   if(btn){btn.disabled=true;btn.textContent='⏳ Création…';}
-  const data={phone,phoneRaw:phone.replace('+225','0'),firstName,lastName,
+  const data={phone,phoneRaw:phone.slice(4),firstName,lastName,
     stars:0,tier:'club',totalSpent:0,totalSaved:0,totalVisits:0,vouchers:[],receipts:[],
     createdAt:firebase.firestore.FieldValue.serverTimestamp(),lastPurchase:null};
   try{
     // Un numéro = un seul membre : on réutilise la fiche existante si elle est déjà là
-    const existantLocal=loyaltyCustomers.find(c=>(c.phone||'')===phone);
+    const existantLocal=loyaltyCustomers.find(c=>c.phone&&normalizePhone(c.phone)===phone);
     if(existantLocal){openLoyaltySession(existantLocal);showToast(`Ce numéro est déjà membre (${existantLocal.firstName||''} ${existantLocal.lastName||''})`,'warning');return;}
-    const snap=await db.collection('customers').where('phone','==',phone).limit(1).get();
+    const snap=await db.collection('customers').where('phone','in',ecrituresTel(phone)).limit(1).get();
     if(!snap.empty){openLoyaltySession({id:snap.docs[0].id,...snap.docs[0].data()});showToast('Ce numéro est déjà membre','warning');return;}
     // Identifiant dérivé du numéro + transaction : même 2 créations simultanées ne donnent qu'une fiche
     const ref=db.collection('customers').doc('m_'+phone.replace(/\D/g,''));
@@ -9051,6 +9081,42 @@ function doublonsMembres(){
     tri.slice(1).forEach(c=>{(membreAActivite(c)?aVerifier:aSupprimer).push({...c,_garde:garde,_phone:phone});});
   });
   return {aSupprimer,aVerifier};
+}
+async function corrigerNumerosMembres(){
+  if(!estGerantOuAdmin()){showToast('Action réservée à l\'Admin et au Gérant','error');return;}
+  const nom=c=>`${c.firstName||''} ${c.lastName||''}`.trim();
+  const aCorriger=loyaltyCustomers.filter(c=>c.phone&&telValide(c.phone)&&c.phone!==normalizePhone(c.phone));
+  const aVerifier=loyaltyCustomers.filter(c=>c.phone&&!telValide(c.phone));
+  const reste=aVerifier.length?`\n\nÀ corriger à la main (numéro incomplet ou incorrect) :\n`+aVerifier.slice(0,10).map(c=>`• ${nom(c)} — ${c.phone}`).join('\n'):'';
+  if(!aCorriger.length){alert('Aucun numéro à corriger automatiquement.'+reste);return;}
+  if(!confirm(`${aCorriger.length} numéro(s) vont être corrigés (ajout du « 0 ») :\n\n`+aCorriger.slice(0,15).map(c=>`• ${nom(c)} : ${c.phone} → ${normalizePhone(c.phone)}`).join('\n')+(aCorriger.length>15?`\n… et ${aCorriger.length-15} autre(s)`:'')+reste)) return;
+  try{
+    for(let i=0;i<aCorriger.length;i+=400){
+      const batch=db.batch();
+      aCorriger.slice(i,i+400).forEach(c=>{const phone=normalizePhone(c.phone);batch.update(db.collection('customers').doc(c.id),{phone,phoneRaw:phone.slice(4)});});
+      await batch.commit();
+    }
+    consigner('Numéros membres corrigés',`${aCorriger.length} numéro(s) Club TeMa Family complété(s) à 10 chiffres`);
+    showToast(`${aCorriger.length} numéro(s) corrigé(s) ✓`,'success');
+  }catch(err){console.error('corrigerNumerosMembres:',err);showToast('Correction non enregistrée. Vérifiez la connexion et réessayez.','error');}
+}
+async function modifierNumeroMembre(id){
+  if(!estGerantOuAdmin()) return;
+  const c=loyaltyCustomers.find(m=>m.id===id); if(!c) return;
+  const saisie=prompt(`Nouveau numéro de ${c.firstName||''} ${c.lastName||''} (10 chiffres, sans +225) :`, sansIndicatif(c.phone));
+  if(saisie===null) return;
+  const chiffres=sansIndicatif(saisie);
+  if(chiffres.length!==10){erreurNumero(chiffres.length);return;}
+  const phone='+225'+chiffres;
+  const autre=loyaltyCustomers.find(m=>m.id!==id&&m.phone&&normalizePhone(m.phone)===phone);
+  if(autre){showToast(`Ce numéro appartient déjà à ${autre.firstName||''} ${autre.lastName||''}`,'error');return;}
+  try{
+    await db.collection('customers').doc(id).update({phone,phoneRaw:chiffres});
+    consigner('Numéro membre modifié',`${c.firstName||''} ${c.lastName||''} : ${c.phone||'—'} → ${phone}`);
+    c.phone=phone;
+    openLoyaltyMemberModal(id);
+    showToast('Numéro mis à jour ✓','success');
+  }catch(err){console.error('modifierNumeroMembre:',err);showToast('Numéro non enregistré. Vérifiez la connexion et réessayez.','error');}
 }
 async function nettoyerDoublonsMembres(){
   if(!estGerantOuAdmin()){showToast('Action réservée à l\'Admin et au Gérant','error');return;}
@@ -9349,7 +9415,7 @@ function renderClubTema() {
   const bonsUses=allV.filter(v=>v.used&&v.value>0).length;
   const searchVal=(document.getElementById('club-search')?.value||'').toLowerCase();
   const filtered=searchVal
-    ? loyaltyCustomers.filter(c=>`${c.firstName||''} ${c.lastName||''} ${c.phone||''}`.toLowerCase().includes(searchVal))
+    ? loyaltyCustomers.filter(c=>`${c.firstName||''} ${c.lastName||''} ${c.phone||''} ${telAffiche(c.phone)}`.toLowerCase().includes(searchVal))
     : [...loyaltyCustomers];
   const sorted=filtered.sort((a,b)=>(b.stars||0)-(a.stars||0));
   const mpHTML=memberPrices.length?memberPrices.map(mp=>{
@@ -9395,6 +9461,7 @@ function renderClubTema() {
           <button onclick="saveStoreConfig()" style="padding:9px 20px;background:var(--primary);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">💾 Enregistrer les infos boutique</button>
           <button onclick="migrerClientsExistants()" style="padding:9px 16px;background:#f1f5f9;border:1px solid var(--border);border-radius:8px;font-size:12px;cursor:pointer;color:#475569">🔧 Migrer membres (totalVisits)</button>
           <button onclick="nettoyerDoublonsMembres()" style="padding:9px 16px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;font-size:12px;cursor:pointer;color:#b91c1c">🧹 Nettoyer les doublons de membres</button>
+          <button onclick="corrigerNumerosMembres()" style="padding:9px 16px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;font-size:12px;cursor:pointer;color:#1d4ed8">📞 Corriger les numéros</button>
         </div>
       </div>
     </details>
@@ -9435,7 +9502,7 @@ function renderClubTema() {
           const vDispo=(c.vouchers||[]).filter(v=>!v.used&&v.value>0).length;
           return `<tr>
             <td>${c.firstName||''} ${c.lastName||''}</td>
-            <td>${c.phone||'—'}</td>
+            <td style="white-space:nowrap">${telAffiche(c.phone)}${telAlerte(c.phone)}</td>
             <td><span style="background:${t.color};color:#fff;border-radius:10px;padding:2px 10px;font-size:11px;font-weight:700">${t.emoji} ${t.name}</span></td>
             <td style="font-weight:700;color:var(--primary)">⭐ ${(c.stars||0).toLocaleString('fr-FR')}</td>
             <td>${posF(c.totalSpent||0)}</td>
@@ -9481,7 +9548,8 @@ function openLoyaltyMemberModal(id) {
       <div style="display:inline-block;background:${t.color};color:#fff;border-radius:12px;padding:3px 14px;font-size:12px;font-weight:700;margin-top:6px">${t.emoji} ${t.name}</div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px;font-size:13px">
-      <div style="background:#f8fafc;border-radius:8px;padding:9px"><div style="color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">Téléphone</div><div style="font-weight:700">${c.phone||'—'}</div></div>
+      <div style="background:#f8fafc;border-radius:8px;padding:9px"><div style="color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">Téléphone</div><div style="font-weight:700">${telAffiche(c.phone)}${telAlerte(c.phone)}</div>
+        ${estGerantOuAdmin()?`<button type="button" onclick="modifierNumeroMembre('${c.id}')" style="margin-top:5px;padding:3px 8px;border:1px solid var(--border);background:#fff;border-radius:6px;font-size:11px;cursor:pointer">✏️ Modifier le numéro</button>`:''}</div>
       <div style="background:#f8fafc;border-radius:8px;padding:9px"><div style="color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">Visites</div><div style="font-weight:700">🛒 ${visits.toLocaleString('fr-FR')}</div></div>
       <div style="background:#f8fafc;border-radius:8px;padding:9px"><div style="color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">Étoiles</div><div style="font-weight:700;color:var(--primary)">⭐ ${stars.toLocaleString('fr-FR')}</div></div>
       <div style="background:#f8fafc;border-radius:8px;padding:9px"><div style="color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">Dépensé / Économisé</div><div style="font-weight:700">${posF(c.totalSpent||0)} / <span style="color:#16a34a">${posF(c.totalSaved||0)}</span></div></div>
