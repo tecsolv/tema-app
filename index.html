@@ -4404,6 +4404,16 @@
           </select>
         </div>
       </div>
+      <div class="form-group" id="cpt-rolessup-group">
+        <label>➕ Rôles supplémentaires <span style="text-transform:none;font-weight:400">(s'ajoutent au rôle principal, avec le même identifiant)</span></label>
+        <div class="cpt-perms-grid">
+          <label class="cpt-perm-item"><input type="checkbox" class="cpt-rolesup" value="Caissier(ère)"> Caissier(ère) — vendre à la caisse</label>
+          <label class="cpt-perm-item"><input type="checkbox" class="cpt-rolesup" value="Magasinier(ère)"> Magasinier(ère) — stock</label>
+          <label class="cpt-perm-item"><input type="checkbox" class="cpt-rolesup" value="Gérant(e)"> Gérant(e) — gestion de la boutique</label>
+          <label class="cpt-perm-item"><input type="checkbox" class="cpt-rolesup" value="Comptable"> Comptable — finances</label>
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:6px">Le changement s'applique à la prochaine connexion de l'employé.</div>
+      </div>
       <div class="form-group" id="cpt-pass-group">
         <label>Mot de passe initial * <span style="text-transform:none;font-weight:400">(8 caractères min., l'employé ne pourra pas le changer lui-même)</span></label>
         <div style="position:relative">
@@ -6181,6 +6191,15 @@ let posSessionActive = null;  // session_caisse active
 let caisses = [];              // registre des postes de caisse physiques
 let sessionsCaisseAll = [];    // toutes les sessions (Gérant/Admin — Suivi des présences)
 let auditCaisses = [];         // journal d'audit des caisses (Gérant/Admin)
+// ── Cumul de rôles : un compte garde son rôle principal et peut recevoir des rôles en plus ──
+const ROLES_CUMULABLES = ['Caissier(ère)', 'Magasinier(ère)', 'Gérant(e)', 'Comptable'];
+function rolesSupDe(u) { return u.role === 'Kiosk' ? [] : (u.rolesSup || []).filter(r => ROLES_CUMULABLES.includes(r) && r !== u.role); }
+function rolesDuCompte(u) { return [u.role, ...rolesSupDe(u)].join(' + '); }
+function aRoleDeVente() { return /caissier|caissière|vendeur/i.test(currentUser?.role || ''); }
+function aEspaceGestion() { return estGerantOuAdmin() || /comptable|magasinier/i.test(currentUser?.role || ''); }
+// Comptable sans autre fonction dans la boutique : finances et lecture seule sur l'opérationnel
+function comptableSeul() { return isComptableReel() && !estGerantOuAdmin() && !aRoleDeVente() && !/magasinier/i.test(currentUser.role); }
+
 function estGerantOuAdmin() {
   if (!currentUser) return false;
   if (currentUser.isAdmin) return true;
@@ -6192,7 +6211,7 @@ function estGerantOuAdmin() {
 // ne doit jamais pouvoir accéder à l'ERP / aux pages métier (Admin, Comptabilité, RH, etc.)
 function caissierSansCaisseSelectionnee() {
   if (!currentUser) return false;
-  if (estGerantOuAdmin()) return false;
+  if (aEspaceGestion()) return false;
   const role = (currentUser.role || '').toLowerCase();
   const isComptable = role.includes('comptable');
   const isCaissier = !isComptable && (role.includes('caissier') || role.includes('vendeur') || role.includes('caissière'));
@@ -6427,7 +6446,7 @@ async function seConnecter() {
     if (u.status === 'inactive') { showLoginError('⏸ Ce compte est désactivé. Contactez l\'administrateur.'); resetLoginBtn(); return; }
 
     currentUser = {
-      id: userDoc.id, nom: u.nom, role: u.role, username: u.username,
+      id: userDoc.id, nom: u.nom, role: rolesDuCompte(u), username: u.username,
       isAdmin: !!u.isAdmin, permissions: u.permissions || null,
       label: u.nom?.includes(`(${u.role})`) ? u.nom : `${u.nom} (${u.role})`
     };
@@ -7528,10 +7547,11 @@ function afficherApp() {
   const isGerant = role.includes('gérant') || role.includes('gerant') || isAdmin;
   const isComptable = role.includes('comptable') || isAdmin;
   const isKiosk    = role.includes('kiosk');
-  const isCaissier = !isAdmin && !isGerant && !isComptable && !isKiosk &&
-    (role.includes('caissier') || role.includes('vendeur') || role.includes('caissière'));
-  const isDigital = !isAdmin && !isGerant && !isComptable && !isCaissier && !isKiosk && role.includes('digital');
-  const isMagasinier = !isAdmin && !isGerant && !isComptable && !isCaissier && !isDigital && !isKiosk && role.includes('magasinier');
+  const vend = role.includes('caissier') || role.includes('vendeur') || role.includes('caissière');
+  const stocke = role.includes('magasinier');
+  const isCaissier = !isAdmin && !isGerant && !isComptable && !isKiosk && !stocke && !role.includes('digital') && vend;
+  const isDigital = !isAdmin && !isGerant && !isComptable && !isCaissier && !isKiosk && !stocke && role.includes('digital');
+  const isMagasinier = !isAdmin && !isGerant && !isComptable && !isCaissier && !isDigital && !isKiosk && !vend && stocke;
 
   // Compte dédié tablette kiosk → lancer directement le mode Self-Service
   if (isKiosk) {
@@ -7663,8 +7683,8 @@ function appliquerFiltreNavigation(isAdmin, isGerant, isComptable, isMagasinier)
     document.getElementById('nav-club-tema').style.display = 'flex';
   }
 
-  // Accès POS : Admin et Gérant (Phase P3A-Correctif — via session caisse réelle)
-  if (isAdmin || isGerant) {
+  // Accès POS : Admin, Gérant, et tout compte qui a aussi le rôle de vente
+  if (isAdmin || isGerant || aRoleDeVente()) {
     document.getElementById('nav-pos').style.display = 'flex';
   }
 
@@ -7679,7 +7699,7 @@ function appliquerFiltreNavigation(isAdmin, isGerant, isComptable, isMagasinier)
   const navOperationnels = ['nav-inventaire','nav-categories',
    'nav-section-achats','nav-fournisseurs','nav-commandes',
    'nav-section-ventes','nav-caisse-journal','nav-alertes'];
-  if (isComptable && !isGerant && !isAdmin) {
+  if (comptableSeul()) {
     navOperationnels.forEach(id => {
       const el = document.getElementById(id);
       if (el) el.style.display = 'none';
@@ -7961,7 +7981,7 @@ function retourDepuisPOS() {
     return;
   }
   const isAdmin = currentUser && (currentUser.isAdmin || (currentUser.role||'').toLowerCase().includes('propriétaire'));
-  if (isAdmin || (currentUser && peutGererCompta())) {
+  if (isAdmin || (currentUser && aEspaceGestion())) {
     const erp = document.getElementById('screen-erp');
     document.querySelectorAll('.app-screen, .secondary-screen').forEach(s => { s.classList.remove('active'); s.style.display=''; });
     erp.style.display = 'flex';
@@ -9985,7 +10005,7 @@ async function ouvrirPOSAvecSession() {
     } catch(e) { showToast('Erreur : '+e.message, 'error'); }
   } else {
     const backBtn = document.getElementById('sc-back-btn');
-    if (backBtn) backBtn.style.display = estGerantOuAdmin() ? 'flex' : 'none';
+    if (backBtn) backBtn.style.display = aEspaceGestion() ? 'flex' : 'none';
     goScreen('screen-select-caisse');
     renderSelectCaisseGrid();
   }
@@ -9996,7 +10016,7 @@ async function ouvrirPOSAvecSession() {
 // Gérant/Admin/Propriétaire ayant explicitement choisi de changer de caisse peut revenir
 // à l'ERP depuis cet écran. Tout autre rôle reste bloqué sur la sélection de caisse.
 function retourErpDepuisSelectCaisse() {
-  if (!estGerantOuAdmin()) {
+  if (!aEspaceGestion()) {
     const backBtn = document.getElementById('sc-back-btn');
     if (backBtn) backBtn.style.display = 'none';
     return;
@@ -10618,7 +10638,7 @@ function ouvrirModaleAuditCaisse(type, caisseId) {
   if (type === 'transfert') {
     grpSel.style.display = 'block';
     const sel = document.getElementById('audit-nouvel-utilisateur');
-    const candidats = utilisateurs.filter(u => u.id !== c.utilisateurActifId && /caiss|vendeur/i.test(u.role||''));
+    const candidats = utilisateurs.filter(u => u.id !== c.utilisateurActifId && /caiss|vendeur/i.test(rolesDuCompte(u)));
     sel.innerHTML = candidats.map(u => `<option value="${u.id}" data-nom="${u.nom}">${u.nom} (${u.role})</option>`).join('') || '<option value="">Aucun autre caissier disponible</option>';
   } else {
     grpSel.style.display = 'none';
@@ -11129,9 +11149,9 @@ document.addEventListener('click', (e) => {
 
 function appliquerFiltreActionsRapides(isAdmin, isGerant, isComptable, isMagasinier) {
   // Raccourcis topbar : mêmes conditions de visibilité que les entrées de menu correspondantes
-  const accesCaisseJournal = !(isComptable && !isGerant && !isAdmin);
+  const accesCaisseJournal = !comptableSeul();
   const accesMobileMoneyServices = !isMagasinier;
-  const accesInventaire = !(isComptable && !isGerant && !isAdmin);
+  const accesInventaire = !comptableSeul();
   const accesSuiviCaisse = isAdmin;
 
   document.getElementById('topbar-action-vente').style.display = (accesCaisseJournal && peutAccederModule('sales')) ? 'inline-flex' : 'none';
@@ -12695,7 +12715,7 @@ function renderComptes() {
     <tr>
       <td><strong>${u.username}</strong>${u.isAdmin?' <span class="cat-tag cat-info">Admin</span>':''}</td>
       <td>${u.nom}</td>
-      <td>${u.role}</td>
+      <td>${u.role}${rolesSupDe(u).map(r => ` <span class="cat-tag cat-info">+ ${r}</span>`).join('')}</td>
       <td>${statutCompteTag(u.status)}</td>
       <td style="font-size:12px;color:var(--text-muted)">${fmtDate(u.lastLogin)}</td>
       <td>
@@ -12731,8 +12751,20 @@ function majFormCompteRole() {
   const permsGroup = document.querySelector('.form-group:has(.cpt-perms-grid)') ||
     document.getElementById('cpt-perm-sales')?.closest('.form-group');
   if (permsGroup) permsGroup.style.display = isKiosk ? 'none' : '';
+  const sup = document.getElementById('cpt-rolessup-group');
+  if (sup) sup.style.display = isKiosk ? 'none' : '';
+  // Le rôle principal n'a pas à être coché une seconde fois
+  document.querySelectorAll('.cpt-rolesup').forEach(c => {
+    const principal = c.value === role;
+    if (principal) c.checked = false;
+    c.disabled = principal; c.closest('label').style.opacity = principal ? '.4' : '';
+  });
   const note = document.getElementById('cpt-kiosk-note');
   if (note) note.style.display = isKiosk ? 'block' : 'none';
+}
+
+function cocherRolesSup(roles) {
+  document.querySelectorAll('.cpt-rolesup').forEach(c => { c.checked = (roles || []).includes(c.value); });
 }
 
 function lireFormulairePermissions() {
@@ -12764,6 +12796,7 @@ function ouvrirNouveauCompte() {
   document.getElementById('btn-save-compte').textContent = 'Créer le compte';
   document.getElementById('btn-delete-compte').style.display = 'none';
   remplirFormulairePermissions(null);
+  cocherRolesSup([]);
   majFormCompteRole();
   openModal('modal-compte');
 }
@@ -12783,6 +12816,7 @@ function ouvrirEditCompte(id) {
   document.getElementById('btn-save-compte').textContent = 'Enregistrer les modifications';
   document.getElementById('btn-delete-compte').style.display = '';
   remplirFormulairePermissions(u.permissions);
+  cocherRolesSup(u.rolesSup);
   majFormCompteRole();
   openModal('modal-compte');
 }
@@ -12799,16 +12833,17 @@ async function saveCompte(e) {
   if (password && password.length < 8) { showToast('Le mot de passe doit contenir au moins 8 caractères', 'error'); return; }
 
   const permissions = lireFormulairePermissions();
+  const rolesSup = rolesSupDe({ role, rolesSup: [...document.querySelectorAll('.cpt-rolesup:checked')].map(c => c.value) });
 
   const btn = document.getElementById('btn-save-compte');
   const labelOriginal = btn.textContent;
   btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Enregistrement...';
   try {
     if (editId) {
-      const maj = { nom, role, permissions, updatedBy: currentUser.label, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+      const maj = { nom, role, rolesSup, permissions, updatedBy: currentUser.label, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
       if (password) maj.passwordHash = await hashPassword(password);
       await db.collection('users').doc(editId).update(maj);
-      consigner('Modification de compte', `Identifiant "${username}" — modifié par ${currentUser.label}${password ? ' (mot de passe changé)' : ''}`);
+      consigner('Modification de compte', `Identifiant "${username}" (${rolesDuCompte({ role, rolesSup })}) — modifié par ${currentUser.label}${password ? ' (mot de passe changé)' : ''}`);
       showToast(`Compte "${username}" mis à jour ✓`);
       closeModal('modal-compte');
       e.target.reset();
@@ -12819,10 +12854,10 @@ async function saveCompte(e) {
 
       const hash = await hashPassword(password);
       await db.collection('users').add({
-        username, nom, role, permissions, passwordHash: hash, isAdmin: false, status: 'active',
+        username, nom, role, rolesSup, permissions, passwordHash: hash, isAdmin: false, status: 'active',
         createdBy: currentUser.label, createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
-      consigner('Création de compte', `Identifiant "${username}" (${role}) — créé par ${currentUser.label}`);
+      consigner('Création de compte', `Identifiant "${username}" (${rolesDuCompte({ role, rolesSup })}) — créé par ${currentUser.label}`);
       showToast(`Compte "${username}" créé ✓ — Communiquez le mot de passe à l'employé`);
       closeModal('modal-compte');
       e.target.reset();
@@ -17259,7 +17294,7 @@ function majCommissionPreview() {
 
 async function enregistrerTransactionMM(event) {
   event.preventDefault();
-  if (isComptableReel() && !peutGererCompta()) { showToast("Le Comptable a un accès en lecture seule sur Mobile Money", 'error'); return; }
+  if (comptableSeul()) { showToast("Le Comptable a un accès en lecture seule sur Mobile Money", 'error'); return; }
   const reseau   = document.getElementById('mm-reseau').value;
   const type     = document.getElementById('mm-type').value;
   const montant  = parseFloat(document.getElementById('mm-montant').value);
@@ -17472,7 +17507,7 @@ function annulerVenteService() {
 
 async function enregistrerVenteService(event) {
   event.preventDefault();
-  if (isComptableReel() && !peutGererCompta()) { showToast("Le Comptable a un accès en lecture seule sur les Services", 'error'); return; }
+  if (comptableSeul()) { showToast("Le Comptable a un accès en lecture seule sur les Services", 'error'); return; }
   const serviceId = document.getElementById('svc-service-id').value;
   const s = CATALOGUE_SERVICES.find(x=>x.id===serviceId) || { label:'Service', emoji:'⚡' };
   const qte   = parseInt(document.getElementById('svc-qte').value) || 1;
