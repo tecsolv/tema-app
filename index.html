@@ -3785,6 +3785,12 @@
     <div class="page" id="page-boutique">
       <div class="alert alert-info no-print">🛍️ Commandes passées sur la Boutique en Ligne — visualisation, traitement et suivi. Accessible aux Gérants et Administrateurs.</div>
 
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+        <button type="button" class="btn btn-primary" onclick="ouvrirArticlesBoutique()">➕ Ajouter / retirer des articles</button>
+        <a class="btn btn-outline" href="https://tema-boutique.vercel.app" target="_blank" rel="noopener" style="text-decoration:none;background:#fff">Voir la boutique ↗</a>
+        <span id="boutique-nb-articles" style="font-size:13px;color:var(--text-muted)"></span>
+      </div>
+
       <!-- KPIs -->
       <div class="kpi-grid" id="boutique-kpis" style="margin-bottom:18px"></div>
 
@@ -4098,6 +4104,34 @@
 </div>
 
 <!-- MODAL: Produit -->
+<div class="modal-overlay" id="modal-boutique-articles">
+  <div class="modal" style="width:720px">
+    <div class="modal-header">
+      <h3>🛍️ Articles de la boutique en ligne</h3>
+      <button class="modal-close" onclick="closeModal('modal-boutique-articles')">×</button>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <input class="form-control" id="ab-recherche" type="search" placeholder="Nom ou référence…" oninput="rendreArticlesBoutique()" style="flex:2;min-width:180px">
+      <select class="form-control" id="ab-categorie" onchange="rendreArticlesBoutique()" style="flex:1;min-width:150px"></select>
+      <select class="form-control" id="ab-etat" onchange="rendreArticlesBoutique()" style="flex:1;min-width:130px">
+        <option value="">Tous les articles</option>
+        <option value="oui">Sur la boutique</option>
+        <option value="non">Pas sur la boutique</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+      <button type="button" class="btn btn-outline btn-sm" onclick="cocherListeBoutique(true)">☑ Cocher la liste affichée</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="cocherListeBoutique(false)">☐ Décocher la liste affichée</button>
+    </div>
+    <div id="ab-liste" style="max-height:44vh;overflow-y:auto;border:1px solid var(--border);border-radius:10px"></div>
+    <div class="modal-footer">
+      <span id="ab-compte" style="margin-right:auto;font-size:13px;color:var(--text-muted)"></span>
+      <button type="button" class="btn btn-outline" onclick="closeModal('modal-boutique-articles')">Annuler</button>
+      <button type="button" class="btn btn-primary" id="ab-enregistrer" onclick="enregistrerArticlesBoutique()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-produit">
   <div class="modal">
     <div class="modal-header">
@@ -4157,15 +4191,15 @@
         </div>
       </div>
       <!-- Boutique en ligne -->
-      <div class="kiosk-toggle-zone" style="border-color:#C8981A22;background:#FDF6E366">
+      <div class="kiosk-toggle-zone visible" style="border-color:#C8981A66;background:#FDF6E3">
         <div class="kiosk-toggle-row">
           <div>
             <div class="kiosk-toggle-label">🛍️ Visible sur la Boutique en ligne</div>
-            <div class="kiosk-toggle-sub">Le client peut commander cet article sur boutique.tema-app.vercel.app</div>
+            <div class="kiosk-toggle-sub">Le client peut commander cet article sur tema-boutique.vercel.app</div>
           </div>
           <label class="kiosk-switch">
             <input type="checkbox" id="p-boutique">
-            <span class="kiosk-switch-slider" style="background:#94a3b8"></span>
+            <span class="kiosk-switch-slider"></span>
           </label>
         </div>
       </div>
@@ -21201,7 +21235,88 @@ const BOUTIQUE_STATUS = {
 // Un identifiant placé dans un onclick ne doit contenir que des caractères sans risque
 function idSur(id) { return String(id).replace(/[^\w-]/g, ''); }
 
+// ── Choix groupé des articles vendus en ligne ──
+let abSelection = new Set(), abAffiches = [];
+
+function majNbArticlesBoutique() {
+  const el = document.getElementById('boutique-nb-articles');
+  if (!el) return;
+  const enLigne = produits.filter(p => p.boutique === true);
+  const masques = enLigne.filter(p => !(p.stock > 0 && p.pvente > 0)).length;
+  el.textContent = `${enLigne.length} article(s) sur la boutique${masques ? ` — dont ${masques} masqué(s), sans stock ou sans prix` : ''}`;
+}
+
+function ouvrirArticlesBoutique() {
+  if (!requireManager()) return;
+  abSelection = new Set(produits.filter(p => p.boutique === true).map(p => p.id));
+  const cats = [...new Set(produits.map(p => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+  document.getElementById('ab-categorie').innerHTML = '<option value="">Toutes catégories</option>' + cats.map(c => `<option value="${escDep(c)}">${escDep(c)}</option>`).join('');
+  document.getElementById('ab-recherche').value = '';
+  document.getElementById('ab-etat').value = '';
+  rendreArticlesBoutique();
+  openModal('modal-boutique-articles');
+}
+
+function rendreArticlesBoutique() {
+  const q = document.getElementById('ab-recherche').value.trim().toLowerCase();
+  const cat = document.getElementById('ab-categorie').value, etat = document.getElementById('ab-etat').value;
+  abAffiches = produits.filter(p =>
+    (!cat || p.cat === cat) &&
+    (!q || `${p.nom || ''} ${p.ref || ''}`.toLowerCase().includes(q)) &&
+    (!etat || (etat === 'oui') === abSelection.has(p.id)))
+    .sort((a, b) => (a.nom || '').localeCompare(b.nom || '', 'fr'));
+  document.getElementById('ab-liste').innerHTML = abAffiches.map(p => {
+    const alerte = !(p.stock > 0) ? 'Rupture : masqué' : !(p.pvente > 0) ? 'Sans prix : masqué' : '';
+    return `<label style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--border);cursor:pointer;text-transform:none;margin:0;font-weight:400">
+      <input type="checkbox" data-id="${idSur(p.id)}" ${abSelection.has(p.id) ? 'checked' : ''} onchange="basculerArticleBoutique(this)" style="width:18px;height:18px;flex-shrink:0">
+      <div class="prod-thumb">${p.imageData?.value ? `<img src="${escDep(p.imageData.value)}" alt="" loading="lazy" onerror="this.remove()">` : `<span class="prod-thumb-empty">${CAT_EMOJI?.[p.cat] || '📦'}</span>`}</div>
+      <span style="flex:1;min-width:0"><strong style="font-size:13px">${escDep(p.nom)}</strong><br><span style="font-size:12px;color:var(--text-muted)">${escDep(p.cat || '')} · stock ${Number(p.stock) || 0}${alerte ? ` · <span style="color:#dc2626">${alerte}</span>` : ''}</span></span>
+      <span style="font-size:13px;font-weight:600;white-space:nowrap">${(Number(p.pvente) || 0).toLocaleString('fr-FR')} F</span>
+    </label>`;
+  }).join('') || '<div style="padding:30px;text-align:center;color:var(--text-muted)">Aucun article</div>';
+  compterSelectionBoutique();
+}
+
+function compterSelectionBoutique() {
+  document.getElementById('ab-compte').textContent = `${abSelection.size} article(s) sélectionné(s)`;
+}
+
+function basculerArticleBoutique(caseACocher) {
+  if (caseACocher.checked) abSelection.add(caseACocher.dataset.id); else abSelection.delete(caseACocher.dataset.id);
+  compterSelectionBoutique();
+}
+
+function cocherListeBoutique(oui) {
+  abAffiches.forEach(p => oui ? abSelection.add(p.id) : abSelection.delete(p.id));
+  rendreArticlesBoutique();
+}
+
+async function enregistrerArticlesBoutique() {
+  if (!requireManager()) return;
+  const changes = produits.filter(p => (p.boutique === true) !== abSelection.has(p.id));
+  if (!changes.length) { closeModal('modal-boutique-articles'); return; }
+  const ajoutes = changes.filter(p => abSelection.has(p.id)).length, retires = changes.length - ajoutes;
+  const btn = document.getElementById('ab-enregistrer');
+  btn.disabled = true; btn.textContent = 'Enregistrement…';
+  try {
+    for (let i = 0; i < changes.length; i += 400) {
+      const lot = db.batch();
+      changes.slice(i, i + 400).forEach(p => lot.update(db.collection('produits').doc(p.id), { boutique: abSelection.has(p.id) }));
+      await lot.commit();
+    }
+    consigner('Boutique en ligne', `${ajoutes} article(s) ajouté(s), ${retires} retiré(s)`);
+    showToast(`Boutique mise à jour : ${ajoutes} ajouté(s), ${retires} retiré(s) ✓`);
+    closeModal('modal-boutique-articles');
+    majNbArticlesBoutique();
+  } catch (err) {
+    console.error('enregistrerArticlesBoutique:', err);
+    showToast('La mise à jour n\'a pas abouti. Réessayez.', 'error');
+  }
+  btn.disabled = false; btn.textContent = 'Enregistrer';
+}
+
 function renderBoutique() {
+  majNbArticlesBoutique();
   const q = (document.getElementById('boutique-search')?.value || '').toLowerCase();
   const filtreStatut = document.getElementById('boutique-filtre-statut')?.value || '';
   const tbody = document.getElementById('boutique-tbody');
