@@ -21194,6 +21194,9 @@ const BOUTIQUE_STATUS = {
   cancelled: { label: '🚫 Annulée',      color: '#6B7280', bg: '#F3F4F6' },
 };
 
+// Un identifiant placé dans un onclick ne doit contenir que des caractères sans risque
+function idSur(id) { return String(id).replace(/[^\w-]/g, ''); }
+
 function renderBoutique() {
   const q = (document.getElementById('boutique-search')?.value || '').toLowerCase();
   const filtreStatut = document.getElementById('boutique-filtre-statut')?.value || '';
@@ -21211,7 +21214,7 @@ function renderBoutique() {
   // KPIs
   const today = new Date().toISOString().slice(0, 10);
   const cmdAujourdhui = boutique_commandes.filter(c => (c.createdAt?.toDate?.() || new Date(c.createdAt || 0)).toISOString().slice(0, 10) === today);
-  const revAujourdhui = cmdAujourdhui.filter(c => c.status === 'paid' || c.status === 'fulfilled').reduce((s, c) => s + (c.montantTotal || 0), 0);
+  const revAujourdhui = cmdAujourdhui.filter(c => c.status === 'paid' || c.status === 'fulfilled').reduce((s, c) => s + (Number(c.montantTotal) || 0), 0);
   const nbPayees = boutique_commandes.filter(c => c.status === 'paid').length;
   const nbLivrees = boutique_commandes.filter(c => c.status === 'fulfilled').length;
   document.getElementById('boutique-kpis').innerHTML = `
@@ -21231,20 +21234,20 @@ function renderBoutique() {
   tbody.innerHTML = liste.map(c => {
     const st = BOUTIQUE_STATUS[c.status] || BOUTIQUE_STATUS.pending;
     const date = c.createdAt?.toDate ? c.createdAt.toDate().toLocaleString('fr-FR') : (c.createdAt ? new Date(c.createdAt).toLocaleString('fr-FR') : '—');
-    const nbArticles = (c.articles || []).reduce((s, a) => s + (a.qte || 1), 0);
+    const nbArticles = (c.articles || []).reduce((s, a) => s + (Number(a.qte) || 1), 0);
     const livraison = c.livraison?.type === 'domicile' ? '🏠 Domicile' : '🏪 Retrait';
-    return `<tr style="border-bottom:1px solid var(--border);cursor:pointer" onclick="ouvrirDetailBoutiqueCommande('${c.id}')" onmouseover="this.style.background='var(--surface-2)'" onmouseout="this.style.background=''">
-      <td style="padding:10px 12px;font-weight:700;color:var(--accent);font-size:12px">${c.ref || c.id.slice(0, 8)}</td>
-      <td style="padding:10px 12px">${c.client?.nom || '—'}</td>
-      <td style="padding:10px 12px;font-size:13px;color:var(--text-muted)">${c.client?.telephone || '—'}</td>
+    return `<tr style="border-bottom:1px solid var(--border);cursor:pointer" onclick="ouvrirDetailBoutiqueCommande('${idSur(c.id)}')" onmouseover="this.style.background='var(--surface-2)'" onmouseout="this.style.background=''">
+      <td style="padding:10px 12px;font-weight:700;color:var(--accent);font-size:12px">${escDep(c.ref || c.id.slice(0, 8))}</td>
+      <td style="padding:10px 12px">${escDep(c.client?.nom || '—')}</td>
+      <td style="padding:10px 12px;font-size:13px;color:var(--text-muted)">${escDep(c.client?.telephone || '—')}</td>
       <td style="padding:10px 12px;text-align:center">${nbArticles} art.</td>
-      <td style="padding:10px 12px;text-align:right;font-weight:600">${(c.montantTotal || 0).toLocaleString('fr-FR')} F</td>
+      <td style="padding:10px 12px;text-align:right;font-weight:600">${(Number(c.montantTotal) || 0).toLocaleString('fr-FR')} F</td>
       <td style="padding:10px 12px;font-size:12px">${livraison}</td>
       <td style="padding:10px 12px"><span style="font-size:12px;font-weight:600;color:${st.color};background:${st.bg};padding:3px 8px;border-radius:6px">${st.label}</span></td>
       <td style="padding:10px 12px;font-size:12px;color:var(--text-muted)">${date}</td>
       <td style="padding:10px 12px;text-align:center">
-        ${c.status === 'paid' ? `<button onclick="event.stopPropagation();marquerBoutiqueCommande('${c.id}','fulfilled')" style="background:var(--accent);color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer;font-weight:600">📦 Livrer</button>` : ''}
-        ${c.status === 'paid' || c.status === 'reserved' ? `<button onclick="event.stopPropagation();marquerBoutiqueCommande('${c.id}','cancelled')" style="background:#fee2e2;color:#dc2626;border:none;border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer;font-weight:600;margin-left:4px">🚫 Annuler</button>` : ''}
+        ${c.status === 'paid' ? `<button onclick="event.stopPropagation();marquerBoutiqueCommande('${idSur(c.id)}','fulfilled')" style="background:var(--accent);color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer;font-weight:600">📦 Livrer</button>` : ''}
+        ${c.status === 'paid' || c.status === 'reserved' ? `<button onclick="event.stopPropagation();marquerBoutiqueCommande('${idSur(c.id)}','cancelled')" style="background:#fee2e2;color:#dc2626;border:none;border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer;font-weight:600;margin-left:4px">🚫 Annuler</button>` : ''}
       </td>
     </tr>`;
   }).join('');
@@ -21258,32 +21261,32 @@ function ouvrirDetailBoutiqueCommande(id) {
   const overlay = document.getElementById('boutique-modal-overlay');
   overlay.style.display = 'flex';
   document.getElementById('boutique-modal-content').innerHTML = `
-    <h3 style="font-size:18px;font-weight:700;margin-bottom:16px">🛍️ Commande <span style="color:var(--accent)">${c.ref || c.id.slice(0,8)}</span></h3>
+    <h3 style="font-size:18px;font-weight:700;margin-bottom:16px">🛍️ Commande <span style="color:var(--accent)">${escDep(c.ref || c.id.slice(0,8))}</span></h3>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;font-size:14px">
       <div><span style="color:var(--text-muted)">Statut</span><br><span style="font-weight:600;color:${st.color}">${st.label}</span></div>
       <div><span style="color:var(--text-muted)">Date</span><br><span style="font-weight:600">${date}</span></div>
-      <div><span style="color:var(--text-muted)">Client</span><br><span style="font-weight:600">${c.client?.nom || '—'}</span></div>
-      <div><span style="color:var(--text-muted)">Téléphone</span><br><span style="font-weight:600">${c.client?.telephone || '—'}</span></div>
+      <div><span style="color:var(--text-muted)">Client</span><br><span style="font-weight:600">${escDep(c.client?.nom || '—')}</span></div>
+      <div><span style="color:var(--text-muted)">Téléphone</span><br><span style="font-weight:600">${escDep(c.client?.telephone || '—')}</span></div>
       <div><span style="color:var(--text-muted)">Livraison</span><br><span style="font-weight:600">${c.livraison?.type === 'domicile' ? '🏠 Domicile' : '🏪 Retrait boutique'}</span></div>
-      ${c.livraison?.adresse ? `<div><span style="color:var(--text-muted)">Adresse</span><br><span style="font-weight:600">${c.livraison.adresse}</span></div>` : ''}
-      <div><span style="color:var(--text-muted)">Total</span><br><span style="font-weight:700;font-size:16px;color:var(--accent)">${(c.montantTotal || 0).toLocaleString('fr-FR')} F CFA</span></div>
+      ${c.livraison?.adresse ? `<div><span style="color:var(--text-muted)">Adresse</span><br><span style="font-weight:600">${escDep(c.livraison.adresse)}</span></div>` : ''}
+      <div><span style="color:var(--text-muted)">Total</span><br><span style="font-weight:700;font-size:16px;color:var(--accent)">${(Number(c.montantTotal) || 0).toLocaleString('fr-FR')} F CFA</span></div>
     </div>
     <div style="border-top:1px solid var(--border);padding-top:12px;margin-bottom:16px">
       <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px">Articles</div>
       ${(c.articles || []).map(a => `
         <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:14px">
-          <span>${a.nom} × ${a.qte}</span>
-          <span style="font-weight:600">${(a.total || 0).toLocaleString('fr-FR')} F</span>
+          <span>${escDep(a.nom)} × ${Number(a.qte) || 0}</span>
+          <span style="font-weight:600">${(Number(a.total) || 0).toLocaleString('fr-FR')} F</span>
         </div>`).join('')}
     </div>
     ${c.status === 'paid' ? `
     <div style="display:flex;gap:8px;margin-top:16px">
-      <button onclick="marquerBoutiqueCommande('${c.id}','fulfilled');fermerModalBoutique()" style="flex:1;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:11px;font-size:14px;font-weight:700;cursor:pointer">📦 Marquer Livrée / Retirée</button>
-      <button onclick="marquerBoutiqueCommande('${c.id}','cancelled');fermerModalBoutique()" style="flex:1;background:#fee2e2;color:#dc2626;border:none;border-radius:8px;padding:11px;font-size:14px;font-weight:700;cursor:pointer">🚫 Annuler</button>
+      <button onclick="marquerBoutiqueCommande('${idSur(c.id)}','fulfilled');fermerModalBoutique()" style="flex:1;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:11px;font-size:14px;font-weight:700;cursor:pointer">📦 Marquer Livrée / Retirée</button>
+      <button onclick="marquerBoutiqueCommande('${idSur(c.id)}','cancelled');fermerModalBoutique()" style="flex:1;background:#fee2e2;color:#dc2626;border:none;border-radius:8px;padding:11px;font-size:14px;font-weight:700;cursor:pointer">🚫 Annuler</button>
     </div>` : ''}
     ${c.status === 'reserved' ? `
     <div style="margin-top:16px">
-      <button onclick="marquerBoutiqueCommande('${c.id}','cancelled');fermerModalBoutique()" style="width:100%;background:#fee2e2;color:#dc2626;border:none;border-radius:8px;padding:11px;font-size:14px;font-weight:700;cursor:pointer">🚫 Annuler cette commande</button>
+      <button onclick="marquerBoutiqueCommande('${idSur(c.id)}','cancelled');fermerModalBoutique()" style="width:100%;background:#fee2e2;color:#dc2626;border:none;border-radius:8px;padding:11px;font-size:14px;font-weight:700;cursor:pointer">🚫 Annuler cette commande</button>
     </div>` : ''}`;
 }
 
