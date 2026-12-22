@@ -16143,12 +16143,13 @@ async function retourPasserEtape2() {
   const montantRetour = qte * prix;
   document.getElementById('retour-montant-info').textContent = `Montant concerné : ${FCFA(montantRetour)} (${qte} × ${FCFA(prix)})`;
   let stock2Dispo = false;
+  _retourStockDisp = 0; _retourCas = ''; _retourCas3Prod = null;   // quantité modifiée : le choix est à refaire
   const vendu = produitDeLaVente(v);
   if (vendu) {
     try {
       const snap = await db.collection('produits').doc(vendu.id).get();
       _retourStockDisp = snap.exists ? (snap.data().stock || 0) : 0;
-      stock2Dispo = _retourStockDisp > 0;
+      stock2Dispo = _retourStockDisp >= qte;
     } catch(e) { _retourStockDisp = 0; }
   }
   const cas2Disabled = !stock2Dispo;
@@ -16160,8 +16161,8 @@ async function retourPasserEtape2() {
     </label>
     <label style="display:flex;align-items:flex-start;gap:10px;padding:12px;border:2px solid var(--border);border-radius:10px;${cas2Disabled?'opacity:.5;cursor:not-allowed':'cursor:pointer'}" ${cas2Disabled?'':'onclick="retourSelectionnerCas(\'cas2\',this)"'}>
       <input type="radio" name="retour-cas" value="cas2" ${cas2Disabled?'disabled':''} style="margin-top:3px;flex-shrink:0">
-      <div><div style="font-weight:700;color:var(--success)">CAS 2 — Échange même article${cas2Disabled?' <span style="color:#dc2626;font-size:11px">✗ Stock épuisé</span>':''}</div>
-      <div style="font-size:12px;color:var(--text-muted)">${stock2Dispo?`Stock disponible : ${_retourStockDisp} unité(s)`:'Article indisponible — client peut choisir CAS 1 ou CAS 3'}</div></div>
+      <div><div style="font-weight:700;color:var(--success)">CAS 2 — Échange même article${cas2Disabled?` <span style="color:#dc2626;font-size:11px">✗ ${_retourStockDisp>0?'Stock insuffisant':'Stock épuisé'}</span>`:''}</div>
+      <div style="font-size:12px;color:var(--text-muted)">${stock2Dispo?`${qte} unité(s) à redonner — stock disponible : ${_retourStockDisp}`:`${_retourStockDisp>0?`Seulement ${_retourStockDisp} en stock pour ${qte} à redonner`:'Article indisponible'} — client peut choisir CAS 1 ou CAS 3`}</div></div>
     </label>
     <label style="display:flex;align-items:flex-start;gap:10px;padding:12px;border:2px solid var(--border);border-radius:10px;cursor:pointer" onclick="retourSelectionnerCas('cas3',this)">
       <input type="radio" name="retour-cas" value="cas3" style="margin-top:3px;flex-shrink:0">
@@ -16218,7 +16219,7 @@ function retourPasserEtape3() {
       <div><strong>Montant à rembourser :</strong> <span style="font-size:16px;font-weight:700;color:#dc2626">${FCFA(montantRetour)}</span></div>`;
   } else if (_retourCas === 'cas2') {
     html += `<div><strong>Type :</strong> <span style="color:var(--success)">CAS 2 — Échange même article</span></div>
-      <div>1 unité de <strong>${v.article}</strong> remise au client</div>`;
+      <div>${qte} unité(s) de <strong>${v.article}</strong> remise(s) au client</div>`;
   } else if (_retourCas3Prod) {
     const diff = _retourCas3Prod.prix - montantRetour;
     html += `<div><strong>Type :</strong> <span style="color:#b45309">CAS 3 — Échange autre article</span></div>
@@ -16266,15 +16267,15 @@ async function confirmerRetour() {
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
     // 2. Marquer la vente comme retournée
-    batch.update(db.collection('ventesCaisse').doc(v.id), { retourne: true, stockRemis: remettre ? qte - (_retourCas === 'cas2' ? 1 : 0) : 0 });
-    // 3. Réintégration stock article retourné (et sortie de l'unité donnée en échange du même article)
+    batch.update(db.collection('ventesCaisse').doc(v.id), { retourne: true, stockRemis: remettre && _retourCas !== 'cas2' ? qte : 0 });
+    // 3. Réintégration stock article retourné (et sortie des unités redonnées en échange du même article)
     if (remettre) {
       batch.update(db.collection('produits').doc(vendu.id), {
         stock: firebase.firestore.FieldValue.increment(qte)
       });
       if (_retourCas === 'cas2') {
         batch.update(db.collection('produits').doc(vendu.id), {
-          stock: firebase.firestore.FieldValue.increment(-1)
+          stock: firebase.firestore.FieldValue.increment(-qte)
         });
       }
     }
