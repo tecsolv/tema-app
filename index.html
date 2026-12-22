@@ -21216,5 +21216,174 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 </script>
+<!-- ══════════════════════════════════════════════════════
+     🎄 HABILLAGE DE NOËL — actif automatiquement du 1er décembre au 6 janvier.
+     Décor uniquement : aucune donnée, aucun clic intercepté, rien à l'impression.
+     Chaque poste peut le couper (bouton 🎄 à l'accueil, en bas du menu, ou menu ☰ de la caisse).
+══════════════════════════════════════════════════════ -->
+<style id="css-noel">
+  .noel-deco, #noel-neige, #noel-guirlande { pointer-events: none; }
+  .noel-deco { display: none; }
+  #noel-neige, #noel-guirlande { display: none; position: fixed; left: 0; top: 0; }
+  body.noel .noel-deco { display: block; }
+  body.noel #noel-neige { display: block; width: 100vw; height: 100vh; z-index: 150; }
+  body.noel #noel-guirlande { display: block; width: 100%; height: 14px; z-index: 151; }
+  #noel-guirlande i { position: absolute; inset: 0; background-repeat: repeat-x; background-size: 101px 14px; }
+  body.noel #noel-guirlande i { animation: noel-clignote 1.6s ease-in-out infinite; }
+  body.noel #noel-guirlande i + i { animation-delay: .8s; }
+  @keyframes noel-clignote { 0%, 100% { opacity: 1; filter: brightness(1.25); } 50% { opacity: .45; filter: brightness(.9); } }
+
+  .noel-chapeau { position: absolute; z-index: 5; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+  /* Accueil : chapeaux et sapin posés sur l'image (positions en % de l'image) */
+  .noel-logo-accueil { left: 3.2%; top: 1.2%; width: 8.6%; transform: rotate(-20deg); }
+  .noel-chapeau-gerant { left: 50.3%; top: 54.2%; width: 4.9%; transform: rotate(-10deg); }
+  .noel-sapin { position: absolute; left: 16.8%; top: 71%; width: 10.5%; filter: drop-shadow(0 4px 6px rgba(0,0,0,.25)); }
+  .noel-voeux { position: absolute; left: 43.5%; top: 3.2%; width: 33%; text-align: center; background: linear-gradient(135deg, #b91c1c, #7f1d1d); color: #fff; border: 2px solid #fde68a; border-radius: 999px; padding: .7% 1%; font-weight: 800; font-size: clamp(9px, 1.55vmin, 19px); line-height: 1.35; box-shadow: 0 6px 18px rgba(127,29,29,.35); }
+  .noel-voeux small { display: block; font-weight: 600; font-size: .72em; color: #fde68a; }
+
+  /* Espaces de travail : couleurs de fête, sans gêner la lecture */
+  body.noel .sidebar { background: linear-gradient(185deg, #14503a 0%, #0c2b21 62%, #4a1216 100%); }
+  body.noel .sidebar-head { position: relative; padding-top: 28px; }
+  .noel-chapeau-menu { left: 13px; top: 15px; width: 36px; transform: rotate(-22deg); }
+  body.noel.nav-rail .noel-chapeau-menu { left: 10px; top: 16px; width: 30px; }
+  body.noel .topbar { padding-top: 19px; }
+  body.noel #screen-pos .pos-topbar, body.noel #screen-select-caisse .pos-topbar { height: 62px; padding-top: 10px; }
+  body.noel .secondary-header { padding-top: 20px; }
+  body.noel .pos-topbar, body.noel .secondary-header { background: linear-gradient(90deg, #7f1d1d 0%, #1a1d2e 42%, #14503a 100%); }
+  body.noel .topbar { border-bottom: 3px solid transparent; border-image: repeating-linear-gradient(90deg, #b91c1c 0 26px, #15803d 26px 52px) 1; }
+  body.noel .pos-title::after { content: ' 🎄'; }
+  body.noel .login-modal { border-top: 5px solid #b91c1c; }
+
+  body.noel .dig-sidebar { background: linear-gradient(185deg, #123f30 0%, #0b1f19 62%, #3b0f14 100%); }
+  body.noel .dig-logo { position: relative; padding-top: 24px; }
+  .noel-chapeau-digital { left: 8px; top: 12px; width: 32px; transform: rotate(-20deg); }
+  body.noel .dig-topbar { padding-top: 16px; border-bottom: 3px solid transparent; border-image: repeating-linear-gradient(90deg, #b91c1c 0 26px, #15803d 26px 52px) 1; }
+
+  .noel-bouton { display: none; cursor: pointer; }
+  body.noel-saison .noel-bouton { display: inline-flex; }
+  body.noel-saison .pos-menu .noel-bouton { display: flex; }
+  body.noel-saison .noel-bouton-menu { display: flex; }
+  .noel-bouton-accueil { position: absolute; left: 44%; top: 93.2%; z-index: 6; align-items: center; gap: 6px; border: 1px solid #e5e7eb; background: rgba(255,255,255,.92); color: #7f1d1d; border-radius: 999px; padding: 5px 14px; font-size: clamp(10px, 1.4vmin, 14px); font-weight: 700; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  .noel-bouton-menu { align-items: center; gap: 6px; background: none; border: 0; padding: 2px 0; color: rgba(255,255,255,.75); font-size: 11px; font-weight: 700; }
+
+  @media (max-width: 600px) {
+    .noel-voeux { font-size: 8px; padding: 2px 4px; border-width: 1px; } .noel-voeux small { display: none; }
+    .noel-bouton-accueil { font-size: 8px; padding: 1px 7px; left: 36%; }
+  }
+  @media (prefers-reduced-motion: reduce) { body.noel #noel-guirlande i { animation: none; } }
+  @media print { #noel-neige, #noel-guirlande, .noel-deco, .noel-bouton { display: none !important; } }
+</style>
+<script>
+(function () {
+  const CLE = 'tema_noel';
+  const enSaison = () => { const d = new Date(), m = d.getMonth() + 1; return m === 12 || (m === 1 && d.getDate() <= 6); };
+  const lire = () => { try { return localStorage.getItem(CLE); } catch (e) { return null; } };
+  const anneeNouvelle = () => { const d = new Date(); return d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear(); };
+
+  const CHAPEAU = `<svg viewBox="0 0 100 82" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path d="M14 66 C20 34 40 8 66 8 C82 8 90 22 92 40 C84 30 74 30 70 34 C76 44 80 56 82 66 Z" fill="#c81e1e"/>
+    <path d="M24 62 C30 38 46 17 66 14 C52 22 40 40 36 62 Z" fill="#ef4444" opacity=".75"/>
+    <rect x="6" y="60" width="86" height="18" rx="9" fill="#fff" stroke="#e5e7eb" stroke-width="1.5"/>
+    <circle cx="90" cy="44" r="9.5" fill="#fff" stroke="#e5e7eb" stroke-width="1.5"/></svg>`;
+  const SAPIN = `<svg viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <rect x="52" y="116" width="16" height="20" rx="2" fill="#7c4a1e"/>
+    <path d="M60 14 L92 58 H76 L103 92 H86 L112 122 H8 L34 92 H17 L44 58 H28 Z" fill="#15803d"/>
+    <path d="M60 14 L44 58 H52 L34 92 H42 L20 122 H8 L34 92 H17 L44 58 H28 Z" fill="#166534"/>
+    <path d="M38 62 Q62 76 86 66 M28 96 Q60 114 94 100" stroke="#fde68a" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <g fill="#ef4444"><circle cx="50" cy="48" r="5"/><circle cx="76" cy="84" r="5"/><circle cx="40" cy="108" r="5"/></g>
+    <g fill="#fbbf24"><circle cx="70" cy="52" r="4.5"/><circle cx="46" cy="82" r="4.5"/><circle cx="82" cy="110" r="4.5"/></g>
+    <path d="M60 0 L64 10 L75 11 L66 18 L69 29 L60 23 L51 29 L54 18 L45 11 L56 10 Z" fill="#fbbf24"/>
+    <rect x="14" y="124" width="28" height="22" rx="2" fill="#dc2626"/><rect x="26" y="124" width="5" height="22" fill="#fde68a"/>
+    <rect x="80" y="128" width="24" height="18" rx="2" fill="#1d4ed8"/><rect x="90" y="128" width="4" height="18" fill="#fff"/></svg>`;
+
+  // Guirlande : un fil et des ampoules, en deux couches qui clignotent en alternance
+  const ampoules = (couleurs, decal) => 'url("data:image/svg+xml,' + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="20"><path d="M0 2 Q18 8 36 2 T72 2 T108 2 T144 2" stroke="#14503a" stroke-width="1.6" fill="none"/>` +
+    couleurs.map((c, i) => { const x = 18 + decal + i * 72; return `<rect x="${x - 2.5}" y="4" width="5" height="4" fill="#374151"/><ellipse cx="${x}" cy="12.5" rx="4" ry="5.5" fill="${c}"/>`; }).join('') + `</svg>`) + '")';
+
+  const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
+
+  let canvas, ctx, flocons = [], boucle = 0, dernier = 0, flocon;
+  const calme = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const surAccueil = () => !!document.querySelector('#screen-welcome.active, #screen-quit.active');
+
+  function preparerFlocon() {
+    flocon = document.createElement('canvas'); flocon.width = flocon.height = 24;
+    const c = flocon.getContext('2d'), g = c.createRadialGradient(12, 12, 0, 12, 12, 12);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.45, 'rgba(226,240,255,.95)'); g.addColorStop(.72, 'rgba(120,165,215,.55)'); g.addColorStop(1, 'rgba(120,165,215,0)');
+    c.fillStyle = g; c.fillRect(0, 0, 24, 24);
+  }
+  function nouveauFlocon(enHaut) {
+    return { x: Math.random() * innerWidth, y: enHaut ? -12 : Math.random() * innerHeight, r: 3 + Math.random() * 8, v: 18 + Math.random() * 34, p: Math.random() * 6.3, a: .55 + Math.random() * .45 };
+  }
+  function animer(t) {
+    boucle = requestAnimationFrame(animer);
+    if (t - dernier < 33) return;                       // ~30 images/s : léger pour les postes de caisse
+    const dt = Math.min((t - dernier) / 1000, .1); dernier = t;
+    if (canvas.width !== innerWidth || canvas.height !== innerHeight) { canvas.width = innerWidth; canvas.height = innerHeight; }
+    const accueil = surAccueil(), cible = accueil ? Math.min(90, Math.round(innerWidth / 16)) : 18;   // discret sur les écrans de travail
+    while (flocons.length < cible) flocons.push(nouveauFlocon(false));
+    if (flocons.length > cible) flocons.length = cible;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < flocons.length; i++) {
+      const f = flocons[i];
+      f.y += f.v * dt; f.p += dt; f.x += Math.sin(f.p) * 14 * dt;
+      if (f.y > canvas.height + 12) flocons[i] = nouveauFlocon(true);
+      ctx.globalAlpha = accueil ? f.a : f.a * .55;
+      ctx.drawImage(flocon, f.x - f.r / 2, f.y - f.r / 2, f.r, f.r);
+    }
+  }
+  function neige(marche) {
+    cancelAnimationFrame(boucle); boucle = 0;
+    if (marche && !calme() && !document.hidden) { dernier = 0; boucle = requestAnimationFrame(animer); }
+    else if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  function appliquer() {
+    const saison = enSaison(), actif = saison && lire() !== 'off';
+    document.body.classList.toggle('noel-saison', saison);
+    document.body.classList.toggle('noel', actif);
+    document.querySelectorAll('.noel-etat').forEach(e => { e.textContent = actif ? 'Décor de Noël : activé' : 'Décor de Noël : coupé'; });
+    neige(actif);
+  }
+  window.noelBasculer = function () {
+    try { localStorage.setItem(CLE, document.body.classList.contains('noel') ? 'off' : 'on'); } catch (e) {}
+    appliquer();
+  };
+
+  function installer() {
+    canvas = el('<canvas id="noel-neige" aria-hidden="true"></canvas>'); ctx = canvas.getContext('2d'); preparerFlocon();
+    const guirlande = el('<div id="noel-guirlande" aria-hidden="true"><i></i><i></i></div>');
+    guirlande.children[0].style.backgroundImage = ampoules(['#ef4444', '#3b82f6'], 0);
+    guirlande.children[1].style.backgroundImage = ampoules(['#fbbf24', '#22c55e'], 36);
+    document.body.append(canvas, guirlande);
+
+    const accueil = document.querySelector('#screen-welcome .tema-bg-wrap');
+    if (accueil) accueil.append(
+      el(`<div class="noel-deco noel-chapeau noel-logo-accueil">${CHAPEAU}</div>`),
+      el(`<div class="noel-deco noel-chapeau noel-chapeau-gerant">${CHAPEAU}</div>`),
+      el(`<div class="noel-deco noel-sapin">${SAPIN}</div>`),
+      el(`<div class="noel-deco noel-voeux">🎄 Joyeux Noël &amp; Bonne Année ${anneeNouvelle()} 🎁<small>Toute l'équipe TeMa vous souhaite de belles fêtes</small></div>`),
+      el('<button type="button" class="noel-bouton noel-bouton-accueil" onclick="noelBasculer()">🎄 <span class="noel-etat"></span></button>'));
+
+    const tete = document.querySelector('.sidebar-head');
+    if (tete) tete.append(el(`<div class="noel-deco noel-chapeau noel-chapeau-menu">${CHAPEAU}</div>`));
+    const logoDig = document.querySelector('.dig-logo');
+    if (logoDig) logoDig.append(el(`<div class="noel-deco noel-chapeau noel-chapeau-digital">${CHAPEAU}</div>`));
+    const piedDig = document.querySelector('.dig-sidebar-footer');
+    if (piedDig) piedDig.prepend(el('<button type="button" class="noel-bouton noel-bouton-menu" onclick="noelBasculer()">🎄 <span class="noel-etat"></span></button>'));
+    const pied = document.querySelector('.sidebar-footer');
+    if (pied) pied.prepend(el('<button type="button" class="noel-bouton noel-bouton-menu" onclick="noelBasculer()">🎄 <span class="noel-etat"></span></button>'));
+    const menuPos = document.getElementById('pos-menu');
+    if (menuPos) menuPos.append(el('<button type="button" class="noel-bouton" onclick="noelBasculer()"><span class="pm-ico">🎄</span><span class="noel-etat"></span></button>'));
+
+    document.addEventListener('visibilitychange', () => neige(document.body.classList.contains('noel')));
+    setInterval(() => { if (document.body.classList.contains('noel-saison') !== enSaison()) appliquer(); }, 3600000); // fin de saison sans rechargement
+    appliquer();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', installer); else installer();
+})();
+</script>
+
 </body>
 </html>
