@@ -45,7 +45,7 @@ lignes;5216;Banque BICICI;;;a-decider;L’application l’appelle BICICI. Si des
 lignes;521;Banques — Comptes courants;5211;Banque — BDU-CI;a-valider;Banque sans précision : BDU-CI.
 lignes;5311;Orange Money;5521;Mobile Money — Orange Money;a-valider;
 lignes;5312;MTN Money;5522;Mobile Money — MTN Money;a-valider;
-lignes;5313;Wave;;;a-decider;Wave : 5523 (flotte du kiosque) ou 5525 (encaissements des ventes) ?
+lignes;5313;Wave;5525;Mobile Money — Wave Business;a-valider;Ventes de la boutique. Le kiosque ne crée aujourd’hui aucune écriture. Vérifier les écritures saisies à la main.
 lignes;5314;Moov Money;5524;Mobile Money — Moov Money;a-valider;
 lignes;5315;Djamo;5541;Porte-monnaie électronique — Djamo;a-valider;
 lignes;5316;Wave Business;5525;Mobile Money — Wave Business;a-valider;
@@ -93,7 +93,7 @@ ancien;447;État — taxes à payer;;;a-decider;« État, taxes à payer » : 44
 ancien;521;Caisse espèces;5711;Caisse générale (coffre-fort);a-valider;Caisse espèces dans le tout premier plan.
 ancien;522;Orange Money;5521;Mobile Money — Orange Money;a-valider;
 ancien;523;MTN MoMo;5522;Mobile Money — MTN Money;a-valider;
-ancien;524;Wave;;;a-decider;Wave : 5523 (kiosque) ou 5525 (ventes) ?
+ancien;524;Wave;5525;Mobile Money — Wave Business;a-valider;Ventes de la boutique (très anciennes écritures).
 ancien;601;Achats de marchandises;6011;Achats de marchandises (CI);a-valider;
 ancien;621;Loyer (300 000 FCFA / mois);6222;Loyer du local commercial;a-valider;
 ancien;641;Salaires;6611;Salaires et appointements;a-valider;Salaires dans le tout premier plan.
