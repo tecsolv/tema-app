@@ -5253,9 +5253,10 @@
       <button class="pos-back-btn pos-action-btn reprendre" id="btn-pos-reprendre" onclick="posReprendre()" title="Reprendre" style="display:none">▶<span class="pa-txt">Reprendre</span></button>
       <button class="pos-back-btn pos-action-btn fin" id="btn-pos-fin-service" onclick="posFinService()" title="Fin de service" style="display:none">🔴<span class="pa-txt">Fin de service</span></button>
       <div class="pos-menu-wrap" id="pos-menu-wrap">
-        <button class="pos-back-btn" id="btn-pos-menu" onclick="basculerMenuPOS(event)" title="Menu" style="font-size:20px">☰</button>
+        <button class="pos-back-btn" id="btn-pos-menu" onclick="basculerMenuPOS(event)" title="Menu" style="font-size:20px;position:relative">☰<span id="pos-boutique-badge" style="display:none;position:absolute;top:-6px;right:-6px;background:#c0392b;color:#fff;border-radius:10px;font-size:11px;font-weight:700;line-height:1;padding:3px 6px"></span></button>
         <div class="pos-menu" id="pos-menu">
           <button onclick="posMenuAller('clients')"><span class="pm-ico">👥</span><span>Clients<span class="pm-sub">Liste en lecture seule, pour appeler</span></span></button>
+          <button id="pos-menu-commandes" onclick="posMenuAller('commandes')"><span class="pm-ico">🛒</span><span>Commandes en ligne<span class="pm-sub">Clique &amp; Collecte et livraisons</span></span></button>
           <button id="pos-menu-vente" onclick="posMenuAller('vente')"><span class="pm-ico">🧾</span><span>Ventes hors caisse<span class="pm-sub">Vente déjà encaissée, faite hors du POS</span></span></button>
           <button onclick="posMenuAller('stats')"><span class="pm-ico">📊</span><span>Statistiques de Vente</span></button>
           <button onclick="posMenuAller('stock')"><span class="pm-ico">📦</span><span>État du Stock</span></button>
@@ -5344,6 +5345,25 @@
     <p style="color:#64748b;font-size:12px;margin:0 0 12px">Membres du Club, en lecture seule — pour retrouver un client et l'appeler.</p>
     <input type="text" id="clients-lecture-q" placeholder="🔍 Nom ou téléphone…" oninput="renderClientsLecture()" style="width:100%;padding:11px 14px;border:2px solid var(--border);border-radius:10px;font-size:14px;box-sizing:border-box;margin-bottom:10px">
     <div id="clients-lecture-liste" style="max-height:55vh;overflow:auto"></div>
+  </div>
+</div>
+
+<!-- MODAL Commandes en ligne (menu ☰ de la caisse) -->
+<div class="pos-modal-overlay" id="modal-commandes-pos" onclick="if(event.target===this)closePosModal('modal-commandes-pos')">
+  <div class="pos-modal-box" style="width:min(720px,96vw);max-width:96vw;padding:22px">
+    <button class="pos-modal-close" onclick="closePosModal('modal-commandes-pos')">×</button>
+    <h2 style="margin:0 0 2px">🛒 Commandes en ligne</h2>
+    <p style="color:#64748b;font-size:12px;margin:0 0 12px">Appelez le client pour confirmer, puis encaissez à la remise. Prête ou livrée 1 h après la commande.</p>
+    <div id="commandes-pos-liste" style="max-height:60vh;overflow:auto"></div>
+  </div>
+</div>
+
+<!-- MODAL Encaissement d'une commande en ligne -->
+<div class="pos-modal-overlay" id="modal-encaissement-boutique" style="z-index:9000">
+  <div class="pos-modal-box" style="width:min(460px,96vw);max-width:96vw;padding:22px">
+    <button class="pos-modal-close" onclick="closePosModal('modal-encaissement-boutique')">×</button>
+    <h2 style="margin:0 0 10px">💰 Encaisser la commande</h2>
+    <div id="encaissement-boutique-corps"></div>
   </div>
 </div>
 
@@ -7487,13 +7507,18 @@ function demarrerListeners() {
   }, err => console.error('prestataires:', err));
   unsubscribers.push(uPrestataires);
 
-  // Listener Boutique en Ligne — commandes clients web (Gérant/Admin)
-  if (estGerantOuAdmin()) {
+  // Listener Boutique en Ligne — commandes clients web (Gérant/Admin et caisse)
+  if (peutTraiterBoutique()) {
+    let premiereLecture = true;
     const uBoutiqueCmd = db.collection('boutique_commandes')
       .orderBy('createdAt', 'desc').limit(200)
       .onSnapshot(snap => {
         boutique_commandes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (!premiereLecture && snap.docChanges().some(ch => ch.type === 'added' && ch.doc.data().status === 'a_confirmer'))
+          showToast('🛒 Nouvelle commande en ligne : appelez le client', 'warning', 10000);
+        premiereLecture = false;
         majBadgeBoutique();
+        if (document.getElementById('modal-commandes-pos')?.classList.contains('open')) rendreCommandesPOS();
         if (document.getElementById('page-boutique')?.classList.contains('active')) renderBoutique();
       }, err => console.error('boutique_commandes:', err));
     unsubscribers.push(uBoutiqueCmd);
@@ -7963,11 +7988,13 @@ function fermerMenuPOS() { const m = document.getElementById('pos-menu'); if (m)
 function majMenuPOS() {
   // « Ventes hors caisse » est ouvert par défaut ; le gérant peut le retirer en désactivant le module Ventes de l'employé
   const v = document.getElementById('pos-menu-vente'); if (v) v.style.display = peutAccederModule('sales') ? '' : 'none';
+  const b = document.getElementById('pos-menu-commandes'); if (b) b.style.display = peutTraiterBoutique() ? '' : 'none';
 }
 document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('#pos-menu-wrap')) fermerMenuPOS(); });
 function posMenuAller(cible) {
   fermerMenuPOS();
   if (cible === 'clients') ouvrirClientsLecture();
+  else if (cible === 'commandes') ouvrirCommandesPOS();
   else if (cible === 'vente') ouvrirVenteModal();
   else if (cible === 'stats') ouvrirEcranStats();
   else if (cible === 'stock') ouvrirEcranStock();
@@ -9964,7 +9991,7 @@ function renderPOSStats() {
   const body=document.getElementById('stats-body'); if(!body) return;
   const periode=document.getElementById('stats-periode')?.value||'mois';
   const mois=today().slice(0,7); const dateJ=today();
-  let ventes=ventesCaisse.filter(v=>v.source==='pos'||v.source==='service_pos'||v.source==='pos_service'||!v.source||v.source==='caisse'||v.source==='kiosk_selfservice');
+  let ventes=ventesCaisse.filter(v=>v.source==='pos'||v.source==='service_pos'||v.source==='pos_service'||!v.source||v.source==='caisse'||v.source==='kiosk_selfservice'||v.source==='boutique_en_ligne');
   if (periode==='jour') ventes=ventes.filter(v=>v.date===dateJ);
   else if (periode==='mois') ventes=ventes.filter(v=>(v.date||'').startsWith(mois));
   const totalCA=ventes.reduce((s,v)=>s+(v.montant||0),0);
@@ -11709,7 +11736,7 @@ function renderDashboard() {
       const mode = v.source === 'mobile_money' ? 'Commissions MM' : (v.modePaiement || 'Autres');
       modes[mode] = (modes[mode] || 0) + m;
       const c = dashCategorieVente(v, parId, parNom); canaux[c] = (canaux[c] || 0) + m;
-      if (!v.source || v.source === 'pos' || v.zone === 'kiosk') {
+      if (!v.source || v.source === 'pos' || v.zone === 'kiosk' || (v.source === 'boutique_en_ligne' && v.produitId)) {
         const nom = v.article || v.produit || '—';
         const a = articles[nom] || (articles[nom] = { nom, qte: 0, ca: 0 });
         a.qte += v.quantite || 1; a.ca += m;
@@ -14810,7 +14837,7 @@ function renderRetours() {
   const mois = moisEl?.value || '';
   const type = document.getElementById('ret-type')?.value || '';
   const q = (document.getElementById('ret-q')?.value || '').toLowerCase().trim();
-  const nonRetournable = v => v.source === 'service_pos' || v.source === 'mobile_money';
+  const nonRetournable = v => v.source === 'service_pos' || v.source === 'mobile_money' || v.fraisLivraison === true;
 
   // KPIs du mois choisi
   const duMois = returnsList.filter(r => (r.date || '').startsWith(mois));
@@ -21219,11 +21246,13 @@ function renderRHFormations() {
 // ===== BOUTIQUE EN LIGNE — Commandes clients web (B-3) =====
 
 function majBadgeBoutique() {
-  const badge = document.getElementById('boutique-badge');
-  if (!badge) return;
   const nb = boutique_commandes.filter(c => c.status === 'a_confirmer' || c.status === 'paid').length;
-  badge.textContent = nb;
-  badge.style.display = nb > 0 ? 'inline-block' : 'none';
+  ['boutique-badge', 'pos-boutique-badge'].forEach(id => {
+    const badge = document.getElementById(id);
+    if (!badge) return;
+    badge.textContent = nb;
+    badge.style.display = nb > 0 ? 'inline-block' : 'none';
+  });
 }
 
 const BOUTIQUE_STATUS = {
@@ -21374,7 +21403,7 @@ function renderBoutique() {
       <td style="padding:10px 12px"><span style="font-size:12px;font-weight:600;color:${st.color};background:${st.bg};padding:3px 8px;border-radius:6px">${st.label}</span></td>
       <td style="padding:10px 12px;font-size:12px;color:var(--text-muted)">${date}</td>
       <td style="padding:10px 12px;text-align:center">
-        ${actionsBoutique(c).map(([statut, texte]) => `<button onclick="event.stopPropagation();marquerBoutiqueCommande('${idSur(c.id)}','${statut}')" class="btn btn-sm ${statut === 'cancelled' ? 'btn-danger' : 'btn-primary'}" style="margin:2px">${texte}</button>`).join('')}
+        ${actionsPermises(c).map(([statut, texte]) => `<button onclick="event.stopPropagation();marquerBoutiqueCommande('${idSur(c.id)}','${statut}')" class="btn btn-sm ${statut === 'cancelled' ? 'btn-danger' : 'btn-primary'}" style="margin:2px">${texte}</button>`).join('')}
       </td>
     </tr>`;
   }).join('');
@@ -21409,7 +21438,7 @@ function ouvrirDetailBoutiqueCommande(id) {
     ${c.fraisLivraison ? `<div style="display:flex;justify-content:space-between;font-size:14px"><span>Frais de livraison</span><span style="font-weight:600">${(Number(c.fraisLivraison) || 0).toLocaleString('fr-FR')} F</span></div>` : ''}
     ${['confirmed', 'paid'].includes(c.status) ? `<button onclick="imprimerBonCommande('${idSur(c.id)}')" class="btn btn-outline" style="width:100%;margin-top:14px">🖨 ${serviceBoutique(c) === 'domicile' ? 'Bon de livraison' : 'Bon de retrait'}</button>` : ''}
     <div style="display:flex;gap:8px;margin-top:16px">
-      ${actionsBoutique(c).map(([statut, texte]) => `<button onclick="marquerBoutiqueCommande('${idSur(c.id)}','${statut}');fermerModalBoutique()" class="btn ${statut === 'cancelled' ? 'btn-danger' : 'btn-primary'}" style="flex:1">${texte}</button>`).join('')}
+      ${actionsPermises(c).map(([statut, texte]) => `<button onclick="marquerBoutiqueCommande('${idSur(c.id)}','${statut}');fermerModalBoutique()" class="btn ${statut === 'cancelled' ? 'btn-danger' : 'btn-primary'}" style="flex:1">${texte}</button>`).join('')}
     </div>`;
 }
 
@@ -21448,11 +21477,142 @@ function imprimerBonCommande(id) {
   setTimeout(() => { w.print(); }, 400);
 }
 
+// ── Commandes en ligne à la caisse et encaissement ──
+function peutTraiterBoutique() { return estGerantOuAdmin() || aRoleDeVente(); }
+// Les caissières confirment et encaissent ; seul un gérant annule
+function actionsPermises(c) { return actionsBoutique(c).filter(([statut]) => statut !== 'cancelled' || estGerantOuAdmin()); }
+
+function ouvrirCommandesPOS() {
+  if (!peutTraiterBoutique()) return;
+  rendreCommandesPOS();
+  document.getElementById('modal-commandes-pos').classList.add('open');
+}
+
+function rendreCommandesPOS() {
+  const box = document.getElementById('commandes-pos-liste');
+  if (!box) return;
+  const ouvertes = boutique_commandes.filter(c => ['a_confirmer', 'confirmed', 'paid'].includes(c.status));
+  box.innerHTML = ouvertes.map(c => {
+    const st = BOUTIQUE_STATUS[c.status];
+    const quand = c.createdAt?.toDate ? c.createdAt.toDate().toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+    return `<div style="border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px;font-size:14px">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <strong>${escDep(c.client?.nom || '—')} · ${escDep(c.client?.telephone || '—')}</strong>
+        <span style="font-size:12px;font-weight:600;color:${st.color};background:${st.bg};padding:3px 8px;border-radius:6px">${st.label}</span>
+      </div>
+      <div style="color:#64748b;font-size:12px;margin:3px 0">${[escDep(c.ref || ''), quand, LIBELLE_SERVICE[serviceBoutique(c)]].filter(Boolean).join(' · ')}${c.livraison?.adresse ? ' — ' + escDep(c.livraison.adresse) : ''}</div>
+      <div>${(c.articles || []).map(a => `${escDep(a.nom)} × ${Number(a.qte) || 0}`).join(', ')}</div>
+      <div style="font-weight:700;margin:6px 0">${posF(Number(c.montantTotal) || 0)}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        ${actionsPermises(c).map(([statut, texte]) => `<button class="btn btn-sm ${statut === 'cancelled' ? 'btn-danger' : 'btn-primary'}" onclick="marquerBoutiqueCommande('${idSur(c.id)}','${statut}')">${texte}</button>`).join('')}
+        ${['confirmed', 'paid'].includes(c.status) ? `<button class="btn btn-sm btn-outline" onclick="imprimerBonCommande('${idSur(c.id)}')">🖨 Bon</button>` : ''}
+      </div>
+    </div>`;
+  }).join('') || '<p style="text-align:center;color:#64748b;padding:30px">Aucune commande à traiter.</p>';
+}
+
+const MODES_ENCAISSEMENT_BOUTIQUE = ['Espèces', 'Orange Money', 'Wave', 'MTN MoMo', 'Moov Money'];
+let _encaissementBoutique = null;
+
+function ouvrirEncaissementBoutique(id) {
+  if (!boutique_commandes.some(x => x.id === id)) return;
+  _encaissementBoutique = { id, mode: posSessionActive?.id ? 'Espèces' : '', enCours: false };
+  rendreEncaissementBoutique();
+  document.getElementById('modal-encaissement-boutique').classList.add('open');
+}
+
+function rendreEncaissementBoutique() {
+  const e = _encaissementBoutique;
+  const c = boutique_commandes.find(x => x.id === e?.id);
+  if (!c) return;
+  const session = !!posSessionActive?.id;
+  document.getElementById('encaissement-boutique-corps').innerHTML = `
+    <p style="margin:0 0 4px">${escDep(c.client?.nom || '—')} · ${escDep(c.ref || '')}</p>
+    <p style="font-size:26px;font-weight:800;margin:0 0 12px">${posF(Number(c.montantTotal) || 0)}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      ${MODES_ENCAISSEMENT_BOUTIQUE.map((m, i) => `<button type="button" class="btn ${e.mode === m ? 'btn-primary' : 'btn-outline'}" ${m === 'Espèces' && !session ? 'disabled' : ''} onclick="choisirModeBoutique(${i})">${m}</button>`).join('')}
+    </div>
+    <p style="font-size:12px;color:#64748b;margin:0 0 12px">${session
+      ? `La vente entre dans votre session ${escDep(posSessionActive.caisseNom || '')}. Comptez l'argent avant de confirmer.`
+      : 'Aucune caisse ouverte : les espèces doivent être remises à une caissière, qui encaisse depuis son menu ☰.'}</p>
+    <button type="button" class="btn btn-primary" id="btn-encaisser-boutique" style="width:100%" ${e.mode && !e.enCours ? '' : 'disabled'} onclick="encaisserCommandeBoutique()">Argent reçu, commande remise</button>`;
+}
+
+function choisirModeBoutique(i) {
+  if (!_encaissementBoutique || _encaissementBoutique.enCours) return;
+  _encaissementBoutique.mode = MODES_ENCAISSEMENT_BOUTIQUE[i];
+  rendreEncaissementBoutique();
+}
+
+// Une ligne de vente par article, plus une pour la livraison. Le stock est déjà sorti à la confirmation.
+function lignesVenteBoutique(c) {
+  const lignes = (c.articles || []).map(a => {
+    const p = produits.find(x => x.id === a.produitId);
+    const qte = Number(a.qte) || 1, montant = Number(a.total) || 0;
+    return { zone: CAT_ZONE[p?.cat] || 'D', article: a.nom || '', categorie: p?.cat || '', produitId: a.produitId || '',
+      quantite: qte, prixUnitaire: montant / qte, montant, stockDeduit: true };
+  });
+  const frais = Number(c.fraisLivraison) || 0;
+  if (frais > 0) lignes.push({ zone: 'E', article: 'Frais de livraison', categorie: 'Livraison', produitId: '',
+    quantite: 1, prixUnitaire: frais, montant: frais, stockDeduit: false, fraisLivraison: true });
+  return lignes;
+}
+
+async function encaisserCommandeBoutique() {
+  const e = _encaissementBoutique;
+  if (!e || e.enCours || !e.mode || !peutTraiterBoutique()) return;
+  const session = posSessionActive?.id ? posSessionActive : null;
+  if (e.mode === 'Espèces' && !session) { showToast('Ouvrez une session de caisse pour encaisser des espèces.', 'error'); return; }
+  if (session?.statutSession === 'en_pause') { showToast('Reprenez votre session pour encaisser', 'error'); return; }
+  e.enCours = true;
+  rendreEncaissementBoutique();
+  const date = today(), heure = posNow(), mode = e.mode, par = currentUser?.label || '—';
+  let lignes = [], reference = '';
+  try {
+    const cmdRef = db.collection('boutique_commandes').doc(e.id);
+    await db.runTransaction(async (tx) => {
+      const c = (await tx.get(cmdRef)).data();
+      if (!c || c.status !== 'confirmed' || c.paiement?.status === 'paid') throw new Error('La commande a déjà changé d\'état.');
+      lignes = lignesVenteBoutique(c);
+      reference = c.ref || e.id.slice(0, 8);
+      const total = lignes.reduce((s, l) => s + l.montant, 0);
+      const horodatage = firebase.firestore.FieldValue.serverTimestamp();
+      // Identifiants fixes : une même commande ne peut pas être enregistrée deux fois
+      lignes.forEach((l, i) => tx.set(db.collection('ventesCaisse').doc(`boutique_${e.id}_${i}`), {
+        ...l, date, heure, modePaiement: mode, client: c.client?.nom || '', note: `Commande en ligne ${reference}`,
+        source: 'boutique_en_ligne', ticketNum: reference, commandeBoutiqueId: e.id,
+        sessionId: session?.id || '', createdBy: par, createdAt: horodatage
+      }));
+      if (session) tx.update(db.collection('sessions_caisse').doc(session.id), {
+        totalVentes: firebase.firestore.FieldValue.increment(total),
+        nbTickets: firebase.firestore.FieldValue.increment(1),
+        [`totaux.${mode}`]: firebase.firestore.FieldValue.increment(total)
+      });
+      tx.update(cmdRef, {
+        status: 'fulfilled', fulfilledAt: horodatage, fulfilledPar: par,
+        'paiement.status': 'paid', 'paiement.moyen': mode, encaissementSessionId: session?.id || ''
+      });
+    });
+  } catch (err) {
+    console.error('encaisserCommandeBoutique:', err);
+    e.enCours = false;
+    rendreEncaissementBoutique();
+    showToast(err.message.startsWith('La commande') ? err.message : 'Encaissement non enregistré. Réessayez.', 'error', 6000);
+    return;
+  }
+  closePosModal('modal-encaissement-boutique');
+  _encaissementBoutique = null;
+  showToast(`✅ Encaissé — ${reference}`, 'success');
+  consigner('Commande boutique encaissée', `${reference} — ${mode}`);
+  // Écritures comptables, comme pour une vente au comptoir
+  for (const l of lignes) await genererEcritureVente({ date, modePaiement: mode, zone: l.zone, categorie: l.categorie, article: l.article, montant: l.montant });
+}
+
 // Actions possibles selon l'état de la commande
 function actionsBoutique(c) {
   const annuler = ['cancelled', '🚫 Annuler'];
   if (c.status === 'a_confirmer') return [['confirmed', '👍 Confirmer'], annuler];
-  if (c.status === 'confirmed') return [['fulfilled', '📦 Remise et payée'], annuler];
+  if (c.status === 'confirmed') return [['fulfilled', '💰 Encaisser et remettre'], annuler];
   if (c.status === 'paid') return [['fulfilled', '📦 Remise'], annuler];
   if (c.status === 'reserved') return [annuler];
   return [];
@@ -21460,7 +21620,10 @@ function actionsBoutique(c) {
 
 // Le stock sort à la confirmation et revient si la commande confirmée est annulée
 async function marquerBoutiqueCommande(id, newStatus) {
-  if (!requireManager()) return;
+  if (!peutTraiterBoutique()) { showToast('Action non autorisée pour votre rôle.', 'error'); return; }
+  if (newStatus === 'cancelled' && !requireManager("Seul le Gérant ou l'Administrateur peut annuler une commande")) return;
+  // Remise d'une commande non payée : l'argent doit d'abord être enregistré en caisse
+  if (newStatus === 'fulfilled' && boutique_commandes.find(x => x.id === id)?.status === 'confirmed') { ouvrirEncaissementBoutique(id); return; }
   const libelles = {
     confirmed: 'Confirmer la commande (le client a été joint) ? Le stock sera mis de côté.',
     fulfilled: 'Les articles ont été remis et la commande est payée ?',
@@ -21471,7 +21634,7 @@ async function marquerBoutiqueCommande(id, newStatus) {
     const cmdRef = db.collection('boutique_commandes').doc(id);
     await db.runTransaction(async (tx) => {
       const c = (await tx.get(cmdRef)).data();
-      if (!c || !actionsBoutique(c).some(([statut]) => statut === newStatus)) throw new Error('La commande a déjà changé d\'état.');
+      if (!c || !actionsBoutique(c).some(([statut]) => statut === newStatus) || (newStatus === 'fulfilled' && c.status !== 'paid')) throw new Error('La commande a déjà changé d\'état.');
       const sortie = newStatus === 'confirmed' && !c.stockDeduit;
       const retour = newStatus === 'cancelled' && c.stockDeduit && !c.stockRemis;
       const lignes = [];
