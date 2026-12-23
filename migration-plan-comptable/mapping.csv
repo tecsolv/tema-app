@@ -1,35 +1,106 @@
-# Correspondance ancien compte -> nouveau compte (proposition à faire valider par le comptable).
-# format : "lignes" = écritures au format OHADA (champ lignes[].compte, dépenses, paie, avances) ; "ancien" = très anciennes écritures (compteDebit / compteCredit).
-# statut : a-valider (proposé) | valide (validé par le comptable) | a-decider (nouveau compte vide : choix à faire) | ne-pas-migrer.
-# Tant qu'une ligne n'est pas "valide", la migration réelle est refusée. Un compte absent de ce fichier est conservé tel quel.
-# Les numéros de la classe 4 viennent du plan officiel lu en ligne ; ceux des classes 5 et 6 sont à confirmer (lecture partielle).
+# Correspondance ancien compte -> nouveau compte (plan cible TeMa v2 du 23/12/2026, à faire valider par le comptable).
+# format : "lignes" = écritures au format OHADA (lignes[].compte, dépenses, paie, avances) ; "ancien" = très anciennes écritures (compteDebit / compteCredit).
+# statut : a-valider (proposé) | valide (validé par le comptable) | a-decider (choix à faire) | ne-pas-migrer.
+# Tant qu'une ligne utilisée n'est pas "valide", la migration réelle est refusée. Un compte absent de ce fichier est conservé tel quel.
 format;ancien;intitule_actuel;nouveau;intitule_nouveau;statut;remarque
-lignes;421;Personnel;422;Personnel, rémunérations dues;a-valider;Inversion officielle 421/422. À migrer en même temps que 422.
-lignes;422;Avances personnel;421;Personnel, avances et acomptes;a-valider;Inversion officielle 421/422. L'application écrit aujourd'hui les avances et prêts sur 422.
-lignes;442;ITS;447;État, impôts retenus à la source;a-valider;L'ITS retenu sur salaire est un impôt retenu à la source (447).
-lignes;631;Eau;6051;Fournitures non stockables - Eau;a-valider;631 est « Frais bancaires » dans le plan officiel.
-lignes;632;Électricité;6052;Fournitures non stockables - Électricité;a-valider;632 est « Rémunérations d'intermédiaires et de conseils » dans le plan officiel.
-lignes;633;Internet/Téléphone;628;Frais de télécommunications;a-valider;633 est « Frais de formation du personnel » dans le plan officiel. Confirmer 628.
-lignes;634;Carburant;6053;Fournitures non stockables - Autres énergies;a-valider;634 est « Redevances pour brevets, licences, logiciels ». Confirmer le compte carburant.
-lignes;635;Frais bancaires;631;Frais bancaires;a-valider;635 est « Cotisations » dans le plan officiel.
-lignes;605;Fournitures d'entretien et petit matériel;6054;Fournitures d'entretien non stockables;a-valider;Précise le sous-compte de 605.
-lignes;651;Charges diverses (autres charges);658;Charges diverses;a-valider;651 est « Pertes sur créances » dans le plan officiel.
-lignes;664;Charges CNPS;;;a-decider;Intitulé officiel de 664 à confirmer (charges sociales ou congés payés) et compte de la part patronale CNPS à choisir.
-lignes;57100;Caisse espèces;571;Caisse siège social;a-valider;Regroupe 57100 et 571.
-lignes;57200;Caisse Mobile Money;;;a-decider;Un compte Mobile Money n'est pas une caisse : choisir le compte cible.
-lignes;51200;Compte Mobile Money;;;a-decider;Choisir le compte cible (voir 57200).
-lignes;10100;Capital social;101;Capital social;a-valider;Regroupe 10100 et 101.
-lignes;60100;Achats marchandises;601;Achats de marchandises;a-valider;Regroupe 60100 et 601.
-lignes;62200;Loyers et charges loc.;622;Locations, charges locatives;a-valider;Regroupe 62200 et 622.
-lignes;66100;Rémunérations du personnel;661;Appointements et salaires;a-valider;Regroupe 66100 et 661. Utilisé par l'écriture de paie.
-lignes;70100;Ventes marchandises;701;Ventes de marchandises;a-valider;Regroupe 70100 et 701.
-lignes;70600;Produits activités Mobile Money;706;Services vendus;a-valider;Confirmer le compte des commissions Mobile Money.
-lignes;5211;Banque NSIA;5211;Banque BDU;a-valider;Remplacement de NSIA par BDU Banque (banque où TeMa a ouvert son compte). Même numéro, nouvel intitulé.
-ancien;521;Caisse espèces (ancien plan);571;Caisse siège social;a-valider;Dans l'ancien plan 521 était la caisse ; dans le plan actuel 521 désigne les banques.
-ancien;522;Orange Money (ancien plan);5311;Orange Money;a-valider;
-ancien;523;MTN MoMo (ancien plan);5312;MTN Money;a-valider;
-ancien;524;Wave (ancien plan);5313;Wave;a-valider;
-ancien;641;Salaires (ancien plan);661;Appointements et salaires;a-valider;Dans l'ancien plan 641 était les salaires.
-ancien;645;Charges sociales (ancien plan);;;a-decider;Voir 664.
-ancien;621;Loyer (ancien plan);622;Locations, charges locatives;a-valider;
-ancien;651;Charges diverses (ancien plan);658;Charges diverses;a-valider;
+lignes;101;Capital social;1010;Capital social;a-valider;
+lignes;10100;Capital social;1010;Capital social;a-valider;Doublon regroupé.
+lignes;102;Capital personnel;;;a-decider;TeMa est une SARL : s’il existe des écritures, le comptable indique le compte (1010 ?).
+lignes;1301;Bénéfice;1310;Résultat net : bénéfice;a-valider;
+lignes;1309;Perte;1390;Résultat net : perte;a-valider;
+lignes;162;Emprunts établissements de crédit;1620;Emprunts auprès des banques;a-valider;
+lignes;111;Réserve légale;1110;Réserve légale;a-valider;
+lignes;121;Report à nouveau créditeur;1210;Report à nouveau créditeur;a-valider;
+lignes;129;Report à nouveau débiteur;1290;Report à nouveau débiteur;a-valider;
+lignes;231;Bâtiments;2313;Bâtiments commerciaux;a-valider;
+lignes;234;Aménagements;2340;Installations techniques et agencements;a-valider;
+lignes;235;Installations générales;2340;Installations techniques et agencements;a-valider;« Installations générales » rejoint les installations techniques et agencements.
+lignes;242;Matériel de transport;2450;Matériel de transport;a-valider;Le matériel de transport passe au 2450.
+lignes;244;Matériel informatique;2442;Matériel informatique;a-valider;
+lignes;245;Mobilier;2444;Mobilier de magasin et bureau;a-valider;Attention : dans le nouveau plan, 2450 désigne le transport et non le mobilier.
+lignes;283;Amortissements bâtiments;2830;Amortissements bâtiments & aménagements;a-valider;
+lignes;284;Amortissements matériel;2840;Amortissements matériel & mobilier;a-valider;
+lignes;311;Marchandises;;;a-decider;Stock non ventilé par rayon : choisir 3111 à 3116.
+lignes;335;Emballages;3351;Emballages commerciaux jetables;a-valider;
+lignes;39;Dépréciation des stocks;3911;Dépréciations des stocks;a-valider;
+lignes;401;Fournisseurs;4011;Fournisseurs locaux;a-valider;
+lignes;409;Avances fournisseurs;4091;Fournisseurs — Avances et acomptes versés;a-valider;
+lignes;411;Clients;4111;Clients — Ventes au comptant;a-valider;
+lignes;421;Personnel;4220;Personnel — Rémunérations dues;a-valider;Salaires à payer.
+lignes;422;Avances personnel;4210;Personnel — Avances et acomptes;a-valider;Avances et prêts au personnel.
+lignes;431;CNPS;4311;CNPS Côte d'Ivoire;a-valider;
+lignes;442;ITS;4472;État — Impôts sur salaires (ITS);a-valider;Retenue sur salaire.
+lignes;443;TVA collectée;;;a-decider;TVA : aucune à la TEE. S’il existe des écritures, à examiner.
+lignes;444;TVA à décaisser;;;a-decider;TVA : aucune à la TEE. S’il existe des écritures, à examiner.
+lignes;445;TVA récupérable;;;a-decider;TVA : aucune à la TEE. S’il existe des écritures, à examiner.
+lignes;448;Impôt BIC;;;a-decider;Impôt BIC : remplacé par la TEE. Choisir 4428 ou 4410.
+lignes;462;Associés — comptes courants (dépenses personnelles du propriétaire);4620;Associés, comptes courants;a-valider;Dépenses personnelles et apports, comptes courants d’associés.
+lignes;471;Compte d'attente;;;a-decider;Choisir 4711 (recettes) ou 4712 (dépenses).
+lignes;5211;Banque NSIA;5211;Banque — BDU-CI;a-valider;Même numéro : NSIA devient BDU-CI.
+lignes;5212;Banque SGCI;5212;Banque — SGCI;a-valider;Banque masquée, numéro conservé.
+lignes;5213;Banque BNI;5213;Banque — BNI;a-valider;Banque masquée, numéro conservé.
+lignes;5214;Banque Ecobank;5214;Banque — Ecobank;a-valider;Banque masquée, numéro conservé.
+lignes;5215;Banque UBA;5215;Banque — UBA;a-valider;Banque masquée, numéro conservé.
+lignes;5216;Banque BICICI;;;a-decider;L’application l’appelle BICICI. Si des écritures existent : quelle banque réelle ?
+lignes;521;Banques — Comptes courants;5211;Banque — BDU-CI;a-valider;Banque sans précision : BDU-CI.
+lignes;5311;Orange Money;5521;Mobile Money — Orange Money;a-valider;
+lignes;5312;MTN Money;5522;Mobile Money — MTN Money;a-valider;
+lignes;5313;Wave;;;a-decider;Wave : 5523 (flotte du kiosque) ou 5525 (encaissements des ventes) ?
+lignes;5314;Moov Money;5524;Mobile Money — Moov Money;a-valider;
+lignes;5315;Djamo;5541;Porte-monnaie électronique — Djamo;a-valider;
+lignes;5316;Wave Business;5525;Mobile Money — Wave Business;a-valider;
+lignes;571;Caisse Générale;5711;Caisse générale (coffre-fort);a-valider;Caisse générale. Les ventes futures iront au 5721 (tiroir-caisse).
+lignes;57100;Caisse espèces;5711;Caisse générale (coffre-fort);a-valider;Doublon regroupé avec 571.
+lignes;57200;Caisse Mobile Money;5722;Caisse Kiosque Mobile Money;a-valider;Caisse espèces du kiosque Mobile Money.
+lignes;51200;Compte Mobile Money;;;a-decider;Choisir l’opérateur : 5521 à 5525.
+lignes;585;Virements internes;5850;Virements de fonds internes;a-valider;
+lignes;601;Achats marchandises;6011;Achats de marchandises (CI);a-valider;
+lignes;60100;Achats marchandises;6011;Achats de marchandises (CI);a-valider;Doublon regroupé.
+lignes;605;Fournitures d'entretien et petit matériel;6046;Fournitures de magasin non revendues;a-valider;Produits d’entretien et fournitures de magasin.
+lignes;622;Loyers;6222;Loyer du local commercial;a-valider;
+lignes;62200;Loyers et charges loc.;6222;Loyer du local commercial;a-valider;Doublon regroupé.
+lignes;624;Entretien;6241;Entretien et réparations;a-valider;
+lignes;625;Assurances;6250;Primes d'assurances;a-valider;
+lignes;631;Eau;6051;Eau (SODECI);a-valider;Eau (SODECI).
+lignes;632;Électricité;6052;Électricité (CIE);a-valider;Électricité (CIE).
+lignes;633;Internet/Téléphone;6281;Téléphone et Internet;a-valider;
+lignes;634;Carburant;6053;Carburant et gaz;a-valider;L’application mêle « transport et carburant » : le transport ira au 6015 ou au 6120.
+lignes;635;Frais bancaires;6318;Frais bancaires;a-valider;
+lignes;641;Impôts et taxes;;;a-decider;« Impôts et taxes » : TEE (6418) ou autres taxes à distinguer.
+lignes;651;Charges diverses (autres charges);6580;Charges diverses;a-valider;
+lignes;661;Salaires;6611;Salaires et appointements;a-valider;
+lignes;66100;Rémunérations du personnel;6611;Salaires et appointements;a-valider;Doublon regroupé, écriture de paie.
+lignes;664;Charges CNPS;6641;Charges sociales — Part patronale CNPS;a-valider;
+lignes;68;Dotations aux amortissements;;;a-decider;6812 (logiciels) ou 6813 (bâtiments et matériel).
+lignes;701;Ventes marchandises;7011;Ventes de marchandises (historique non ventilé par rayon);a-valider;Les ventes passées ne sont pas ventilées par rayon.
+lignes;70100;Ventes marchandises;7011;Ventes de marchandises (historique non ventilé par rayon);a-valider;Doublon regroupé.
+lignes;707;Produits accessoires;7061;Prestations — Impression numérique & digitale;a-valider;L’application y met les services (zone E).
+lignes;70600;Produits activités Mobile Money;7072;Commissions — Mobile Money;a-valider;
+lignes;77;Produits financiers;7710;Produits financiers;a-valider;
+ancien;101;Capital;1010;Capital social;a-valider;
+ancien;161;Emprunts;1620;Emprunts auprès des banques;a-valider;
+ancien;221;Bâtiments commerciaux;2313;Bâtiments commerciaux;a-valider;
+ancien;241;Matériel informatique;2442;Matériel informatique;a-valider;
+ancien;244;Mobilier;2444;Mobilier de magasin et bureau;a-valider;
+ancien;31;Marchandises Zone A — Informatique;3114;Marchandises — Informatique & électroménager;a-valider;Zone A, informatique.
+ancien;32;Marchandises Zone B — Vêtements Enfants;3113;Marchandises — Habillement;a-valider;Zone B, vêtements enfants.
+ancien;33;Marchandises Zone C — Fournitures Scolaires;3116;Marchandises — Papeterie;a-valider;Zone C, fournitures scolaires.
+ancien;34;Marchandises Zone D — Épicerie;3111;Marchandises — Épicerie;a-valider;Zone D, épicerie.
+ancien;401;Fournisseurs;4011;Fournisseurs locaux;a-valider;
+ancien;411;Clients;4111;Clients — Ventes au comptant;a-valider;
+ancien;421;Personnel — salaires à payer;4220;Personnel — Rémunérations dues;a-valider;
+ancien;447;État — taxes à payer;;;a-decider;« État, taxes à payer » : 4428 ou un autre compte.
+ancien;521;Caisse espèces;5711;Caisse générale (coffre-fort);a-valider;Caisse espèces dans le tout premier plan.
+ancien;522;Orange Money;5521;Mobile Money — Orange Money;a-valider;
+ancien;523;MTN MoMo;5522;Mobile Money — MTN Money;a-valider;
+ancien;524;Wave;;;a-decider;Wave : 5523 (kiosque) ou 5525 (ventes) ?
+ancien;601;Achats de marchandises;6011;Achats de marchandises (CI);a-valider;
+ancien;621;Loyer (300 000 FCFA / mois);6222;Loyer du local commercial;a-valider;
+ancien;641;Salaires;6611;Salaires et appointements;a-valider;Salaires dans le tout premier plan.
+ancien;645;Charges sociales;6641;Charges sociales — Part patronale CNPS;a-valider;
+ancien;651;Charges diverses;6580;Charges diverses;a-valider;
+ancien;701;Ventes Zone A — Informatique;70114;Ventes — Informatique & électroménager;a-valider;Zone A, informatique.
+ancien;702;Ventes Zone B — Vêtements Enfants;70113;Ventes — Habillement;a-valider;Zone B, vêtements enfants.
+ancien;703;Ventes Zone C — Fournitures Scolaires;70116;Ventes — Papeterie;a-valider;Zone C, fournitures scolaires.
+ancien;704;Ventes Zone D — Épicerie;70111;Ventes — Épicerie;a-valider;Zone D, épicerie.
+ancien;705;Ventes Zone E — Services B2B;7061;Prestations — Impression numérique & digitale;a-valider;Zone E, services.
