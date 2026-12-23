@@ -41,7 +41,7 @@ lignes;5212;Banque SGCI;5212;Banque — SGCI;a-valider;Banque masquée, numéro 
 lignes;5213;Banque BNI;5213;Banque — BNI;a-valider;Banque masquée, numéro conservé.
 lignes;5214;Banque Ecobank;5214;Banque — Ecobank;a-valider;Banque masquée, numéro conservé.
 lignes;5215;Banque UBA;5215;Banque — UBA;a-valider;Banque masquée, numéro conservé.
-lignes;5216;Banque BICICI;;;a-decider;L’application l’appelle BICICI. Si des écritures existent : quelle banque réelle ?
+lignes;5216;Banque BICICI;;;a-decider;TeMa n’a jamais utilisé BICICI (confirmé le 23/12). Rien à décider, sauf si une écriture existe.
 lignes;521;Banques — Comptes courants;5211;Banque — BDU-CI;a-valider;Banque sans précision : BDU-CI.
 lignes;5311;Orange Money;5521;Mobile Money — Orange Money;a-valider;
 lignes;5312;MTN Money;5522;Mobile Money — MTN Money;a-valider;
