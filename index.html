@@ -21435,7 +21435,7 @@ function renderBoutique() {
       <td style="padding:10px 12px">${escDep(c.client?.nom || '—')}</td>
       <td style="padding:10px 12px;font-size:13px;color:var(--text-muted)">${escDep(c.client?.telephone || '—')}</td>
       <td style="padding:10px 12px;text-align:center">${nbArticles} art.</td>
-      <td style="padding:10px 12px;text-align:right;font-weight:600">${(Number(c.montantTotal) || 0).toLocaleString('fr-FR')} F</td>
+      <td style="padding:10px 12px;text-align:right;font-weight:600">${(Number(c.montantTotal) || 0).toLocaleString('fr-FR')} F${waveAVerifier(c) ? '<br><span style="font-size:11px;color:#1A9EFF">🔵 Wave à vérifier</span>' : ''}</td>
       <td style="padding:10px 12px;font-size:12px">${livraison}</td>
       <td style="padding:10px 12px"><span style="font-size:12px;font-weight:600;color:${st.color};background:${st.bg};padding:3px 8px;border-radius:6px">${st.label}</span></td>
       <td style="padding:10px 12px;font-size:12px;color:var(--text-muted)">${date}</td>
@@ -21464,6 +21464,7 @@ function ouvrirDetailBoutiqueCommande(id) {
       ${c.livraison?.adresse ? `<div><span style="color:var(--text-muted)">Adresse</span><br><span style="font-weight:600">${escDep(c.livraison.adresse)}</span></div>` : ''}
       <div><span style="color:var(--text-muted)">Total</span><br><span style="font-weight:700;font-size:16px;color:var(--accent)">${(Number(c.montantTotal) || 0).toLocaleString('fr-FR')} F CFA</span></div>
     </div>
+    ${alerteWave(c, 'Paiement Wave choisi : vérifiez la somme reçue dans Wave Business')}
     <div style="border-top:1px solid var(--border);padding-top:12px;margin-bottom:16px">
       <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px">Articles</div>
       ${(c.articles || []).map(a => `
@@ -21486,6 +21487,11 @@ function fermerModalBoutique(event) {
 
 const LIBELLE_SERVICE = { retrait: '🛍️ Clique & Collecte', domicile: '🚚 Livraison' };
 function serviceBoutique(c) { return c.livraison?.type === 'domicile' ? 'domicile' : 'retrait'; }
+// Le client a choisi Wave sur le site : rien ne prouve qu'il a payé tant que ce n'est pas vérifié
+function waveAVerifier(c) { return c.paiement?.mode === 'wave' && c.paiement?.status !== 'paid' && c.status !== 'cancelled'; }
+function alerteWave(c, texte) {
+  return waveAVerifier(c) ? `<div style="background:#E0F2FE;color:#075985;border-radius:8px;padding:8px 10px;margin:6px 0;font-size:12.5px;font-weight:600">🔵 ${texte}</div>` : '';
+}
 
 // Feuille à remettre au livreur (ou à joindre au sac préparé pour le retrait)
 function imprimerBonCommande(id) {
@@ -21508,6 +21514,7 @@ function imprimerBonCommande(id) {
     <table><tr><th></th><th>Article</th><th>Qté</th><th>Montant</th></tr>${lignes}</table>
     ${c.fraisLivraison ? `<div style="text-align:right">Frais de livraison : ${f(c.fraisLivraison)}</div>` : ''}
     <div class="total">${c.paiement?.status === 'paid' ? 'Déjà payé' : 'À encaisser'} : ${f(c.montantTotal)}</div>
+    ${waveAVerifier(c) ? '<p style="border:2px solid #111;padding:8px;font-weight:bold">Paiement Wave choisi : avant d\'encaisser, vérifier dans Wave Business. Si déjà payé, ne rien réclamer.</p>' : ''}
     <div class="signe"><span>${domicile ? 'Livreur' : 'Caisse'} : ______________</span><span>Client : ______________</span></div>
   </body></html>`);
   w.document.close();
@@ -21540,6 +21547,7 @@ function rendreCommandesPOS() {
       <div style="color:#64748b;font-size:12px;margin:3px 0">${[escDep(c.ref || ''), quand, LIBELLE_SERVICE[serviceBoutique(c)]].filter(Boolean).join(' · ')}${c.livraison?.adresse ? ' — ' + escDep(c.livraison.adresse) : ''}</div>
       <div>${(c.articles || []).map(a => `${escDep(a.nom)} × ${Number(a.qte) || 0}`).join(', ')}</div>
       <div style="font-weight:700;margin:6px 0">${posF(Number(c.montantTotal) || 0)}</div>
+      ${alerteWave(c, 'Paiement Wave choisi : vérifiez la somme reçue dans Wave Business')}
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         ${actionsPermises(c).map(([statut, texte]) => `<button class="btn btn-sm ${statut === 'cancelled' ? 'btn-danger' : 'btn-primary'}" onclick="marquerBoutiqueCommande('${idSur(c.id)}','${statut}')">${texte}</button>`).join('')}
         ${['confirmed', 'paid'].includes(c.status) ? `<button class="btn btn-sm btn-outline" onclick="imprimerBonCommande('${idSur(c.id)}')">🖨 Bon</button>` : ''}
@@ -21566,6 +21574,7 @@ function rendreEncaissementBoutique() {
   document.getElementById('encaissement-boutique-corps').innerHTML = `
     <p style="margin:0 0 4px">${escDep(c.client?.nom || '—')} · ${escDep(c.ref || '')}</p>
     <p style="font-size:26px;font-weight:800;margin:0 0 12px">${posF(Number(c.montantTotal) || 0)}</p>
+    ${alerteWave(c, 'Le client a choisi Wave. Vérifiez la somme dans Wave Business : s\'il a payé, ne réclamez rien et choisissez « Wave ».')}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
       ${MODES_ENCAISSEMENT_BOUTIQUE.map((m, i) => `<button type="button" class="btn ${e.mode === m ? 'btn-primary' : 'btn-outline'}" ${m === 'Espèces' && !session ? 'disabled' : ''} onclick="choisirModeBoutique(${i})">${m}</button>`).join('')}
     </div>
