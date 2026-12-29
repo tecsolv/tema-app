@@ -9914,6 +9914,7 @@ function afficherTicketPOS(data) {
     <div style="text-align:center;margin:10px 0 4px">
       <span style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:14px">Merci pour votre Confiance !</span>
     </div>
+    ${window.voeuxTicket?.() || ''}
     <div style="display:flex;justify-content:center;width:100%;margin-top:6px">
       <svg class="receipt-barcode" style="max-width:55mm;width:auto"></svg>
     </div>
@@ -16502,6 +16503,7 @@ function imprimerTicketRetour(v, qte, montantRetour, cas, cas3Prod, motif) {
   <div style="text-align:center;margin-top:10px;border-top:1px solid #000;padding-top:8px">
     <div style="margin-bottom:22px;font-size:10px">Signature client ________________</div>
     <div style="font-size:9px;color:#555">TeMa SARL — Yamoussoukro, quartier Ebenezer</div>
+    ${window.voeuxTicket?.() || ''}
   </div>
 </div>`;
   let _ps = document.getElementById('_tema_page_sz');
@@ -17057,6 +17059,7 @@ function imprimerTicketKiosk(d) {
   </div>
 
   <div style="text-align:center;margin-top:10px;font-family:Georgia,serif;font-style:italic;font-size:13px">Merci pour votre confiance !</div>
+  ${window.voeuxTicket?.() || ''}
 </div>`;
 
   let _ps = document.getElementById('_tema_page_sz');
@@ -21795,7 +21798,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 </script>
 <!-- ══════════════════════════════════════════════════════
-     🎄 HABILLAGE DE NOËL — actif automatiquement du 1er décembre au 6 janvier.
+     🎄 HABILLAGE DE NOËL — actif automatiquement du 1er au 25 décembre.
      Décor uniquement : aucune donnée, aucun clic intercepté, rien à l'impression.
      Chaque poste peut le couper (bouton 🎄 à l'accueil, en bas du menu, ou menu ☰ de la caisse).
 ══════════════════════════════════════════════════════ -->
@@ -21854,7 +21857,7 @@ document.addEventListener('DOMContentLoaded', () => {
 <script>
 (function () {
   const CLE = 'tema_noel';
-  const enSaison = () => { const d = new Date(), m = d.getMonth() + 1; return m === 12 || (m === 1 && d.getDate() <= 6); };
+  const enSaison = () => { const d = new Date(), m = d.getMonth() + 1; return m === 12 && d.getDate() <= 25; };
   const lire = () => { try { return localStorage.getItem(CLE); } catch (e) { return null; } };
   const anneeNouvelle = () => { const d = new Date(); return d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear(); };
 
@@ -21957,6 +21960,184 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.addEventListener('visibilitychange', () => neige(document.body.classList.contains('noel')));
     setInterval(() => { if (document.body.classList.contains('noel-saison') !== enSaison()) appliquer(); }, 3600000); // fin de saison sans rechargement
+    appliquer();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', installer); else installer();
+})();
+</script>
+<!-- ══════════════════════════════════════════════════════
+     🎆 HABILLAGE DU NOUVEL AN — actif automatiquement du 26 décembre au 31 janvier.
+     Décor et vœux sur les reçus : aucune donnée, aucun clic intercepté, décor absent à l'impression.
+     Chaque poste peut couper le décor (bouton 🎆 à l'accueil, en bas du menu, ou menu ☰ de la caisse).
+══════════════════════════════════════════════════════ -->
+<style id="css-nouvel-an">
+  .an-deco, #an-confettis, #an-guirlande { pointer-events: none; }
+  .an-deco { display: none; }
+  #an-confettis, #an-guirlande { display: none; position: fixed; left: 0; top: 0; }
+  body.an-neuf .an-deco { display: block; }
+  body.an-neuf #an-confettis { display: block; width: 100vw; height: 100vh; z-index: 150; }
+  body.an-neuf #an-guirlande { display: block; width: 100%; height: 14px; z-index: 151; }
+  #an-guirlande i { position: absolute; inset: 0; background-repeat: repeat-x; background-size: 101px 14px; }
+  body.an-neuf #an-guirlande i { animation: an-scintille 1.6s ease-in-out infinite; }
+  body.an-neuf #an-guirlande i + i { animation-delay: .8s; }
+  @keyframes an-scintille { 0%, 100% { opacity: 1; filter: brightness(1.25); } 50% { opacity: .45; filter: brightness(.9); } }
+
+  .an-chapeau { position: absolute; z-index: 5; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+  /* Accueil : chapeaux de fête et « 2027 » posés sur l'image (positions en % de l'image) */
+  .an-logo-accueil { left: 4.4%; top: .2%; width: 6.4%; transform: rotate(-18deg); }
+  .an-chapeau-gerant { left: 51%; top: 52.6%; width: 3.8%; transform: rotate(-8deg); }
+  .an-millesime { position: absolute; left: 15.6%; top: 72%; width: 13%; filter: drop-shadow(0 4px 6px rgba(0,0,0,.25)); }
+  .an-voeux { position: absolute; left: 43.5%; top: 3.2%; width: 33%; text-align: center; background: linear-gradient(135deg, #1e2a5e, #0b1030); color: #fde68a; border: 2px solid #e4c76b; border-radius: 999px; padding: .7% 1%; font-weight: 800; font-size: clamp(9px, 1.55vmin, 19px); line-height: 1.35; box-shadow: 0 6px 18px rgba(11,16,48,.4); }
+  .an-voeux small { display: block; font-weight: 600; font-size: .72em; color: #fff; }
+
+  /* Espaces de travail : bleu nuit et or, sans gêner la lecture */
+  body.an-neuf .sidebar { background: linear-gradient(185deg, #1b2450 0%, #0b0f26 62%, #3a2c0e 100%); }
+  body.an-neuf .sidebar-head { position: relative; padding-top: 28px; }
+  .an-chapeau-menu { left: 16px; top: 8px; width: 28px; transform: rotate(-20deg); }
+  body.an-neuf.nav-rail .an-chapeau-menu { left: 12px; top: 10px; width: 24px; }
+  body.an-neuf .topbar { padding-top: 19px; }
+  body.an-neuf #screen-pos .pos-topbar, body.an-neuf #screen-select-caisse .pos-topbar { height: 62px; padding-top: 10px; }
+  body.an-neuf .secondary-header { padding-top: 20px; }
+  body.an-neuf .pos-topbar, body.an-neuf .secondary-header { background: linear-gradient(90deg, #1b2450 0%, #101433 55%, #4a380f 100%); }
+  body.an-neuf .topbar { border-bottom: 3px solid transparent; border-image: repeating-linear-gradient(90deg, #c9a227 0 26px, #1b2450 26px 52px) 1; }
+  body.an-neuf .pos-title::after { content: ' 🎆'; }
+  body.an-neuf .login-modal { border-top: 5px solid #c9a227; }
+
+  body.an-neuf .dig-sidebar { background: linear-gradient(185deg, #171f47 0%, #0a0d22 62%, #33270c 100%); }
+  body.an-neuf .dig-logo { position: relative; padding-top: 24px; }
+  .an-chapeau-digital { left: 10px; top: 6px; width: 26px; transform: rotate(-18deg); }
+  body.an-neuf .dig-topbar { padding-top: 16px; border-bottom: 3px solid transparent; border-image: repeating-linear-gradient(90deg, #c9a227 0 26px, #1b2450 26px 52px) 1; }
+
+  .an-bouton { display: none; cursor: pointer; }
+  body.an-saison .an-bouton { display: inline-flex; }
+  body.an-saison .pos-menu .an-bouton { display: flex; }
+  body.an-saison .an-bouton-menu { display: flex; }
+  .an-bouton-accueil { position: absolute; left: 44%; top: 93.2%; z-index: 6; align-items: center; gap: 6px; border: 1px solid #e5e7eb; background: rgba(255,255,255,.92); color: #1b2450; border-radius: 999px; padding: 5px 14px; font-size: clamp(10px, 1.4vmin, 14px); font-weight: 700; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  .an-bouton-menu { align-items: center; gap: 6px; background: none; border: 0; padding: 2px 0; color: rgba(255,255,255,.75); font-size: 11px; font-weight: 700; }
+
+  @media (max-width: 600px) {
+    .an-voeux { font-size: 8px; padding: 2px 4px; border-width: 1px; } .an-voeux small { display: none; }
+    .an-bouton-accueil { font-size: 8px; padding: 1px 7px; left: 36%; }
+  }
+  @media (prefers-reduced-motion: reduce) { body.an-neuf #an-guirlande i { animation: none; } }
+  @media print { #an-confettis, #an-guirlande, .an-deco, .an-bouton { display: none !important; } }
+</style>
+<script>
+(function () {
+  const CLE = 'tema_nouvel_an';
+  const enSaison = () => { const d = new Date(), m = d.getMonth() + 1; return (m === 12 && d.getDate() >= 26) || m === 1; };
+  const annee = () => { const d = new Date(); return d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear(); };
+  const lire = () => { try { return localStorage.getItem(CLE); } catch (e) { return null; } };
+
+  // Vœux imprimés au bas des reçus (indépendants du bouton qui coupe le décor)
+  window.voeuxTicket = () => enSaison()
+    ? `<div style="text-align:center;margin:8px 0 4px;padding:6px 0;border-top:1px dashed #999;border-bottom:1px dashed #999;color:#000;line-height:1.5"><div style="font-weight:700;font-size:12px">✦ Bonne &amp; Heureuse Année ${annee()} ✦</div><div style="font-size:10px">Santé, joie et prospérité à vous et aux vôtres.</div></div>`
+    : '';
+
+  const CHAPEAU = `<svg viewBox="0 0 80 104" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path d="M40 14 L72 94 Q40 108 8 94 Z" fill="#c9a227"/>
+    <path d="M40 14 L30 39 Q42 46 54 49 L48 34 Z M22 59 L15 77 Q40 92 68 84 L62 69 Q42 70 22 59 Z" fill="#1b2450"/>
+    <path d="M8 94 Q40 108 72 94" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <circle cx="40" cy="12" r="10" fill="#fde68a" stroke="#c9a227" stroke-width="2"/></svg>`;
+  const etoile = (x, y, r, c) => `<path d="M${x} ${y - r} L${x + r * .28} ${y - r * .28} L${x + r} ${y} L${x + r * .28} ${y + r * .28} L${x} ${y + r} L${x - r * .28} ${y + r * .28} L${x - r} ${y} L${x - r * .28} ${y - r * .28} Z" fill="${c}"/>`;
+  const millesime = () => `<svg viewBox="0 0 160 130" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <g stroke="#8a6d12" stroke-width="2" fill="#fff8d6" fill-opacity=".85">
+      <path d="M44 12 H66 L62 40 Q59 52 52 52 Q47 50 46 40 Z" transform="rotate(16 55 40)"/><path d="M94 12 H116 L114 40 Q113 50 108 52 Q101 52 98 40 Z" transform="rotate(-16 105 40)"/>
+    </g>
+    <g stroke="#8a6d12" stroke-width="3" stroke-linecap="round" fill="none"><path d="M51 52 L46 70 M37 68 L55 73"/><path d="M109 52 L114 70 M123 68 L105 73"/></g>
+    ${etoile(80, 16, 13, '#e4a11b')}${etoile(24, 34, 9, '#c9a227')}${etoile(138, 38, 10, '#c9a227')}${etoile(80, 44, 6, '#e4a11b')}
+    <rect x="8" y="76" width="144" height="48" rx="24" fill="#0b1030" stroke="#e4c76b" stroke-width="3"/>
+    <text x="80" y="112" text-anchor="middle" font-family="Georgia, serif" font-size="36" font-weight="700" fill="#fde68a">${annee()}</text></svg>`;
+
+  // Guirlande dorée, en deux couches qui scintillent en alternance
+  const ampoules = (couleurs, decal) => 'url("data:image/svg+xml,' + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="20"><path d="M0 2 Q18 8 36 2 T72 2 T108 2 T144 2" stroke="#8a6d12" stroke-width="1.6" fill="none"/>` +
+    couleurs.map((c, i) => { const x = 18 + decal + i * 72; return `<rect x="${x - 2.5}" y="4" width="5" height="4" fill="#374151"/><ellipse cx="${x}" cy="12.5" rx="4" ry="5.5" fill="${c}"/>`; }).join('') + `</svg>`) + '")';
+
+  const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
+
+  const TEINTES = ['#e4a11b', '#c9a227', '#f2c14e', '#e0557a', '#3b6fd8', '#16a37b'];
+  const hasard = liste => liste[Math.floor(Math.random() * liste.length)];
+  let canvas, ctx, confettis = [], eclats = [], boucle = 0, dernier = 0, prochain = 0;
+  const calme = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const surAccueil = () => !!document.querySelector('#screen-welcome.active, #screen-quit.active');
+
+  const nouveau = (enHaut) => ({ x: Math.random() * innerWidth, y: enHaut ? -12 : Math.random() * innerHeight, l: 4 + Math.random() * 5, v: 24 + Math.random() * 36, p: Math.random() * 6.3, c: hasard(TEINTES) });
+  function feu() {   // un bouquet de feu d'artifice, sur l'accueil seulement
+    const x = innerWidth * (.12 + Math.random() * .76), y = innerHeight * (.1 + Math.random() * .3), c = hasard(TEINTES);
+    for (let i = 0; i < 34; i++) { const a = i / 34 * Math.PI * 2, v = 70 + Math.random() * 90; eclats.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vie: 1, c }); }
+  }
+  function animer(t) {
+    boucle = requestAnimationFrame(animer);
+    if (t - dernier < 33) return;                       // ~30 images/s : léger pour les postes de caisse
+    const dt = Math.min((t - dernier) / 1000, .1); dernier = t;
+    if (canvas.width !== innerWidth || canvas.height !== innerHeight) { canvas.width = innerWidth; canvas.height = innerHeight; }
+    const accueil = surAccueil(), cible = accueil ? Math.min(70, Math.round(innerWidth / 20)) : 12;   // discret sur les écrans de travail
+    while (confettis.length < cible) confettis.push(nouveau(false));
+    if (confettis.length > cible) confettis.length = cible;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < confettis.length; i++) {
+      const f = confettis[i];
+      f.y += f.v * dt; f.p += dt * 3; f.x += Math.sin(f.p) * 16 * dt;
+      if (f.y > canvas.height + 12) confettis[i] = nouveau(true);
+      ctx.globalAlpha = accueil ? .9 : .45; ctx.fillStyle = f.c;
+      ctx.fillRect(f.x, f.y, f.l, f.l * .55 * Math.abs(Math.cos(f.p)) + 1);
+    }
+    if (accueil && t > prochain) { feu(); prochain = t + 1400 + Math.random() * 1600; }
+    if (!accueil) eclats = [];
+    eclats = eclats.filter(e => (e.vie -= dt * .75) > 0);
+    for (const e of eclats) {
+      e.x += e.vx * dt; e.y += e.vy * dt; e.vx *= .96; e.vy = e.vy * .96 + 55 * dt;
+      ctx.globalAlpha = e.vie; ctx.fillStyle = e.c; ctx.beginPath(); ctx.arc(e.x, e.y, 2.6, 0, 6.3); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  function animation(marche) {
+    cancelAnimationFrame(boucle); boucle = 0;
+    if (marche && !calme() && !document.hidden) { dernier = 0; boucle = requestAnimationFrame(animer); }
+    else if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  function appliquer() {
+    const saison = enSaison(), actif = saison && lire() !== 'off';
+    document.body.classList.toggle('an-saison', saison);
+    document.body.classList.toggle('an-neuf', actif);
+    document.querySelectorAll('.an-etat').forEach(e => { e.textContent = actif ? 'Décor du Nouvel An : activé' : 'Décor du Nouvel An : coupé'; });
+    animation(actif);
+  }
+  window.anBasculer = function () {
+    try { localStorage.setItem(CLE, document.body.classList.contains('an-neuf') ? 'off' : 'on'); } catch (e) {}
+    appliquer();
+  };
+
+  function installer() {
+    canvas = el('<canvas id="an-confettis" aria-hidden="true"></canvas>'); ctx = canvas.getContext('2d');
+    const guirlande = el('<div id="an-guirlande" aria-hidden="true"><i></i><i></i></div>');
+    guirlande.children[0].style.backgroundImage = ampoules(['#f2c14e', '#ffffff'], 0);
+    guirlande.children[1].style.backgroundImage = ampoules(['#e0557a', '#3b6fd8'], 36);
+    document.body.append(canvas, guirlande);
+
+    const accueil = document.querySelector('#screen-welcome .tema-bg-wrap');
+    if (accueil) accueil.append(
+      el(`<div class="an-deco an-chapeau an-logo-accueil">${CHAPEAU}</div>`),
+      el(`<div class="an-deco an-chapeau an-chapeau-gerant">${CHAPEAU}</div>`),
+      el(`<div class="an-deco an-millesime">${millesime()}</div>`),
+      el(`<div class="an-deco an-voeux">🎆 Bonne &amp; Heureuse Année ${annee()} 🥂<small>Toute l'équipe TeMa vous souhaite santé, joie et prospérité</small></div>`),
+      el('<button type="button" class="an-bouton an-bouton-accueil" onclick="anBasculer()">🎆 <span class="an-etat"></span></button>'));
+
+    const tete = document.querySelector('.sidebar-head');
+    if (tete) tete.append(el(`<div class="an-deco an-chapeau an-chapeau-menu">${CHAPEAU}</div>`));
+    const logoDig = document.querySelector('.dig-logo');
+    if (logoDig) logoDig.append(el(`<div class="an-deco an-chapeau an-chapeau-digital">${CHAPEAU}</div>`));
+    const piedDig = document.querySelector('.dig-sidebar-footer');
+    if (piedDig) piedDig.prepend(el('<button type="button" class="an-bouton an-bouton-menu" onclick="anBasculer()">🎆 <span class="an-etat"></span></button>'));
+    const pied = document.querySelector('.sidebar-footer');
+    if (pied) pied.prepend(el('<button type="button" class="an-bouton an-bouton-menu" onclick="anBasculer()">🎆 <span class="an-etat"></span></button>'));
+    const menuPos = document.getElementById('pos-menu');
+    if (menuPos) menuPos.append(el('<button type="button" class="an-bouton" onclick="anBasculer()"><span class="pm-ico">🎆</span><span class="an-etat"></span></button>'));
+
+    document.addEventListener('visibilitychange', () => animation(document.body.classList.contains('an-neuf')));
+    setInterval(() => { if (document.body.classList.contains('an-saison') !== enSaison()) appliquer(); }, 3600000);
     appliquer();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', installer); else installer();
