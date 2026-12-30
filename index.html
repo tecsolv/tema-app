@@ -6307,6 +6307,69 @@ function forcerSelectionCaisse() {
   if (sc) sc.classList.add('active');
   renderSelectCaisseGrid();
 }
+
+// ── Contrôle des sessions de caisse ────────────────────────────────
+// Une session n'est valable que si elle n'a jamais été clôturée et si sa caisse lui est
+// toujours attribuée. Les transactions lisent le serveur : la copie gardée sur un poste
+// resté longtemps hors ligne ne peut ni fausser la réponse ni être envoyée plus tard.
+const sessionsControlees = new Set();
+
+function abandonnerSessionFermee(sessionId) {
+  if (posSessionActive?.id !== sessionId) return;
+  posSessionActive = null;
+  posPanier = [];
+  majBadgeSessionPOS();
+  showToast('⚠️ Votre session de caisse a été clôturée. Choisissez à nouveau une caisse.', 'error');
+  if (document.getElementById('screen-pos')?.classList.contains('active')) forcerSelectionCaisse();
+}
+
+async function controlerSessionCaisse(session) {
+  if (!session?.id || !session.caisseId) return;
+  const cle = session.id + (session.dateHeureFin ? '|fin' : '');
+  if (sessionsControlees.has(cle)) return;
+  sessionsControlees.add(cle);
+  const sessionRef = db.collection('sessions_caisse').doc(session.id);
+  const caisseRef = db.collection('caisses').doc(session.caisseId);
+  let verdict;
+  try {
+    verdict = await db.runTransaction(async (tx) => {
+      const s = (await tx.get(sessionRef)).data();
+      const c = (await tx.get(caisseRef)).data();
+      // Clôture faite par la caissière elle-même : l'écran est déjà géré par la clôture
+      if (s?.statutSession === 'fermee') return s.fermeePar === currentUser?.label ? 'ok' : 'fermee';
+      if (!s) return 'fermee';
+      // Déjà clôturée puis rouverte par un envoi tardif : on la referme
+      if (s.dateHeureFin) { tx.update(sessionRef, { statutSession: 'fermee', pauseEnCours: null }); return 'fermee'; }
+      if (!c || c.sessionActiveId === session.id) return 'ok';
+      if (c.statut !== 'occupee') {
+        tx.update(caisseRef, { statut: 'occupee', sessionActiveId: session.id, utilisateurActifId: s.utilisateurId, utilisateurActifNom: s.utilisateurNom });
+        return 'rattachee';
+      }
+      // La caisse est tenue par une autre session
+      const fin = posDateHeure();
+      tx.update(sessionRef, { statutSession: 'fermee', dateFermeture: fin, dateHeureFin: fin, dateHeureFinTS: Date.now(), fermeePar: 'Fermeture automatique (caisse reprise)', pauseEnCours: null });
+      return 'fermee';
+    });
+  } catch (e) {
+    console.warn('[controlerSessionCaisse]', e);
+    sessionsControlees.delete(cle); // hors ligne : nouveau contrôle au prochain changement
+    return;
+  }
+  if (verdict === 'fermee') abandonnerSessionFermee(session.id);
+}
+
+// Pause et reprise : refusées si la session a été clôturée entre-temps
+async function majSessionOuverte(sessionId, preparer) {
+  const ref = db.collection('sessions_caisse').doc(sessionId);
+  await db.runTransaction(async (tx) => {
+    const s = (await tx.get(ref)).data();
+    if (!s || s.statutSession === 'fermee' || s.dateHeureFin) throw new Error('SESSION_FERMEE');
+    const maj = preparer(s);
+    if (maj) tx.update(ref, maj);
+  });
+}
+
+window.addEventListener('online', () => { sessionsControlees.clear(); controlerSessionCaisse(posSessionActive); });
 let posPanier = [];
 let posCategorieActive = '';
 let posClientActuel = null;
@@ -7359,6 +7422,7 @@ function demarrerListeners() {
       showToast('⚠️ Votre session de caisse a été fermée par un(e) responsable', 'error');
       forcerSelectionCaisse();
     }
+    controlerSessionCaisse(posSessionActive);
   }, err => console.error('sessions_caisse:', err));
 
   // Listener registre des caisses physiques
@@ -7366,6 +7430,12 @@ function demarrerListeners() {
     caisses = snap.docs.map(d => ({id: d.id, ...d.data()}));
     if (document.getElementById('screen-select-caisse')?.classList.contains('active')) renderSelectCaisseGrid();
     if (document.getElementById('page-presences')?.classList.contains('active')) rafraichirPage('presences');
+    // La caisse de la session en cours ne la désigne plus : on revérifie auprès du serveur
+    const maCaisse = posSessionActive && caisses.find(c => c.id === posSessionActive.caisseId);
+    if (maCaisse && maCaisse.sessionActiveId !== posSessionActive.id) {
+      sessionsControlees.delete(posSessionActive.id);
+      controlerSessionCaisse(posSessionActive);
+    }
   }, err => console.error('caisses:', err));
 
   // Listener Club TeMa Family — membres fidélité
@@ -10218,10 +10288,14 @@ async function posPause() {
   if (!posSessionActive || !posSessionActive.caisseId) return;
   if (posSessionActive.pauseEnCours) return;
   const debut = posDateHeure(), debutTS = Date.now();
+  const sessionId = posSessionActive.id;
   try {
-    await db.collection('sessions_caisse').doc(posSessionActive.id).update({ statutSession: 'en_pause', pauseEnCours: { debut, debutTS } });
+    await majSessionOuverte(sessionId, s => s.pauseEnCours ? null : { statutSession: 'en_pause', pauseEnCours: { debut, debutTS } });
     showToast('Pause démarrée ☕');
-  } catch(err) { showToast('Erreur : '+err.message,'error'); }
+  } catch(err) {
+    if (err.message === 'SESSION_FERMEE') abandonnerSessionFermee(sessionId);
+    else showToast('Pause non enregistrée : vérifiez la connexion internet et réessayez.','error');
+  }
 }
 
 async function posReprendre() {
@@ -10231,13 +10305,17 @@ async function posReprendre() {
   const p = posSessionActive.pauseEnCours;
   const dureeMin = Math.max(0, Math.round((finTS - (p.debutTS || finTS)) / 60000));
   const pause = { debut: p.debut, fin, dureeMin };
+  const sessionId = posSessionActive.id;
   try {
-    await db.collection('sessions_caisse').doc(posSessionActive.id).update({
+    await majSessionOuverte(sessionId, s => s.pauseEnCours ? {
       statutSession: 'ouverte', pauseEnCours: null,
       pauses: firebase.firestore.FieldValue.arrayUnion(pause)
-    });
+    } : null);
     showToast('Session reprise ▶');
-  } catch(err) { showToast('Erreur : '+err.message,'error'); }
+  } catch(err) {
+    if (err.message === 'SESSION_FERMEE') abandonnerSessionFermee(sessionId);
+    else showToast('Reprise non enregistrée : vérifiez la connexion internet et réessayez.','error');
+  }
 }
 
 function posFinService() {
