@@ -4594,6 +4594,7 @@
           <div class="form-group"><label>Statut *</label>
             <select class="form-control" id="rhemp-statut" required>
               <option value="actif">Actif</option>
+              <option value="non_actif">Non Actif (pas encore commencé)</option>
               <option value="suspendu">Suspendu</option>
               <option value="demissionnaire">Démissionnaire</option>
               <option value="licencie">Licencié</option>
@@ -4687,7 +4688,7 @@
       <div class="form-group"><label>Employé *</label><select class="form-control" id="rhc-employe" required></select></div>
       <div class="form-group"><label>Type de contrat *</label>
         <select class="form-control" id="rhc-type" required>
-          <option value="CDI">CDI</option><option value="CDD">CDD</option><option value="Stage">Stage</option>
+          <option value="CDI">CDI</option><option value="CDD">CDD</option><option value="À l'essai">À l'essai</option><option value="Stage">Stage</option>
           <option value="Prestataire">Prestataire</option><option value="Consultant">Consultant</option>
         </select>
       </div>
@@ -19957,8 +19958,8 @@ function renderRHEmployes() {
   const btnNouveau = document.querySelector('#rh-employes-actions button');
   if (btnNouveau) btnNouveau.style.display = peutGerer ? '' : 'none';
 
-  const statutLabels = { actif:'Actif', suspendu:'Suspendu', demissionnaire:'Démissionnaire', licencie:'Licencié' };
-  const statutColors = { actif:'var(--success)', suspendu:'#C8981A', demissionnaire:'var(--text-muted)', licencie:'var(--danger)' };
+  const statutLabels = { actif:'Actif', non_actif:'Non Actif', suspendu:'Suspendu', demissionnaire:'Démissionnaire', licencie:'Licencié' };
+  const statutColors = { actif:'var(--success)', non_actif:'#2563eb', suspendu:'#C8981A', demissionnaire:'var(--text-muted)', licencie:'var(--danger)' };
 
   tbody.innerHTML = rhEmployes.map(e => `<tr>
     <td>${e.matricule||'—'}</td>
