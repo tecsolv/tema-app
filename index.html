@@ -22748,35 +22748,41 @@ document.addEventListener('DOMContentLoaded', () => {
     if (an < 1900 || d.getUTCDate() !== j || d.getUTCMonth() !== mois - 1) return '';
     return `${an}-${deux(mois)}-${deux(j)}`;
   };
+  const moisVersFR = v => { const m = /^(\d{4})-(\d{2})/.exec(v || ''); return m ? `${m[2]}/${m[1]}` : ''; };
+  const moisVersISO = t => { const m = /^(\d{1,2})[\/\-. ]?(\d{4})$/.exec(String(t || '').trim()); return m && +m[1] >= 1 && +m[1] <= 12 ? `${m[2]}-${deux(+m[1])}` : ''; };
+  const lire = (el, t) => el._mois ? moisVersISO(t) : versISO(t);
+  const ecrire = (el, v) => el._mois ? moisVersFR(v) : versFR(v);
+  const format = el => el._mois ? 'MM/AAAA' : 'JJ/MM/AAAA';
   const controler = el => {
     const texte = natif.get.call(el).trim();
-    el.setCustomValidity(texte && !versISO(texte) ? 'Date attendue : JJ/MM/AAAA' : '');
+    el.setCustomValidity(texte && !lire(el, texte) ? `Saisie attendue : ${format(el)}` : '');
   };
 
   function convertir(el) {
     if (el._dateFR) return;
     const actuelle = el.value, initiale = el.getAttribute('value');
     el._dateFR = true;
+    el._mois = el.getAttribute('type') === 'month';
     el.type = 'text';
-    if (initiale !== null) el.setAttribute('value', versFR(initiale));
-    natif.set.call(el, versFR(actuelle));
+    if (initiale !== null) el.setAttribute('value', ecrire(el, initiale));
+    natif.set.call(el, ecrire(el, actuelle));
     el._derniere = actuelle;
     Object.defineProperty(el, 'value', {
       configurable: true,
-      get() { return versISO(natif.get.call(this)); },
-      set(v) { natif.set.call(this, versFR(v)); this._derniere = versISO(natif.get.call(this)); this.setCustomValidity(''); }
+      get() { return lire(this, natif.get.call(this)); },
+      set(v) { natif.set.call(this, ecrire(this, v)); this._derniere = lire(this, natif.get.call(this)); this.setCustomValidity(''); }
     });
     el.classList.add('case-date');
-    el.placeholder = 'JJ/MM/AAAA';
+    el.placeholder = format(el);
     el.inputMode = 'numeric';
-    el.maxLength = 10;
+    el.maxLength = format(el).length;
     el.size = 12;
     el.autocomplete = 'off';
   }
   const chercher = noeud => {
     if (noeud.nodeType !== 1) return;
-    if (noeud.matches('input[type="date"]')) convertir(noeud);
-    else noeud.querySelectorAll('input[type="date"]').forEach(convertir);
+    if (noeud.matches('input[type="date"], input[type="month"]')) convertir(noeud);
+    else noeud.querySelectorAll('input[type="date"], input[type="month"]').forEach(convertir);
   };
 
   // Saisie au clavier : les « / » se placent seuls
@@ -22785,14 +22791,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!el || !el._dateFR || !e.isTrusted) return;
     let t = natif.get.call(el);
     if (!String(e.inputType || '').startsWith('delete') && el.selectionStart === t.length) {
-      if (/^\d{8}$/.test(t)) t = `${t.slice(0, 2)}/${t.slice(2, 4)}/${t.slice(4)}`;
+      if (el._mois) { if (/^\d{2}$/.test(t)) t += '/'; else if (/^\d{6}$/.test(t)) t = `${t.slice(0, 2)}/${t.slice(2)}`; }
+      else if (/^\d{8}$/.test(t)) t = `${t.slice(0, 2)}/${t.slice(2, 4)}/${t.slice(4)}`;
       else if (/^\d{2}$/.test(t) || /^\d{2}\/\d{2}$/.test(t)) t += '/';
       t = t.replace(/\/\/+/g, '/');
       if (t !== natif.get.call(el)) natif.set.call(el, t);
     }
     controler(el);
-    const iso = versISO(t);
-    if (iso && t.length === 10 && iso !== el._derniere) {
+    const iso = lire(el, t);
+    if (iso && t.length === format(el).length && iso !== el._derniere) {
       el._derniere = iso;
       el.dispatchEvent(new Event('change', { bubbles: true }));
     }
@@ -22802,7 +22809,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const el = e.target;
     if (!el || !el._dateFR || !e.isTrusted) return;
     const iso = el.value;
-    if (iso) natif.set.call(el, versFR(iso));
+    if (iso) natif.set.call(el, ecrire(el, iso));
     controler(el);
     if (iso === el._derniere) { e.stopImmediatePropagation(); return; } // déjà pris en compte
     el._derniere = iso;
@@ -22833,6 +22840,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('click', e => {
     if (!surIcone(e) || e.target.disabled || e.target.readOnly) return;
     cible = e.target;
+    calendrier.type = cible._mois ? 'month' : 'date';
     const r = cible.getBoundingClientRect();
     calendrier.style.cssText = `position:fixed;left:${r.left}px;top:${r.bottom - 2}px;width:1px;height:1px;opacity:0;border:0;padding:0;`;
     calendrier.value = cible.value;
@@ -22840,7 +22848,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.body.appendChild(calendrier);
-  document.querySelectorAll('input[type="date"]').forEach(el => { if (el !== calendrier) convertir(el); });
+  document.querySelectorAll('input[type="date"], input[type="month"]').forEach(el => { if (el !== calendrier) convertir(el); });
   new MutationObserver(liste => liste.forEach(m => m.addedNodes.forEach(chercher)))
     .observe(document.body, { subtree: true, childList: true });
 })();
