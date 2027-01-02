@@ -1473,13 +1473,14 @@
   <div class="tema-bg-wrap pr-accueil">
     <aside class="pr-marque">
       <img src="assets/Tema-Officiel.png" alt="TeMa" class="pr-logo" draggable="false">
+      <p class="pr-ville">Yamoussoukro · Côte d'Ivoire</p>
       <h1>Boutique <em>Multiservices</em></h1>
       <p class="pr-slogan">Tout ce dont vous avez besoin, au même endroit.</p>
       <div class="pr-horloge">
         <span class="pr-heure" id="panel-time">--:--:--</span>
         <span class="pr-date" id="panel-date">---</span>
       </div>
-      <p class="pr-ville">Yamoussoukro · Côte d'Ivoire</p>
+      <img src="assets/accueil_caissiere.png" alt="Une caissière TeMa à son poste" class="pr-caissiere" draggable="false">
     </aside>
     <section class="pr-espaces">
       <header>
@@ -22357,12 +22358,14 @@ document.addEventListener('DOMContentLoaded', () => {
   /* ── Accueil ── */
   #screen-welcome { position: fixed; inset: 0; background: var(--pr-ivoire); }
   #screen-welcome .tema-bg-wrap.pr-accueil { width: 100%; height: 100%; aspect-ratio: auto; display: grid; grid-template-columns: minmax(300px, 40%) 1fr; }
-  .pr-marque { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2.2vh; padding: 6vh 4.5vw; color: #fff; overflow: hidden;
+  .pr-marque { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 1.6vh; padding: 5vh 3.5vw; color: #fff; overflow: hidden;
     background: radial-gradient(120% 80% at 0% 0%, #17805e 0%, transparent 55%), linear-gradient(165deg, var(--pr-foret) 0%, var(--pr-nuit) 100%); }
   .pr-marque::before, .pr-marque::after { content: ''; position: absolute; border: 1px solid rgba(236,213,143,.22); border-radius: 50%; pointer-events: none; }
   .pr-marque::before { width: 62vh; height: 62vh; right: -30vh; bottom: -24vh; }
   .pr-marque::after { width: 46vh; height: 46vh; right: -22vh; bottom: -16vh; }
-  .pr-logo { width: min(210px, 62%); max-height: 22vh; object-fit: contain; object-position: left; }
+  .pr-caissiere { position: absolute; right: 0; bottom: 0; height: min(38vh, 25vw); width: auto; z-index: 1; pointer-events: none; filter: drop-shadow(0 12px 24px rgba(0,0,0,.35)); }
+  .pr-marque > *:not(.pr-caissiere) { position: relative; z-index: 2; }
+  .pr-logo { width: min(210px, 62%); max-height: 17vh; object-fit: contain; object-position: left; }
   .pr-marque h1 { font-family: var(--pr-titre); font-weight: 500; font-size: clamp(28px, 3.4vw, 50px); line-height: 1.08; letter-spacing: -.5px; }
   .pr-marque h1 em { display: block; font-style: normal; color: var(--pr-or-clair); }
   .pr-slogan { font-size: clamp(13px, 1.15vw, 16px); color: rgba(255,255,255,.72); max-width: 30ch; line-height: 1.6; }
@@ -22396,7 +22399,7 @@ document.addEventListener('DOMContentLoaded', () => {
     .pr-logo { width: 130px; object-position: center; }
     .pr-horloge { align-items: center; margin-top: 4px; padding-top: 10px; }
     .pr-marque::before, .pr-marque::after { display: none; }
-    .pr-slogan, .pr-ville { display: none; }
+    .pr-slogan, .pr-ville, .pr-caissiere { display: none; }
     .pr-marque h1 em { display: inline; } .pr-heure { font-size: 26px; }
     .pr-espaces { padding: 26px 18px 40px; gap: 22px; overflow: visible; }
     .pr-grille { gap: 12px; }
