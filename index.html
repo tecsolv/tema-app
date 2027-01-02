@@ -789,6 +789,8 @@
   .pos-action-btn.reprendre:hover { background: #22c55e; }
   .pos-action-btn.fin { background: #dc2626; }
   .pos-action-btn.fin:hover { background: #ef4444; }
+  .pos-action-btn.pointage { background: #0f5c43; color: #fff; border: 1px solid #c8981a; }
+  .pos-action-btn.pointage:hover { background: #13704f; }
   /* Menu ☰ de l'espace caisse */
   .pos-menu-wrap { position: relative; }
   .pos-menu { display: none; position: absolute; right: 0; top: 46px; width: 270px; background: #fff; border-radius: 14px; box-shadow: 0 14px 44px rgba(0,0,0,.4); padding: 8px; z-index: 900; }
@@ -800,6 +802,7 @@
   #modal-vente { z-index: 810; }
   @media (max-width: 700px) {
     .pos-action-btn .pa-txt { display: none; } .pos-action-btn { padding: 0 11px; }
+    #screen-pos .pos-topbar-right .pos-action-btn.pointage { display: none; }
     /* Téléphone : barre compacte pour que le menu ☰ reste visible */
     #screen-pos .pos-topbar { padding: 0 8px; gap: 6px; }
     #screen-pos .pos-topbar-left { gap: 6px; min-width: 0; }
@@ -5013,6 +5016,16 @@
 <!-- ═══════════════════════════════════════════════════════
      SÉLECTION DE CAISSE — avant accès au POS
 ═══════════════════════════════════════════════════════ -->
+<!-- Pointage depuis l'espace caisse -->
+<div class="pos-modal-overlay" id="modal-pointage-caisse" onclick="if(event.target===this)closePosModal('modal-pointage-caisse')">
+  <div class="pos-modal-box" style="width:min(620px,96vw);max-width:96vw;padding:22px">
+    <button class="pos-modal-close" onclick="closePosModal('modal-pointage-caisse')">×</button>
+    <h2 style="margin:0 0 2px">🕑 Pointage</h2>
+    <p style="color:#64748b;font-size:13px;margin:0 0 12px">Touchez le bouton en face de <strong>votre</strong> nom. <span id="pointage-caisse-jour"></span></p>
+    <div id="pointage-caisse-liste" style="max-height:62vh;overflow:auto"></div>
+  </div>
+</div>
+
 <div class="app-screen" id="screen-select-caisse" style="background:#0b241c">
   <div class="pos-topbar">
     <div class="pos-topbar-left">
@@ -5020,6 +5033,7 @@
       <div class="pos-cashier-info" id="sc-user-name">—</div>
     </div>
     <div class="pos-topbar-right">
+      <button class="pos-back-btn pos-action-btn pointage" onclick="ouvrirPointageCaisse()" title="Pointer mon arrivée ou mon départ">🕑 Pointage</button>
       <button class="pos-back-btn" id="sc-back-btn" onclick="retourErpDepuisSelectCaisse()" title="Retour" style="font-size:18px;display:none">⬅</button>
       <button class="pos-back-btn" onclick="seDeconnecter()" title="Déconnexion" style="font-size:18px">🚪</button>
     </div>
@@ -5283,12 +5297,14 @@
     <div class="pos-topbar-right">
       <span class="pos-clock" id="pos-clock">--:--</span>
       <span class="pos-session-badge closed" id="pos-session-badge">⚫ HORS SESSION</span>
+      <button class="pos-back-btn pos-action-btn pointage" onclick="ouvrirPointageCaisse()" title="Pointer mon arrivée ou mon départ">🕑<span class="pa-txt">Pointage</span></button>
       <button class="pos-back-btn pos-action-btn pause" id="btn-pos-pause" onclick="posPause()" title="Pause" style="display:none">☕<span class="pa-txt">Pause</span></button>
       <button class="pos-back-btn pos-action-btn reprendre" id="btn-pos-reprendre" onclick="posReprendre()" title="Reprendre" style="display:none">▶<span class="pa-txt">Reprendre</span></button>
       <button class="pos-back-btn pos-action-btn fin" id="btn-pos-fin-service" onclick="posFinService()" title="Fin de service" style="display:none">🔴<span class="pa-txt">Fin de service</span></button>
       <div class="pos-menu-wrap" id="pos-menu-wrap">
         <button class="pos-back-btn" id="btn-pos-menu" onclick="basculerMenuPOS(event)" title="Menu" style="font-size:20px;position:relative">☰<span id="pos-boutique-badge" style="display:none;position:absolute;top:-6px;right:-6px;background:#c0392b;color:#fff;border-radius:10px;font-size:11px;font-weight:700;line-height:1;padding:3px 6px"></span></button>
         <div class="pos-menu" id="pos-menu">
+          <button onclick="fermerMenuPOS();ouvrirPointageCaisse()"><span class="pm-ico">🕑</span><span>Pointage<span class="pm-sub">Arrivée et départ de chacun</span></span></button>
           <button onclick="posMenuAller('clients')"><span class="pm-ico">👥</span><span>Clients<span class="pm-sub">Liste en lecture seule, pour appeler</span></span></button>
           <button id="pos-menu-commandes" onclick="posMenuAller('commandes')"><span class="pm-ico">🛒</span><span>Commandes en ligne<span class="pm-sub">Clique &amp; Collecte et livraisons</span></span></button>
           <button id="pos-menu-vente" onclick="posMenuAller('vente')"><span class="pm-ico">🧾</span><span>Ventes hors caisse<span class="pm-sub">Vente déjà encaissée, faite hors du POS</span></span></button>
@@ -20206,6 +20222,104 @@ function rhNomEmploye(employeId) {
   return e ? `${e.nom||''} ${e.prenom||''}` : '—';
 }
 
+// ── Pointage depuis la caisse ──────────────────────────────
+// La caisse ne charge que les noms et les pointages du jour (aucune donnée de paie).
+let pointageCaisse = { date: '', employes: [], pointages: [] };
+let pointageCaisseEnCours = false;
+function heureDeMaintenant() { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+
+async function ouvrirPointageCaisse() {
+  fermerMenuPOS();
+  document.getElementById('pointage-caisse-jour').textContent = '';
+  document.getElementById('pointage-caisse-liste').innerHTML = '<p style="text-align:center;color:#64748b;padding:24px">Chargement…</p>';
+  document.getElementById('modal-pointage-caisse').classList.add('open');
+  await chargerPointageCaisse();
+}
+
+async function chargerPointageCaisse() {
+  const date = today();
+  try {
+    const [emps, pts] = await Promise.all([
+      db.collection('rh_employes').get(),
+      db.collection('rh_pointages').where('date', '==', date).get()
+    ]);
+    pointageCaisse = {
+      date,
+      employes: emps.docs.map(d => { const e = d.data(); return { id: d.id, nom: `${e.nom || ''} ${e.prenom || ''}`.trim(), poste: e.poste || '', statut: e.statut }; })
+        .filter(e => e.statut === 'actif').sort((a, b) => a.nom.localeCompare(b.nom)),
+      pointages: pts.docs.map(d => ({ id: d.id, ...d.data() }))
+    };
+    renderPointageCaisse();
+  } catch (err) {
+    console.error('pointage caisse:', err);
+    document.getElementById('pointage-caisse-liste').innerHTML = '<p style="text-align:center;color:#b91c1c;padding:24px">Impossible de charger la liste. Vérifiez la connexion puis réessayez.</p>';
+  }
+}
+
+// Étape suivante pour un employé : arrivée, départ, ou journée déjà complète
+function etapePointage(employeId) {
+  const liste = pointageCaisse.pointages.filter(p => p.employeId === employeId && p.heureArrivee)
+    .sort((a, b) => a.heureArrivee.localeCompare(b.heureArrivee));
+  const ouvert = liste.find(p => !p.heureDepart);
+  if (ouvert) return { etape: 'depart', p: ouvert };
+  if (liste.length) return { etape: 'fini', p: liste[liste.length - 1] };
+  return { etape: 'arrivee' };
+}
+
+function renderPointageCaisse() {
+  document.getElementById('pointage-caisse-jour').textContent = `Aujourd'hui : ${pointageCaisse.date}.`;
+  const bouton = (id, texte, fond) => `<button type="button" onclick="pointerDepuisCaisse('${idSur(id)}')" style="background:${fond};color:#fff;border:0;border-radius:10px;padding:12px 16px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap">${texte}</button>`;
+  document.getElementById('pointage-caisse-liste').innerHTML = pointageCaisse.employes.map(e => {
+    const { etape, p } = etapePointage(e.id);
+    const detail = etape === 'arrivee' ? escDep(e.poste)
+      : etape === 'depart' ? `🟢 Arrivée à ${escDep(p.heureArrivee)}`
+      : `✅ Arrivée ${escDep(p.heureArrivee)} · Départ ${escDep(p.heureDepart)}`;
+    const action = etape === 'arrivee' ? bouton(e.id, 'Pointer mon arrivée', '#0f5c43')
+      : etape === 'depart' ? bouton(e.id, 'Pointer mon départ', '#b45309')
+      : '<span style="color:#64748b;font-size:13px">Journée terminée</span>';
+    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 4px;border-bottom:1px solid #eee8da">
+      <div><div style="font-weight:700;color:#1f2a24">${escDep(e.nom)}</div><div style="font-size:12px;color:#64748b">${detail}</div></div>${action}</div>`;
+  }).join('') || '<p style="text-align:center;color:#64748b;padding:24px">Aucun employé « Actif » enregistré.</p>';
+}
+
+async function pointerDepuisCaisse(employeId) {
+  if (pointageCaisseEnCours) return;
+  pointageCaisseEnCours = true;
+  try {
+    if (pointageCaisse.date !== today()) { await chargerPointageCaisse(); return; }
+    const emp = pointageCaisse.employes.find(e => e.id === employeId);
+    const { etape, p } = etapePointage(employeId);
+    if (!emp || etape === 'fini') return;
+    const heure = heureDeMaintenant();
+    const quoi = etape === 'arrivee' ? "l'arrivée" : 'le départ';
+    if (!confirm(`Confirmer ${quoi} de ${emp.nom} à ${heure} ?`)) return;
+    const qui = currentUser ? currentUser.label : '';
+    const ref = db.collection('rh_pointages').doc(etape === 'arrivee' ? `caisse_${pointageCaisse.date}_${employeId}` : p.id);
+    await db.runTransaction(async tx => {
+      const doc = await tx.get(ref);
+      if (etape === 'arrivee') {
+        if (doc.exists) throw new Error('deja-pointe');
+        tx.set(ref, { employeId, date: pointageCaisse.date, heureArrivee: heure, heureDepart: '', pauseMinutes: 0, heuresTravaillees: 0,
+          source: 'caisse', pointePar: qui, dateCreation: firebase.firestore.FieldValue.serverTimestamp() });
+      } else {
+        const actuel = doc.exists ? doc.data() : null;
+        if (!actuel || actuel.heureDepart) throw new Error('deja-pointe');
+        tx.update(ref, { heureDepart: heure, departPointePar: qui,
+          heuresTravaillees: calculerHeuresTravaillees(actuel.heureArrivee, heure, actuel.pauseMinutes) });
+      }
+    });
+    consigner(etape === 'arrivee' ? 'Pointage arrivée (caisse)' : 'Pointage départ (caisse)', `${emp.nom} — ${pointageCaisse.date} à ${heure}`);
+    showToast(`${etape === 'arrivee' ? 'Arrivée' : 'Départ'} enregistré(e) : ${emp.nom} à ${heure}`);
+    await chargerPointageCaisse();
+  } catch (err) {
+    console.error('pointage caisse:', err);
+    showToast(err.message === 'deja-pointe' ? 'Ce pointage est déjà enregistré.' : 'Pointage non enregistré. Vérifiez la connexion puis réessayez.', 'error');
+    await chargerPointageCaisse();
+  } finally {
+    pointageCaisseEnCours = false;
+  }
+}
+
 // ── Pointages ──────────────────────────────────────────────
 function calculerHeuresTravaillees(heureArrivee, heureDepart, pauseMinutes) {
   if (!heureArrivee || !heureDepart) return 0;
@@ -20303,7 +20417,7 @@ function renderRHPresences() {
   if (btnNouveau) btnNouveau.style.display = peutGerer ? '' : 'none';
 
   tbody.innerHTML = rhPointages.map(p => `<tr>
-    <td>${rhNomEmploye(p.employeId)}</td>
+    <td>${rhNomEmploye(p.employeId)}${p.source === 'caisse' ? `<div style="font-size:11px;color:var(--text-muted)">depuis la caisse · ${escDep(p.pointePar || '')}</div>` : ''}</td>
     <td>${p.date||'—'}</td>
     <td>${p.heureArrivee||'—'}</td>
     <td>${p.heureDepart||'—'}</td>
