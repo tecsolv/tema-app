@@ -3949,6 +3949,7 @@
       </div>
       <div style="display:flex;justify-content:flex-end;margin-bottom:14px" id="rh-planning-actions">
         <button class="btn btn-primary" onclick="ouvrirNouvelleAffectation()">+ Nouvelle Affectation</button>
+        <button class="btn btn-outline" onclick="ouvrirSemaineEquipes()" style="margin-left:8px">👥 Semaine par équipes</button>
       </div>
       <div class="card">
         <div class="card-header"><h2>🗓️ Affectations <span style="font-weight:400;color:var(--text-muted);font-size:13px" id="rh-planning-count"></span></h2></div>
@@ -4805,6 +4806,36 @@
         <button type="button" class="btn btn-danger" id="btn-delete-rhpl" style="display:none;margin-right:auto" onclick="supprimerAffectationDepuisModal()">🗑 Supprimer</button>
         <button type="button" class="btn btn-outline" onclick="closeModal('modal-rh-planning')">Annuler</button>
         <button type="submit" class="btn btn-primary">Enregistrer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL RH : Semaine par équipes -->
+<div class="modal-overlay" id="modal-rh-semaine">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>👥 Semaine par équipes</h3>
+      <button class="modal-close" onclick="closeModal('modal-rh-semaine')">×</button>
+    </div>
+    <form onsubmit="enregistrerSemaineEquipes(event)">
+      <div class="form-group"><label>Semaine du lundi *</label><input class="form-control" type="date" id="rhse-lundi" required onchange="chargerSemaineEquipes()"></div>
+      <div class="form-row">
+        <div class="form-group"><label>Équipe du matin</label><select class="form-control" id="rhse-matin" onchange="apercuSemaineEquipes()"><option value="1">Équipe 1</option><option value="2">Équipe 2</option></select></div>
+        <div class="form-group"><label>Équipe du dimanche</label><select class="form-control" id="rhse-dimanche" onchange="apercuSemaineEquipes()"><option value="1">Équipe 1</option><option value="2">Équipe 2</option></select></div>
+      </div>
+      <div class="form-row" style="flex-wrap:wrap">
+        <div class="form-group"><label>Caissière 1 (équipe 1)</label><select class="form-control" id="rhse-C1" onchange="apercuSemaineEquipes()"></select></div>
+        <div class="form-group"><label>Caissière 2 (équipe 1)</label><select class="form-control" id="rhse-C2" onchange="apercuSemaineEquipes()"></select></div>
+        <div class="form-group"><label>Caissière 3 (équipe 2)</label><select class="form-control" id="rhse-C3" onchange="apercuSemaineEquipes()"></select></div>
+        <div class="form-group"><label>Caissière 4 (équipe 2)</label><select class="form-control" id="rhse-C4" onchange="apercuSemaineEquipes()"></select></div>
+        <div class="form-group"><label>Remplaçante</label><select class="form-control" id="rhse-R" onchange="apercuSemaineEquipes()"></select></div>
+      </div>
+      <div class="alert alert-info" id="rhse-apercu" style="font-size:12px;white-space:pre-line"></div>
+      <p style="font-size:12px;color:var(--text-muted)">Relancer la même semaine met à jour les lignes créées ici (les corrections faites à la main sur ces lignes sont remplacées).</p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modal-rh-semaine')">Annuler</button>
+        <button type="submit" class="btn btn-primary" id="rhse-valider">Enregistrer la semaine</button>
       </div>
     </form>
   </div>
@@ -20129,6 +20160,8 @@ function rhOptionsEmployes(selectedId) {
     rhEmployes.map(e => `<option value="${e.id}" ${e.id===selectedId?'selected':''}>${e.nom||''} ${e.prenom||''} (${e.matricule||''})</option>`).join('');
 }
 
+function rhNomAffectation(p) { return p.employeId ? rhNomEmploye(p.employeId) : (p.nomProvisoire || '—'); }
+
 function rhNomEmploye(employeId) {
   const e = rhEmployes.find(x => x.id === employeId);
   return e ? `${e.nom||''} ${e.prenom||''}` : '—';
@@ -20437,13 +20470,126 @@ async function supprimerAffectationDepuisModal() {
   if (!requireRH()) return;
   const id = document.getElementById('rhpl-edit-id').value; if (!id) return;
   const p = rhPlanning.find(x => x.id === id); if (!p) return;
-  if (!confirm(`Supprimer l'affectation du ${p.date} pour ${rhNomEmploye(p.employeId)} ?`)) return;
+  if (!confirm(`Supprimer l'affectation du ${p.date} pour ${rhNomAffectation(p)} ?`)) return;
   try {
     await db.collection('rh_planning').doc(id).delete();
-    consigner('Affectation planning supprimée', `${rhNomEmploye(p.employeId)} — ${p.date}`);
+    consigner('Affectation planning supprimée', `${rhNomAffectation(p)} — ${p.date}`);
     showToast('Affectation supprimée', 'warning');
     closeModal('modal-rh-planning');
   } catch (err) { showToast('Erreur: ' + err.message, 'error'); }
+}
+
+// ── Planning : semaine par équipes (équipe 1 = caissières 1 et 2, équipe 2 = 3 et 4) ──
+// Repos : lundi C1, mardi C2, mercredi C3, jeudi C4 ; la remplaçante prend son service.
+const SEMAINE_ROLES = { C1: 'Caissière 1', C2: 'Caissière 2', C3: 'Caissière 3', C4: 'Caissière 4', R: 'Remplaçante' };
+const SEMAINE_HORAIRES = {
+  matin: ['05:45', '13:45', 'matin'], apresMidi: ['13:35', '21:00', 'après-midi'], dimanche: ['11:00', '15:00', 'dimanche']
+};
+
+function dateAjoutee(dateISO, jours) {
+  const d = new Date(dateISO + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + jours);
+  return d.toISOString().slice(0, 10);
+}
+
+// Une case par jour et par rôle : les lignes à créer, et les identifiants des jours non travaillés
+function construireSemaineEquipes(lundi, equipeMatin, equipeDimanche) {
+  const travail = [], repos = [];
+  for (let j = 0; j < 7; j++) {
+    const date = dateAjoutee(lundi, j);
+    const auRepos = j <= 3 ? 'C' + (j + 1) : null;
+    const service = role => {
+      const equipe = (role === 'C1' || role === 'C2') ? 1 : 2;
+      if (j === 6) return role !== 'R' && equipe === equipeDimanche ? 'dimanche' : null;
+      if (role === 'R') return auRepos ? service.de(auRepos) : null;
+      return role === auRepos ? null : service.de(role);
+    };
+    service.de = role => (((role === 'C1' || role === 'C2') ? 1 : 2) === equipeMatin ? 'matin' : 'apresMidi');
+    Object.keys(SEMAINE_ROLES).forEach(role => {
+      const id = `equipes_${date}_${role}`, quand = service(role);
+      if (!quand) { repos.push(id); return; }
+      const [heureDebut, heureFin, libelle] = SEMAINE_HORAIRES[quand];
+      travail.push({ id, role, date, heureDebut, heureFin,
+        poste: role === 'R' ? `Caisse — remplaçante (${libelle})` : `Caisse — ${libelle}` });
+    });
+  }
+  return { travail, repos };
+}
+
+function ouvrirSemaineEquipes() {
+  if (!requireRH()) return;
+  const jour = new Date(today() + 'T00:00:00Z').getUTCDay();
+  document.getElementById('rhse-lundi').value = dateAjoutee(today(), (8 - jour) % 7);
+  document.getElementById('rhse-matin').value = '1';
+  document.getElementById('rhse-dimanche').value = '2';
+  chargerSemaineEquipes();
+  openModal('modal-rh-semaine');
+}
+
+// Reprend les noms déjà enregistrés pour la semaine choisie
+function chargerSemaineEquipes() {
+  const lundi = document.getElementById('rhse-lundi').value;
+  Object.keys(SEMAINE_ROLES).forEach(role => {
+    const connue = rhPlanning.find(p => p.employeId && lundi && p.id.startsWith('equipes_') && p.id.endsWith('_' + role)
+      && p.date >= lundi && p.date <= dateAjoutee(lundi, 6));
+    const select = document.getElementById('rhse-' + role);
+    select.innerHTML = rhOptionsEmployes(connue?.employeId).replace('-- Sélectionner --', 'Nom à venir');
+    select.value = connue?.employeId || '';
+  });
+  apercuSemaineEquipes();
+}
+
+function lireSemaineEquipes() {
+  const lundi = document.getElementById('rhse-lundi').value;
+  if (!lundi || new Date(lundi + 'T00:00:00Z').getUTCDay() !== 1) return null;
+  const noms = {};
+  Object.keys(SEMAINE_ROLES).forEach(role => { noms[role] = document.getElementById('rhse-' + role).value || ''; });
+  return { lundi, noms, ...construireSemaineEquipes(lundi,
+    Number(document.getElementById('rhse-matin').value), Number(document.getElementById('rhse-dimanche').value)) };
+}
+
+function apercuSemaineEquipes() {
+  const zone = document.getElementById('rhse-apercu'), semaine = lireSemaineEquipes();
+  if (!semaine) { zone.textContent = 'Choisissez un lundi.'; return; }
+  const jours = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+  zone.textContent = jours.map((nom, j) => {
+    const date = dateAjoutee(semaine.lundi, j), lignes = semaine.travail.filter(l => l.date === date);
+    const liste = h => lignes.filter(l => l.heureDebut === h).map(l => semaine.noms[l.role] ? rhNomEmploye(semaine.noms[l.role]).trim() : SEMAINE_ROLES[l.role]).join(', ');
+    const parts = j === 6 ? [`11h-15h : ${liste('11:00')}`] : [`matin : ${liste('05:45')}`, `après-midi : ${liste('13:35')}`];
+    return `${nom} ${date.slice(8)}/${date.slice(5, 7)} — ${parts.join(' | ')}`;
+  }).join('\n');
+}
+
+async function enregistrerSemaineEquipes(event) {
+  event.preventDefault();
+  if (!requireRH()) return;
+  const semaine = lireSemaineEquipes();
+  if (!semaine) { showToast('La semaine doit commencer un lundi', 'error'); return; }
+  const choisis = Object.values(semaine.noms).filter(Boolean);
+  if (new Set(choisis).size !== choisis.length) { showToast('La même personne est choisie deux fois', 'error'); return; }
+  const bouton = document.getElementById('rhse-valider');
+  bouton.disabled = true;
+  try {
+    const lot = db.batch();
+    semaine.travail.forEach(l => {
+      const employeId = semaine.noms[l.role];
+      lot.set(db.collection('rh_planning').doc(l.id), {
+        employeId, nomProvisoire: employeId ? '' : SEMAINE_ROLES[l.role], poste: l.poste,
+        date: l.date, heureDebut: l.heureDebut, heureFin: l.heureFin,
+        dateCreation: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    });
+    semaine.repos.filter(id => rhPlanning.some(p => p.id === id)).forEach(id => lot.delete(db.collection('rh_planning').doc(id)));
+    await lot.commit();
+    consigner('Planning par équipes enregistré', `Semaine du ${semaine.lundi} — ${semaine.travail.length} affectations`);
+    showToast(`Semaine enregistrée : ${semaine.travail.length} affectations`);
+    document.getElementById('rh-planning-date').value = semaine.lundi;
+    closeModal('modal-rh-semaine');
+    renderRHPlanning();
+  } catch (err) {
+    console.error('[semaine équipes]', err);
+    showToast('Semaine non enregistrée : vérifiez la connexion et vos droits, puis réessayez.', 'error');
+  } finally { bouton.disabled = false; }
 }
 
 function renderRHPlanning() {
@@ -20467,17 +20613,16 @@ function renderRHPlanning() {
   } else if (rhPlanningVue === 'mois') {
     filtres = rhPlanning.filter(p => p.date && p.date.slice(0,7) === dateInput.value.slice(0,7));
   }
-  filtres = filtres.slice().sort((a,b) => (a.date||'').localeCompare(b.date||''));
+  filtres = filtres.slice().sort((a,b) => (a.date||'').localeCompare(b.date||'') || (a.heureDebut||'').localeCompare(b.heureDebut||'') || rhNomAffectation(a).localeCompare(rhNomAffectation(b)));
 
   const cnt = document.getElementById('rh-planning-count');
   if (cnt) cnt.textContent = `(${filtres.length} affectation(s))`;
   const peutGerer = peutGererRH();
   document.getElementById('rh-planning-th-actions').style.display = peutGerer ? '' : 'none';
-  const btnNouveau = document.querySelector('#rh-planning-actions button');
-  if (btnNouveau) btnNouveau.style.display = peutGerer ? '' : 'none';
+  document.querySelectorAll('#rh-planning-actions button').forEach(b => { b.style.display = peutGerer ? '' : 'none'; });
 
   tbody.innerHTML = filtres.map(p => `<tr>
-    <td>${rhNomEmploye(p.employeId)}</td>
+    <td>${rhNomAffectation(p)}</td>
     <td>${p.poste||'—'}</td>
     <td>${p.date||'—'}</td>
     <td>${p.heureDebut||'—'}</td>
