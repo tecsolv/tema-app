@@ -1502,6 +1502,11 @@
           <span class="pr-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 7.6-8 9-4.8-1.4-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg></span><span class="pr-nom">Administration</span><span class="pr-desc">Comptes et paramètres</span><span class="pr-fleche" aria-hidden="true">→</span>
         </button>
       </div>
+      <ul class="pr-contacts" aria-label="Contacts de TeMa Boutique">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><span>Téléphone fixe</span><b>27 30 614 190</b></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l1.6-4.7A8.5 8.5 0 1 1 8 19.6L3 21"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.6-2-1-.9.9c-1-.5-1.8-1.3-2.3-2.3l.9-.9-1-2L9 9.5"/></svg><span>Mobile · WhatsApp</span><b>05 00 826 169</b></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span>E-mail</span><b>tema-store@outlook.com</b></li>
+      </ul>
       <footer class="pr-pied">
         <button type="button" id="btnAPropos" onclick="ouvrirAPropos()">À propos</button>
         <button type="button" id="btnModeUtilisation" onclick="ouvrirGuide()">Mode d'utilisation</button>
@@ -22374,11 +22379,11 @@ document.addEventListener('DOMContentLoaded', () => {
   .pr-date { font-size: 13px; color: var(--pr-or-clair); font-weight: 600; }
   .pr-ville { font-size: 11px; letter-spacing: 2.4px; text-transform: uppercase; color: rgba(255,255,255,.45); }
 
-  .pr-espaces { display: flex; flex-direction: column; justify-content: flex-start; gap: 4vh; padding: 5vh 5vw 3vh; min-width: 0; overflow-y: auto; }
+  .pr-espaces { display: flex; flex-direction: column; justify-content: flex-start; gap: 2vh; padding: 5vh 5vw 3vh; min-width: 0; overflow-y: auto; }
   .pr-sur { font-size: 11px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; color: #9a7510; }
   .pr-espaces h2 { font-family: var(--pr-titre); font-weight: 600; font-size: clamp(34px, 4vw, 56px); color: var(--pr-foret); line-height: 1.15; }
   .pr-sous { color: #6f7a72; font-size: 15px; }
-  .pr-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; max-width: 680px; width: 100%; }
+  .pr-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; max-width: 680px; width: 100%; margin-top: auto; flex-shrink: 0; }
   .pr-carte { position: relative; display: grid; justify-items: start; gap: 6px; text-align: left; padding: clamp(16px, 2.6vh, 26px) 24px; cursor: pointer; color: #1f2a24;
     background: #fff; border: 1px solid #e7e0d0; border-radius: 18px; box-shadow: 0 1px 2px rgba(6,38,27,.04); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
   .pr-carte:hover, .pr-carte:focus-visible { transform: translateY(-3px); border-color: var(--pr-or); box-shadow: 0 18px 38px rgba(6,38,27,.12); outline: none; }
@@ -22388,7 +22393,13 @@ document.addEventListener('DOMContentLoaded', () => {
   .pr-desc { font-size: 12.5px; color: #6f7a72; }
   .pr-fleche { position: absolute; top: 20px; right: 22px; font-size: 19px; color: var(--pr-or); opacity: .45; transition: opacity .18s, transform .18s; }
   .pr-carte:hover .pr-fleche { opacity: 1; transform: translateX(3px); }
-  .pr-espaces > header { margin-top: auto; }
+  .pr-espaces > header { flex-shrink: 0; }
+  .pr-contacts { list-style: none; display: flex; flex-wrap: wrap; gap: 12px 30px; max-width: 680px; width: 100%; margin: auto 0 0; padding: 14px 20px; flex-shrink: 0; background: #fff; border: 1px solid #e7e0d0; border-left: 4px solid var(--pr-or); border-radius: 14px; }
+  .pr-contacts li { display: grid; grid-template-columns: auto auto; column-gap: 10px; align-items: center; }
+  .pr-contacts svg { grid-row: 1 / 3; width: 22px; height: 22px; fill: none; stroke: var(--pr-emeraude); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .pr-contacts span { font-size: 10.5px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #8a938c; }
+  .pr-contacts b { font-size: 17px; font-weight: 800; color: var(--pr-foret); font-variant-numeric: tabular-nums; user-select: text; }
+  @media (min-width: 821px) and (max-width: 1150px) { body.an-neuf .pr-espaces, body.noel .pr-espaces { padding-top: 82px; } .pr-contacts b { font-size: 15.5px; } }
   .pr-pied { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; max-width: 680px; width: 100%; margin-top: auto; flex-shrink: 0; }
   .pr-pied #btnAPropos, .pr-pied #btnModeUtilisation { margin-bottom: 30px; }
   .pr-pied button { background: none; border: 1px solid #ded5c0; border-radius: 30px; padding: 8px 18px; font-size: 12.5px; font-weight: 600; color: #4d5a52; cursor: pointer; }
