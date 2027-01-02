@@ -9585,6 +9585,49 @@ async function archiverPrestataire(id, nom) {
 }
 
 // ── Tableau de bord Admin ────────────────────────────────────
+// ── Tri de la liste des membres (mémorisé sur le poste) ──
+const CLUB_TRIS = {
+  nom:         {lbl:'Nom',             sens:1,  val:c=>`${c.firstName||''} ${c.lastName||''}`.trim().toLowerCase()},
+  phone:       {lbl:'Téléphone',       sens:1,  val:c=>telAffiche(c.phone)},
+  niveau:      {lbl:'Niveau',          sens:-1, val:c=>Object.keys(TIERS).indexOf(getTier(c.stars||0,c.totalVisits||0))},
+  stars:       {lbl:'Étoiles',         sens:-1, val:c=>c.stars||0},
+  depense:     {lbl:'Dépensé',         sens:-1, val:c=>c.totalSpent||0},
+  economise:   {lbl:'Économisé',       sens:-1, val:c=>c.totalSaved||0},
+  bons:        {lbl:'Bons dispo.',     sens:-1, val:c=>(c.vouchers||[]).filter(v=>!v.used&&v.value>0).length},
+  visite:      {lbl:'Dernière visite', sens:-1, val:c=>momentMembre(c.lastPurchase)},
+  inscription: {lbl:'Inscrit le',      sens:-1, val:c=>momentMembre(c.createdAt)}
+};
+const CLUB_CHOIX = [['stars','Meilleurs clients (étoiles)'],['visite','Dernière visite (récents)'],['inscription','Nouveaux inscrits'],['nom','Nom (A → Z)']];
+let clubTri = {cle:'stars', sens:-1};
+try { const t = JSON.parse(localStorage.getItem('tema_club_tri')); if (t && CLUB_TRIS[t.cle] && (t.sens===1||t.sens===-1)) clubTri = t; } catch (e) {}
+
+function momentMembre(ts) {
+  if (!ts) return null;
+  const d = ts.toDate ? ts.toDate() : (ts.seconds ? new Date(ts.seconds*1000) : new Date(ts));
+  return isNaN(d.getTime()) ? null : d.getTime();
+}
+// Les fiches sans valeur (aucune visite, date inconnue) restent toujours en fin de liste
+function trierMembres(liste) {
+  const {val} = CLUB_TRIS[clubTri.cle], sens = clubTri.sens, vide = x => x===null || x==='' || x==='—';
+  return liste.sort((a,b) => {
+    const x = val(a), y = val(b);
+    if (vide(x) || vide(y)) return vide(x) - vide(y);
+    return (typeof x === 'string' ? x.localeCompare(y,'fr') : x - y) * sens;
+  });
+}
+function appliquerTriMembres(cle, sens) {
+  clubTri = {cle, sens};
+  try { localStorage.setItem('tema_club_tri', JSON.stringify(clubTri)); } catch (e) {}
+  renderClubTema();
+}
+// Clic sur un titre de colonne : tri, puis ordre inverse au clic suivant
+function trierMembresPar(cle) { appliquerTriMembres(cle, clubTri.cle===cle ? -clubTri.sens : CLUB_TRIS[cle].sens); }
+function choisirTriMembres(cle) { if (CLUB_TRIS[cle]) appliquerTriMembres(cle, CLUB_TRIS[cle].sens); }
+function enteteMembres(cle) {
+  const actif = clubTri.cle===cle;
+  return `<th aria-sort="${actif?(clubTri.sens===1?'ascending':'descending'):'none'}"><button type="button" class="th-tri" onclick="trierMembresPar('${cle}')" title="Trier">${CLUB_TRIS[cle].lbl} <span>${actif?(clubTri.sens===1?'▲':'▼'):'↕'}</span></button></th>`;
+}
+
 function renderClubTema() {
   const el=document.getElementById('club-tema-content');
   if(!el) return;
@@ -9602,11 +9645,14 @@ function renderClubTema() {
   const allV=loyaltyCustomers.flatMap(c=>c.vouchers||[]);
   const bonsEmis=allV.filter(v=>v.value>0).length;
   const bonsUses=allV.filter(v=>v.used&&v.value>0).length;
-  const searchVal=(document.getElementById('club-search')?.value||'').toLowerCase();
+  const champ=document.getElementById('club-search');
+  const saisie=champ?.value||'';
+  const curseur=champ && document.activeElement===champ ? champ.selectionStart : null;
+  const searchVal=saisie.toLowerCase();
   const filtered=searchVal
     ? loyaltyCustomers.filter(c=>`${c.firstName||''} ${c.lastName||''} ${c.phone||''} ${telAffiche(c.phone)}`.toLowerCase().includes(searchVal))
     : [...loyaltyCustomers];
-  const sorted=filtered.sort((a,b)=>(b.stars||0)-(a.stars||0));
+  const sorted=trierMembres(filtered);
   const mpHTML=memberPrices.length?memberPrices.map(mp=>{
     const prod=produits.find(p=>p.id===mp.productId);
     const pct=mp.discountPct||Math.round((mp.normalPrice-mp.memberPrice)/mp.normalPrice*100);
@@ -9679,12 +9725,16 @@ function renderClubTema() {
     <div class="card">
       <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
         <h2>🌟 Membres (${filtered.length})</h2>
+        <select id="club-tri" class="form-control" style="max-width:310px;margin-left:auto" onchange="choisirTriMembres(this.value)" aria-label="Trier les membres">
+          ${CLUB_CHOIX.map(([k,l])=>`<option value="${k}" ${clubTri.cle===k?'selected':''}>Trier : ${l}</option>`).join('')}
+          ${CLUB_CHOIX.some(([k])=>k===clubTri.cle)?'':`<option value="" selected>Trier : colonne ${CLUB_TRIS[clubTri.cle].lbl}</option>`}
+        </select>
         <input type="text" id="club-search" placeholder="🔍 Nom, téléphone..."
           style="padding:7px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;min-width:200px"
-          oninput="renderClubTema()" value="${searchVal.replace(/"/g,'&quot;')}">
+          oninput="renderClubTema()" value="${saisie.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">
       </div>
       <div class="card-body table-wrap">
-        <table><thead><tr><th>Nom</th><th>Téléphone</th><th>Niveau</th><th>Étoiles</th><th>Dépensé</th><th>Économisé</th><th>Bons dispo.</th><th>Dernière visite</th><th>Actions</th></tr></thead>
+        <table class="tbl-membres"><thead><tr>${Object.keys(CLUB_TRIS).map(enteteMembres).join('')}<th>Actions</th></tr></thead>
         <tbody>${sorted.length?sorted.map(c=>{
           const tk=getTier(c.stars||0,c.totalVisits||0);
           const t=TIERS[tk];
@@ -9698,13 +9748,15 @@ function renderClubTema() {
             <td style="color:#16a34a">${posF(c.totalSaved||0)}</td>
             <td>${vDispo>0?`<span style="background:#f0fdf4;color:#16a34a;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:700">${vDispo}</span>`:'—'}</td>
             <td style="font-size:12px;white-space:nowrap">${formatTimestamp(c.lastPurchase)}</td>
+            <td style="font-size:12px;white-space:nowrap">${formatTimestamp(c.createdAt).slice(0,10)}</td>
             <td><button onclick="openLoyaltyMemberModal('${c.id}')" style="padding:4px 10px;background:var(--primary);color:#fff;border:none;border-radius:6px;font-size:12px;cursor:pointer">Détails</button></td>
           </tr>`;
-        }).join(''):'<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:20px">Aucun membre inscrit</td></tr>'}
+        }).join(''):'<tr><td colspan="10" style="text-align:center;color:var(--text-muted);padding:20px">Aucun membre inscrit</td></tr>'}
         </tbody></table>
       </div>
     </div>
 `;
+  if (curseur !== null) { const c2=document.getElementById('club-search'); c2.focus(); c2.setSelectionRange(curseur,curseur); }
 }
 
 function openLoyaltyMemberModal(id) {
@@ -22448,6 +22500,19 @@ document.addEventListener('DOMContentLoaded', () => {
   /* ── Services numériques : mêmes couleurs ── */
   :root { --dig-bg: #08211a; --dig-card: #10382a; --dig-border: rgba(236,213,143,.18); --dig-accent: #d9b44a; --dig-accent2: #ecd58f; }
   .dig-topbar, body.an-neuf .dig-topbar, body.noel .dig-topbar { background: #0b2e22; border-image: none; border-bottom: 2px solid var(--pr-or); }
+
+  /* ── Liste des membres : tout tient sur une ligne ── */
+  .tbl-membres th, .tbl-membres td { padding: 9px 6px; white-space: nowrap; }
+  .tbl-membres th { font-size: 10.5px; letter-spacing: 0; }
+  .tbl-membres td { font-size: 12.5px; }
+  .tbl-membres td:first-child { white-space: normal; min-width: 110px; }
+
+  /* ── Titres de colonnes cliquables ── */
+  .th-tri { all: unset; cursor: pointer; white-space: nowrap; }
+  .th-tri:hover { color: var(--pr-emeraude); }
+  .th-tri:focus-visible { outline: 2px solid var(--pr-or); outline-offset: 2px; }
+  th[aria-sort="ascending"] .th-tri, th[aria-sort="descending"] .th-tri { color: var(--pr-foret); font-weight: 800; }
+  th[aria-sort="none"] .th-tri span { opacity: .4; }
 
   /* ── Espace de travail clair ── */
   #screen-erp .main { background: var(--bg); }
