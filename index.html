@@ -4013,7 +4013,7 @@
         <div class="card-header"><h2>💴 Bulletins de paie <span style="font-weight:400;color:var(--text-muted);font-size:13px" id="rh-paie-count"></span></h2></div>
         <div class="card-body table-wrap">
           <table><thead><tr>
-            <th>N° Bulletin</th><th>Employé</th><th>Salaire brut</th><th>Retenues</th><th>Net à payer</th><th>Statut</th><th>Actions</th>
+            <th>N° Bulletin</th><th>Employé</th><th>Heures effectuées</th><th>Salaire brut</th><th>Retenues</th><th>Net à payer</th><th>Statut</th><th>Actions</th>
           </tr></thead><tbody id="tbody-rh-paie"></tbody></table>
         </div>
       </div>
@@ -4947,6 +4947,7 @@
     </div>
     <input type="hidden" id="rhpaie-edit-id">
     <div id="rh-bulletin-header" style="font-size:12px;color:var(--text-muted);margin-bottom:10px"></div>
+    <div id="rh-bulletin-heures"></div>
     <table style="width:100%;font-size:14px;margin-bottom:10px" id="rh-bulletin-table"></table>
     <div class="form-row">
       <div class="form-group"><label>Prime exceptionnelle — libellé</label><input class="form-control" id="rhpaie-prime-libelle" placeholder="Ex: Prime Tabaski"></div>
@@ -4959,6 +4960,7 @@
     <div class="modal-footer" style="flex-wrap:wrap">
       <button type="button" class="btn btn-danger" id="rhpaie-btn-supprimer" style="display:none;margin-right:auto" onclick="supprimerBulletin()">🗑 Supprimer le brouillon</button>
       <button type="button" class="btn btn-outline" id="rhpaie-btn-annuler-bulletin" style="display:none" onclick="annulerBulletin()">Annuler le bulletin</button>
+      <button type="button" class="btn btn-outline" onclick="imprimerBulletin()">🖨 Imprimer</button>
       <button type="button" class="btn btn-outline" onclick="closeModal('modal-rh-bulletin')">Fermer</button>
       <button type="button" class="btn btn-primary" id="rhpaie-btn-enregistrer" style="display:none" onclick="enregistrerBulletin()">Enregistrer</button>
       <button type="button" class="btn btn-success" id="rhpaie-btn-valider" style="display:none" onclick="validerBulletin()">✓ Valider</button>
@@ -21145,6 +21147,52 @@ function rhTotalHeuresMois(employeId, mois) {
     .reduce((s,p) => s + (p.heuresTravaillees||0), 0);
 }
 
+// Heures d'un bulletin : suivies en direct tant qu'il est en brouillon, figées à la validation
+function rhHeuresBulletin(b) {
+  if (b.statut !== 'brouillon' && b.heuresEffectuees != null) return b.heuresEffectuees;
+  return rhTotalHeuresMois(b.employeId, b.mois);
+}
+const rhHeuresFR = h => `${(Math.round((h || 0) * 100) / 100).toLocaleString('fr-FR')} h`;
+
+// Justificatif des heures d'un bulletin : total puis détail jour par jour
+function rhBlocHeures(b, ouvert) {
+  const liste = rhPointages.filter(p => p.employeId === b.employeId && (p.date || '').startsWith(b.mois))
+    .sort((a, c) => (a.date + (a.heureArrivee || '')).localeCompare(c.date + (c.heureArrivee || '')));
+  const total = rhHeuresBulletin(b), base = rhParametresPaie.heuresContractuellesMois || 173;
+  const jours = new Set(liste.map(p => p.date)).size;
+  const sansDepart = liste.filter(p => p.heureArrivee && !p.heureDepart).length;
+  const alerte = t => `<div style="color:#b45309;margin-top:4px">⚠️ ${t}</div>`;
+  const aRecalculer = b.statut === 'brouillon' && Math.abs(Math.max(0, total - base) - (b.heuresSupHeures || 0)) > 0.01;
+  const th = t => `<th style="text-align:left;padding:4px 6px;border-bottom:1px solid #ddd;font-size:11px">${t}</th>`;
+  const td = t => `<td style="padding:4px 6px;border-bottom:1px solid #eee">${t}</td>`;
+  const detail = liste.length ? `<details ${ouvert ? 'open' : ''} style="margin-top:6px"><summary style="cursor:pointer;color:#0f5c43;font-weight:600">Détail jour par jour</summary>
+    <table style="width:100%;border-collapse:collapse;margin-top:6px"><thead><tr>${['Date', 'Arrivée', 'Départ', 'Pause', 'Heures'].map(th).join('')}</tr></thead><tbody>
+    ${liste.map(p => `<tr>${td(escDep(p.date))}${td(escDep(p.heureArrivee || '—'))}${td(p.heureDepart ? escDep(p.heureDepart) : '<span style="color:#b91c1c">non pointé</span>')}${td((p.pauseMinutes || 0) + ' min')}${td(rhHeuresFR(p.heuresTravaillees))}</tr>`).join('')}
+    </tbody></table></details>` : '';
+  return `<div style="border:1px solid #cfe0d6;background:#f2f8f5;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;color:#1f2a24">
+    <div><strong style="font-size:15px">Heures effectuées : ${rhHeuresFR(total)}</strong> · ${jours} jour(s) pointé(s) · base du contrat : ${base} h par mois</div>
+    ${liste.length ? '' : alerte('Aucun pointage enregistré pour ce mois.')}
+    ${sansDepart ? alerte(`${sansDepart} pointage(s) sans départ : leurs heures ne sont pas comptées.`) : ''}
+    ${aRecalculer ? alerte('Les heures ont changé depuis la préparation : supprimez ce brouillon puis générez-le de nouveau pour recalculer les heures supplémentaires.') : ''}
+    ${detail}</div>`;
+}
+
+function imprimerBulletin() {
+  const b = rhPaie.find(x => x.id === document.getElementById('rhpaie-edit-id').value); if (!b) return;
+  const w = window.open('', '_blank', 'width=760,height=900');
+  if (!w) { showToast('Autorisez les fenêtres pour imprimer', 'error'); return; }
+  w.document.write(datesFR(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Bulletin ${escDep(b.bulletinNumero)}</title>
+    <style>body{font-family:system-ui,sans-serif;font-size:13px;margin:28px;color:#1f2a24}table{width:100%;border-collapse:collapse}td{padding:4px 6px}h1{font-size:18px;margin:0}summary{list-style:none}</style></head><body>
+    <h1>TeMa Boutique — Bulletin de paie ${escDep(b.bulletinNumero)}</h1>
+    <p><strong>${escDep(rhNomEmploye(b.employeId))}</strong> · Mois : ${escDep(b.mois)} · Statut : ${escDep(b.statut)}</p>
+    ${rhBlocHeures(b, true)}
+    <table>${renderBulletinTable(b)}</table>
+    <div style="display:flex;justify-content:space-between;margin-top:50px"><div>Signature de l'employeur</div><div>Signature de l'employé(e)</div></div>
+    </body></html>`));
+  w.document.close();
+  setTimeout(() => w.print(), 400);
+}
+
 // Jours d'absence non payée sur le mois (AAAA-MM), depuis rh_absences (type "Absence injustifiée", statut "validé")
 function rhJoursAbsenceNonPayeeMois(employeId, mois) {
   const [annee, moisNum] = mois.split('-').map(Number);
@@ -21187,7 +21235,7 @@ function calculerBulletinPaie(employe, mois) {
   const joursAbsence = rhJoursAbsenceNonPayeeMois(employe.id, mois);
   const joursOuvrablesMois = rhParametresPaie.joursOuvrablesMois || 26;
   const deductionAbsences = Math.round((salaireBase / joursOuvrablesMois) * joursAbsence);
-  return { salaireBase, primeTransport, primeLogement, primeRendement, heuresSupHeures, heuresSupMontant, joursAbsence, deductionAbsences };
+  return { totalHeures, salaireBase, primeTransport, primeLogement, primeRendement, heuresSupHeures, heuresSupMontant, joursAbsence, deductionAbsences };
 }
 
 // Numéro de bulletin séquentiel par mois : PAY-AAAA-MM-XXXX
@@ -21222,7 +21270,7 @@ async function genererBrouillonsDuMois() {
       await db.collection('rh_paie').add({
         employeId: emp.id, mois, bulletinNumero: genererBulletinNumero(mois, created), statut: 'brouillon',
         salaireBase: calc.salaireBase, primeTransport: calc.primeTransport, primeLogement: calc.primeLogement, primeRendement: calc.primeRendement,
-        heuresSupHeures: calc.heuresSupHeures, heuresSupMontant: calc.heuresSupMontant,
+        heuresEffectuees: calc.totalHeures, heuresSupHeures: calc.heuresSupHeures, heuresSupMontant: calc.heuresSupMontant,
         joursAbsence: calc.joursAbsence, deductionAbsences: calc.deductionAbsences,
         primesExceptionnelles: [], sanctions: [],
         salaireBrut, cnpsSalarie, avanceDeduite, pretEcheanceDeduite, totalRetenues, salaireNet,
@@ -21274,6 +21322,7 @@ function ouvrirBulletin(id) {
     + (b.validePar ? ` · Validé par ${b.validePar}` : '')
     + (b.payePar ? ` · Payé par ${b.payePar}` : '')
     + (b.numPieceComptable ? ` · Écriture ${b.numPieceComptable}` : '');
+  document.getElementById('rh-bulletin-heures').innerHTML = rhBlocHeures(b, false);
   document.getElementById('rh-bulletin-table').innerHTML = renderBulletinTable(b);
 
   const primeExc = (b.primesExceptionnelles||[])[0] || {libelle:'', montant:0};
@@ -21339,7 +21388,8 @@ async function validerBulletin() {
   try {
     const batch = db.batch();
     batch.update(db.collection('rh_paie').doc(id), {
-      statut: 'validé', validePar: currentUser.label, dateValidation: firebase.firestore.FieldValue.serverTimestamp()
+      statut: 'validé', validePar: currentUser.label, dateValidation: firebase.firestore.FieldValue.serverTimestamp(),
+      heuresEffectuees: rhTotalHeuresMois(b.employeId, b.mois)
     });
     rhAvances.filter(a => a.employeId === b.employeId && a.statut === 'en cours' && a.moisDeduction && a.moisDeduction <= b.mois).forEach(a => {
       const restantes = (a.echeancesRestantes||1) - 1;
@@ -21504,13 +21554,13 @@ async function annulerBulletin() {
 function exporterPaieCSV() {
   const mois = document.getElementById('rh-paie-mois').value;
   const bulletins = rhPaie.filter(b => b.mois === mois);
-  const lignes = [['N° Bulletin','Employé','Mois','Salaire brut','CNPS','Avance déduite','Prêt déduit','Total retenues','Net à payer','Statut']];
-  bulletins.forEach(b => lignes.push([b.bulletinNumero, rhNomEmploye(b.employeId), b.mois, b.salaireBrut, b.cnpsSalarie, b.avanceDeduite, b.pretEcheanceDeduite, b.totalRetenues, b.salaireNet, b.statut]));
+  const lignes = [['N° Bulletin','Employé','Mois','Heures effectuées','Salaire brut','CNPS','Avance déduite','Prêt déduit','Total retenues','Net à payer','Statut']];
+  bulletins.forEach(b => lignes.push([b.bulletinNumero, rhNomEmploye(b.employeId), b.mois, Math.round(rhHeuresBulletin(b) * 100) / 100, b.salaireBrut, b.cnpsSalarie, b.avanceDeduite, b.pretEcheanceDeduite, b.totalRetenues, b.salaireNet, b.statut]));
   const totalBrut = bulletins.reduce((s,b) => s + (b.salaireBrut||0), 0);
   const totalNet = bulletins.reduce((s,b) => s + (b.salaireNet||0), 0);
   lignes.push([]);
-  lignes.push(['Masse salariale brute', '', '', totalBrut]);
-  lignes.push(['Total net à payer', '', '', '', '', '', '', '', totalNet]);
+  lignes.push(['Masse salariale brute', '', '', '', totalBrut]);
+  lignes.push(['Total net à payer', '', '', '', '', '', '', '', '', totalNet]);
   telechargerCSV(lignes, `paie_${mois}.csv`);
 }
 
@@ -21526,12 +21576,13 @@ function renderRHPaie() {
   document.getElementById('tbody-rh-paie').innerHTML = bulletins.map(b => `<tr>
     <td>${b.bulletinNumero}</td>
     <td>${rhNomEmploye(b.employeId)}</td>
+    <td><strong>${rhHeuresFR(rhHeuresBulletin(b))}</strong></td>
     <td>${FCFA(b.salaireBrut)}</td>
     <td>${FCFA(b.totalRetenues)}</td>
     <td>${FCFA(b.salaireNet)}</td>
     <td><span style="color:${statutColor[b.statut]||'var(--text-muted)'};font-weight:600">${b.statut}</span></td>
     <td><button class="btn btn-sm btn-outline" onclick="ouvrirBulletin('${b.id}')">👁 Détail</button></td>
-  </tr>`).join('') || `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:30px">Aucun bulletin pour ce mois${peutPreparerPaie() ? ' — cliquez sur « Générer les brouillons du mois »' : ''}</td></tr>`;
+  </tr>`).join('') || `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:30px">Aucun bulletin pour ce mois${peutPreparerPaie() ? ' — cliquez sur « Générer les brouillons du mois »' : ''}</td></tr>`;
 
   const totalBrut = bulletins.reduce((s,b) => s + (b.salaireBrut||0), 0);
   const totalCnps = bulletins.reduce((s,b) => s + (b.cnpsSalarie||0), 0);
