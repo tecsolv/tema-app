@@ -3885,7 +3885,8 @@
     <!-- MODULE RH — CONTRATS -->
     <div class="page" id="page-rh-contrats">
       <div class="alert alert-info no-print">📄 Contrats des employés — types, durées, rémunération et alertes d'expiration.</div>
-      <div style="display:flex;justify-content:flex-end;margin-bottom:14px" id="rh-contrats-actions">
+      <div style="display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-bottom:14px" id="rh-contrats-actions">
+        <label class="no-print" style="display:flex;align-items:center;gap:6px;margin-right:auto;font-size:13px;color:var(--text-muted);cursor:pointer"><input type="checkbox" id="rh-contrats-anciens" onchange="renderRHContrats()"> Voir aussi les anciens employés</label>
         <button class="btn btn-primary" onclick="ouvrirNouveauContrat()">+ Nouveau Contrat</button>
       </div>
       <div class="card">
@@ -3917,7 +3918,8 @@
     <!-- MODULE RH — CONGÉS & ABSENCES -->
     <div class="page" id="page-rh-absences">
       <div class="alert alert-info no-print">🌴 Demandes de congés et absences — workflow demande → validation Gérant/Admin → historique.</div>
-      <div style="display:flex;justify-content:flex-end;margin-bottom:14px" id="rh-absences-actions">
+      <div style="display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-bottom:14px" id="rh-absences-actions">
+        <label class="no-print" style="display:flex;align-items:center;gap:6px;margin-right:auto;font-size:13px;color:var(--text-muted);cursor:pointer"><input type="checkbox" id="rh-absences-anciens" onchange="renderRHAbsences()"> Voir aussi les anciens employés</label>
         <button class="btn btn-primary" onclick="ouvrirNouvelleAbsence()">+ Nouvelle Demande</button>
       </div>
       <div class="card">
@@ -12995,7 +12997,7 @@ function renderComptes() {
 function remplirDatalistEmployes() {
   const dl = document.getElementById('cpt-nom-list');
   if (!dl) return;
-  dl.innerHTML = rhEmployes.map(e => {
+  dl.innerHTML = rhEmployes.filter(rhEstAuContrat).map(e => {
     const nomComplet = `${e.nom || ''} ${e.prenom || ''}`.trim();
     return nomComplet ? `<option value="${nomComplet.replace(/"/g,'&quot;')}">` : '';
   }).join('');
@@ -20009,8 +20011,7 @@ function ouvrirNouveauContrat() {
   document.querySelector('#modal-rh-contrat form').reset();
   document.getElementById('rhc-edit-id').value = '';
   const sel = document.getElementById('rhc-employe');
-  sel.innerHTML = '<option value="">-- Sélectionner --</option>' +
-    rhEmployes.map(e => `<option value="${e.id}">${e.nom||''} ${e.prenom||''} (${e.matricule||''})</option>`).join('');
+  sel.innerHTML = rhOptionsEmployes('', rhEstAuContrat);
   document.getElementById('btn-delete-rhc').style.display = 'none';
   openModal('modal-rh-contrat');
 }
@@ -20020,8 +20021,7 @@ function ouvrirModifierContrat(id) {
   const c = rhContrats.find(x => x.id === id); if (!c) return;
   document.getElementById('modal-rh-contrat-title').textContent = 'Modifier le Contrat';
   const sel = document.getElementById('rhc-employe');
-  sel.innerHTML = '<option value="">-- Sélectionner --</option>' +
-    rhEmployes.map(e => `<option value="${e.id}" ${e.id===c.employeId?'selected':''}>${e.nom||''} ${e.prenom||''} (${e.matricule||''})</option>`).join('');
+  sel.innerHTML = rhOptionsEmployes(c.employeId, rhEstAuContrat);
   document.getElementById('rhc-type').value = c.type || 'CDI';
   document.getElementById('rhc-debut').value = c.dateDebut || '';
   document.getElementById('rhc-fin').value = c.dateFin || '';
@@ -20087,13 +20087,15 @@ async function supprimerContratDepuisModal() {
 function renderRHContrats() {
   const tbody = document.getElementById('tbody-rh-contrats'); if (!tbody) return;
   const cnt = document.getElementById('rh-contrat-count');
-  if (cnt) cnt.textContent = `(${rhContrats.length} contrat(s))`;
+  const anciens = document.getElementById('rh-contrats-anciens').checked;
+  const contrats = rhContrats.filter(c => anciens || !rhEstEcarte(c.employeId, rhEstAuContrat));
+  if (cnt) cnt.textContent = `(${contrats.length} contrat(s))`;
   const peutGerer = peutGererRH();
   document.getElementById('rh-contrats-th-actions').style.display = peutGerer ? '' : 'none';
   const btnNouveau = document.querySelector('#rh-contrats-actions button');
   if (btnNouveau) btnNouveau.style.display = peutGerer ? '' : 'none';
 
-  tbody.innerHTML = rhContrats.map(c => {
+  tbody.innerHTML = contrats.map(c => {
     const emp = rhEmployes.find(e => e.id === c.employeId);
     const nomEmp = emp ? `${emp.nom||''} ${emp.prenom||''}` : '—';
     const statut = rhContratStatutInfo(c);
@@ -20200,7 +20202,7 @@ function renderRHDashboard() {
   `;
 
   const tbody = document.getElementById('tbody-rh-dashboard-contrats'); if (!tbody) return;
-  tbody.innerHTML = contratsExpirant.map(c => {
+  tbody.innerHTML = contratsExpirant.filter(c => !rhEstEcarte(c.employeId, rhEstAuContrat)).map(c => {
     const emp = rhEmployes.find(e => e.id === c.employeId);
     const nomEmp = emp ? `${emp.nom||''} ${emp.prenom||''}` : '—';
     const statut = rhContratStatutInfo(c);
@@ -20213,9 +20215,18 @@ function renderRHDashboard() {
 // MODULE RH (Phase RH-B) — Pointages, Congés & Absences, Planning
 // ════════════════════════════════════════════════════════════
 
-function rhOptionsEmployes(selectedId) {
+// Seuls les employés « Actif » sont proposés au travail (planning, pointage, congés, avances, formations).
+const RH_STATUTS_LIBELLES = { non_actif: 'Non Actif', suspendu: 'Suspendu', demissionnaire: 'Démissionnaire', licencie: 'Licencié' };
+function rhEstActif(e) { return !!e && (!e.statut || e.statut === 'actif'); }
+// Contrats et comptes : les « Non Actif » restent proposés, leur contrat se prépare avant leur arrivée.
+function rhEstAuContrat(e) { return rhEstActif(e) || (!!e && e.statut === 'non_actif'); }
+// Vrai seulement pour un employé connu et écarté (une fiche absente ne masque rien)
+function rhEstEcarte(employeId, regle = rhEstActif) { const e = rhEmployes.find(x => x.id === employeId); return !!e && !regle(e); }
+
+// La personne déjà choisie sur une fiche existante reste dans la liste, avec son statut
+function rhOptionsEmployes(selectedId, regle = rhEstActif) {
   return '<option value="">-- Sélectionner --</option>' +
-    rhEmployes.map(e => `<option value="${e.id}" ${e.id===selectedId?'selected':''}>${e.nom||''} ${e.prenom||''} (${e.matricule||''})</option>`).join('');
+    rhEmployes.filter(e => regle(e) || e.id === selectedId).map(e => `<option value="${e.id}" ${e.id===selectedId?'selected':''}>${e.nom||''} ${e.prenom||''} (${e.matricule||''})${regle(e) ? '' : ' — ' + (RH_STATUTS_LIBELLES[e.statut] || e.statut)}</option>`).join('');
 }
 
 function rhNomAffectation(p) { return p.employeId ? rhNomEmploye(p.employeId) : (p.nomProvisoire || '—'); }
@@ -20528,13 +20539,15 @@ async function refuserAbsence(id) {
 function renderRHAbsences() {
   const tbody = document.getElementById('tbody-rh-absences'); if (!tbody) return;
   const cnt = document.getElementById('rh-absence-count');
-  if (cnt) cnt.textContent = `(${rhAbsences.length} demande(s))`;
+  const anciens = document.getElementById('rh-absences-anciens').checked;
+  const absences = rhAbsences.filter(a => anciens || !rhEstEcarte(a.employeId));
+  if (cnt) cnt.textContent = `(${absences.length} demande(s))`;
   const peutGerer = peutGererRH();
   document.getElementById('rh-absences-th-actions').style.display = peutGerer ? '' : 'none';
   const btnNouveau = document.querySelector('#rh-absences-actions button');
   if (btnNouveau) btnNouveau.style.display = peutGerer ? '' : 'none';
 
-  tbody.innerHTML = rhAbsences.map(a => {
+  tbody.innerHTML = absences.map(a => {
     const statut = rhAbsenceStatutInfo(a.statut);
     let actions = '';
     if (peutGerer) {
@@ -20686,7 +20699,7 @@ function ouvrirSemaineEquipes() {
 function chargerSemaineEquipes() {
   const lundi = document.getElementById('rhse-lundi').value;
   Object.keys(SEMAINE_ROLES).forEach(role => {
-    const connue = rhPlanning.find(p => p.employeId && lundi && p.id.startsWith('equipes_') && p.id.endsWith('_' + role)
+    const connue = rhPlanning.find(p => p.employeId && !rhEstEcarte(p.employeId) && lundi && p.id.startsWith('equipes_') && p.id.endsWith('_' + role)
       && p.date >= lundi && p.date <= dateAjoutee(lundi, 6));
     const select = document.getElementById('rhse-' + role);
     select.innerHTML = rhOptionsEmployes(connue?.employeId).replace('-- Sélectionner --', 'Nom à venir');
@@ -20754,20 +20767,21 @@ function renderRHPlanning() {
   if (!dateInput.value) dateInput.value = today();
   const refDate = new Date(dateInput.value);
 
-  let filtres = rhPlanning;
+  const enService = rhPlanning.filter(p => !p.employeId || !rhEstEcarte(p.employeId));
+  let filtres = enService;
   if (rhPlanningVue === 'jour') {
-    filtres = rhPlanning.filter(p => p.date === dateInput.value);
+    filtres = enService.filter(p => p.date === dateInput.value);
   } else if (rhPlanningVue === 'semaine') {
     const debutSemaine = new Date(refDate);
     debutSemaine.setDate(refDate.getDate() - refDate.getDay());
     const finSemaine = new Date(debutSemaine);
     finSemaine.setDate(debutSemaine.getDate() + 6);
-    filtres = rhPlanning.filter(p => {
+    filtres = enService.filter(p => {
       const d = new Date(p.date);
       return d >= debutSemaine && d <= finSemaine;
     });
   } else if (rhPlanningVue === 'mois') {
-    filtres = rhPlanning.filter(p => p.date && p.date.slice(0,7) === dateInput.value.slice(0,7));
+    filtres = enService.filter(p => p.date && p.date.slice(0,7) === dateInput.value.slice(0,7));
   }
   filtres = filtres.slice().sort((a,b) => (a.date||'').localeCompare(b.date||'') || (a.heureDebut||'').localeCompare(b.heureDebut||'') || rhNomAffectation(a).localeCompare(rhNomAffectation(b)));
 
