@@ -6485,8 +6485,8 @@ const FCFA = n => new Intl.NumberFormat('fr-FR').format(Math.round(n)) + ' FCFA'
 
 // Génère et télécharge un fichier CSV à partir d'un tableau de lignes (chaque ligne = tableau de cellules)
 function telechargerCSV(lignes, nomFichier) {
-  const csv = lignes.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
-  const blob = new Blob(['﻿' + csv], {type: 'text/csv;charset=utf-8'});
+  const csv = lignes.map(r => r.map(v => `"${datesFR(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob(['﻿' + datesFR(csv)], {type: 'text/csv;charset=utf-8'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = nomFichier;
@@ -6691,7 +6691,7 @@ function ouvrirEcranDigital() {
     const el = document.getElementById('dig-clock');
     if (el) el.textContent = n.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
     const el2 = document.getElementById('dig-topbar-date');
-    if (el2) el2.textContent = n.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+    if (el2) el2.textContent = n.toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});
   }
   tickDig(); clearInterval(window._digClock);
   window._digClock = setInterval(tickDig, 1000);
@@ -7111,7 +7111,7 @@ function renderDigitalRapports() {
     const dateRef = new Date(dateVal + 'T00:00:00');
     txFiltre = transactionsMM.filter(t => { const d = t.date?.toDate?t.date.toDate():new Date(t.date||0); return d.toDateString()===dateRef.toDateString(); });
     svcFiltre = ventesServices.filter(v => { const d = v.date?.toDate?v.date.toDate():new Date(v.date||0); return d.toDateString()===dateRef.toDateString(); });
-    titre = `Rapport Journalier — ${dateRef.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}`;
+    titre = `Rapport Journalier — ${dateRef.toLocaleDateString('fr-FR',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'})}`;
   } else {
     const moisVal = document.getElementById('rpt-mois')?.value || new Date().toISOString().slice(0,7);
     const [yr, mo] = moisVal.split('-').map(Number);
@@ -7742,7 +7742,7 @@ function afficherApp() {
     erp.style.display = 'flex';
     erp.classList.add('active');
     document.getElementById('user-display').textContent = currentUser.label;
-    document.getElementById('current-date').textContent = new Date().toLocaleDateString('fr-FR', {weekday:'short',year:'numeric',month:'short',day:'numeric'});
+    document.getElementById('current-date').textContent = new Date().toLocaleDateString('fr-FR', {weekday:'short',year:'numeric',month:'2-digit',day:'2-digit'});
     setConnStatus('online');
     appliquerFiltreNavigation(isAdmin, isGerant, isComptable, isMagasinier);
     appliquerFiltreActionsRapides(isAdmin, isGerant, isComptable, isMagasinier);
@@ -7959,7 +7959,7 @@ function majHorlogeWelcome() {
   const t = document.getElementById('wc-time');
   const d = document.getElementById('wc-date');
   if (t) t.textContent = now.toLocaleTimeString('fr-FR');
-  if (d) d.textContent = now.toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+  if (d) d.textContent = now.toLocaleDateString('fr-FR', {weekday:'long', day:'2-digit', month:'2-digit', year:'numeric'});
   const pc = document.getElementById('pos-clock');
   if (pc) pc.textContent = now.toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'});
 
@@ -10839,7 +10839,7 @@ function exporterPresencesCSV() {
     const cells = [...tr.children].map(td => '"' + td.textContent.replace(/"/g,'""') + '"');
     if (cells.length === headers.length) csv += cells.join(';') + '\n';
   });
-  const blob = new Blob(['﻿'+csv], { type: 'text/csv;charset=utf-8;' });
+  const blob = new Blob(['﻿'+datesFR(csv)], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
   link.download = 'suivi_presences_' + today() + '.csv';
@@ -14562,8 +14562,8 @@ function exportTresorerieCSV() {
   [...paiements].sort((a,b) => (b.date||'').localeCompare(a.date||'')).forEach(p => rows.push([
     p.date||'', fournNom(p.fournId), p.type||'', p.mode||'', p.reference||'', p.montant||0, p.notes||'', p.createdBy||''
   ]));
-  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
-  const blob = new Blob(['﻿' + csv], {type: 'text/csv;charset=utf-8'});
+  const csv = rows.map(r => r.map(v => `"${datesFR(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob(['﻿' + datesFR(csv)], {type: 'text/csv;charset=utf-8'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = `versements_fournisseurs_${today()}.csv`;
@@ -16173,7 +16173,7 @@ function imprimerJournalComptablePDF() {
   });
   const periode = debut || fin ? `Période : ${debut||'…'} → ${fin||'…'}` : 'Toutes périodes';
   const win = window.open('', '_blank');
-  win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Journal Comptable</title>
+  win.document.write(datesFR(`<!doctype html><html><head><meta charset="utf-8"><title>Journal Comptable</title>
   <style>body{font-family:Arial,sans-serif;padding:24px;color:#111;font-size:12px}
   h1{font-size:15px;margin:0 0 4px}p{margin:0 0 14px;color:#555;font-size:11px}
   table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccc;padding:5px 8px;vertical-align:top}
@@ -16186,7 +16186,7 @@ function imprimerJournalComptablePDF() {
   <tfoot><tr><td colspan="5" style="text-align:right">TOTAUX</td>
   <td style="text-align:right">${FCFA(liste.reduce((s,e)=>s+totalDebitEcriture(e),0))}</td>
   <td style="text-align:right">${FCFA(liste.reduce((s,e)=>s+totalCreditEcriture(e),0))}</td><td></td></tr></tfoot>
-  </table></body></html>`);
+  </table></body></html>`));
   win.document.close(); win.print();
 }
 
@@ -17467,7 +17467,7 @@ function imprimerHistoriqueRapprochementsPDF() {
     </tr>`;
   }).join('');
   const win = window.open('', '_blank');
-  win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Historique Rapprochements</title>
+  win.document.write(datesFR(`<!doctype html><html><head><meta charset="utf-8"><title>Historique Rapprochements</title>
   <style>body{font-family:Arial,sans-serif;padding:24px;font-size:12px}h1{font-size:15px;margin:0 0 4px}
   p{margin:0 0 14px;color:#555;font-size:11px}table{width:100%;border-collapse:collapse}
   th,td{border:1px solid #ccc;padding:5px 8px}th{background:#f0f0f0;font-weight:700}
@@ -17476,7 +17476,7 @@ function imprimerHistoriqueRapprochementsPDF() {
   <p>Édité le ${new Date().toLocaleDateString('fr-FR')}</p>
   <table><thead><tr><th>Date validation</th><th>Période</th><th>Canal</th>
   <th>Montant TeMa</th><th>Montant Réel</th><th>Écart</th><th>Statut</th><th>Justification</th></tr></thead>
-  <tbody>${rows}</tbody></table></body></html>`);
+  <tbody>${rows}</tbody></table></body></html>`));
   win.document.close(); win.print();
 }
 
@@ -18499,7 +18499,7 @@ function caisseFiltrerJournal(mode) {
 }
 
 function renderCaisseJournal() {
-  const fmtDateLong = d => { try { return new Date(d+'T00:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); } catch { return d; } };
+  const fmtDateLong = d => { try { return new Date(d+'T00:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'}); } catch { return d; } };
   let liste = [...ventesCaisse];
   if (caisseFiltre === 'jour') liste = liste.filter(v => v.date === today());
   else if (caisseFiltre === 'date') {
@@ -19275,7 +19275,7 @@ function exportCaisseExcel() {
     v.date||'', `${v.zone} — ${ZONES_CAISSE[v.zone]?.label||''}`, v.article||'', v.quantite||0, v.prixUnitaire||0, v.montant||0, v.modePaiement||'', v.client||'', v.note||'', v.createdBy||''
   ]));
   const csv = rows.map(r => r.map(val => `"${String(val).replace(/"/g,'""')}"`).join(',')).join('\n');
-  const blob = new Blob(['﻿' + csv], {type: 'text/csv;charset=utf-8'});
+  const blob = new Blob(['﻿' + datesFR(csv)], {type: 'text/csv;charset=utf-8'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = `journal_caisse_${today()}.csv`;
@@ -19328,7 +19328,7 @@ function exporterRecapMensuelCaisse() {
     </div>`;
 
   const w = window.open('', '_blank');
-  w.document.write(`<html><head><title>Récapitulatif Caisse — ${nomMois}</title></head><body>${html}</body></html>`);
+  w.document.write(datesFR(`<html><head><title>Récapitulatif Caisse — ${nomMois}</title></head><body>${html}</body></html>`));
   w.document.close();
   setTimeout(() => { w.print(); }, 400);
   showToast('Récapitulatif mensuel généré — utilisez "Imprimer" → "Enregistrer en PDF" ✓');
@@ -19337,7 +19337,7 @@ function exporterRecapMensuelCaisse() {
 // ===== RAPPORTS =====
 function genererRapport(type) {
   const labels = {jour:'Journalier',semaine:'Hebdomadaire',mois:'Mensuel'};
-  const dateStr = new Date().toLocaleDateString('fr-FR',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  const dateStr = new Date().toLocaleDateString('fr-FR',{weekday:'long',year:'numeric',month:'2-digit',day:'2-digit'});
   const fournNom = id => (fournisseurs.find(f=>f.id===id)||{nom:'?'}).nom;
   const totalStock = produits.reduce((s,p)=>s+(p.stock||0),0);
   const valeurStock = produits.reduce((s,p)=>s+(p.stock||0)*(p.pachat||0),0);
@@ -19415,7 +19415,7 @@ function genererRapport(type) {
   showToast(`Rapport ${labels[type]} généré ✓`);
 
   const fullHtml = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Rapport ${labels[type]} TeMa</title><style>body{font-family:Arial;padding:20px;max-width:900px;margin:0 auto}</style></head><body>${html}</body></html>`;
-  const blob = new Blob([fullHtml],{type:'text/html;charset=utf-8'});
+  const blob = new Blob([datesFR(fullHtml)],{type:'text/html;charset=utf-8'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href=url; a.download=`TeMa_Rapport_${labels[type]}_${today()}.html`; a.click();
@@ -19429,7 +19429,7 @@ function genererRapportPeriode() {
   if (debut > fin) { showToast('La date de début doit précéder la date de fin', 'error'); return; }
 
   const fournNom = id => (fournisseurs.find(f=>f.id===id)||{nom:'?'}).nom;
-  const fmtFr = d => new Date(d+'T00:00:00').toLocaleDateString('fr-FR',{day:'2-digit',month:'long',year:'numeric'});
+  const fmtFr = d => new Date(d+'T00:00:00').toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'});
   const cmds = commandes.filter(c => c.date >= debut && c.date <= fin);
   const totalCmd = cmds.reduce((s,c)=>s+(c.total||0),0);
   const parStatut = { pending: cmds.filter(c=>c.statut==='pending').length, sent: cmds.filter(c=>c.statut==='sent').length, received: cmds.filter(c=>c.statut==='received').length };
@@ -19474,7 +19474,7 @@ function genererRapportPeriode() {
       <div style="background:#fadbd8;padding:10px;border-radius:8px;text-align:center"><div style="font-size:18px;font-weight:800;color:#c0392b">${produits.filter(p=>stockStatut(p)!=='ok').length}</div><div style="font-size:11px">Alertes de stock</div></div>
     </div>
     <div style="text-align:center;color:#95a5a6;font-size:11px;border-top:1px solid #e7e0d0;padding-top:10px">
-      Boutique TeMa — Rapport personnalisé du ${fmtFr(debut)} au ${fmtFr(fin)} — Généré par ${currentUser.label} le ${new Date().toLocaleDateString('fr-FR',{day:'2-digit',month:'long',year:'numeric'})}
+      Boutique TeMa — Rapport personnalisé du ${fmtFr(debut)} au ${fmtFr(fin)} — Généré par ${currentUser.label} le ${new Date().toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'})}
     </div>
   </div>`;
 
@@ -19489,7 +19489,7 @@ function exportAlertesCSV() {
   const rows = [['Article','Reference','Categorie','Stock','Stock Min','Manquant','Niveau','Fournisseur']];
   alertes.forEach(p => rows.push([p.nom, p.ref||'', p.cat, p.stock||0, p.stockMin||0, Math.max(0,(p.stockMin||0)-(p.stock||0)), stockStatut(p)==='critical'?'Critique':'Faible', fournNom(p.fournId)]));
   const csv = rows.map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
-  const blob = new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'});
+  const blob = new Blob(['﻿'+datesFR(csv)],{type:'text/csv;charset=utf-8'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href=url; a.download=`TeMa_Alertes_Stock_${today()}.csv`; a.click();
@@ -19502,7 +19502,7 @@ function exportRapportCSV() {
   const rows = [['Ref','Article','Categorie','Fournisseur','Stock','Stock Min','Prix Achat FCFA','Prix Vente FCFA','Valeur Stock FCFA','Statut']];
   produits.forEach(p => rows.push([p.ref||'',p.nom,p.cat,fournNom(p.fournId),p.stock||0,p.stockMin||0,p.pachat||0,p.pvente||0,(p.stock||0)*(p.pachat||0),stockStatut(p)]));
   const csv = rows.map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
-  const blob = new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'});
+  const blob = new Blob(['﻿'+datesFR(csv)],{type:'text/csv;charset=utf-8'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href=url; a.download=`TeMa_Rapport_${today()}.csv`; a.click();
@@ -19515,7 +19515,7 @@ function exportInventaireCSV() {
   const rows = [['Ref','Article','Categorie','Fournisseur','Stock','Stock Min','Unite','Prix Achat FCFA','Prix Vente FCFA','Valeur FCFA','Statut']];
   produits.forEach(p => rows.push([p.ref||'',p.nom,p.cat,fournNom(p.fournId),p.stock||0,p.stockMin||0,p.unite||'pcs',p.pachat||0,p.pvente||0,(p.stock||0)*(p.pachat||0),stockStatut(p)]));
   const csv = rows.map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
-  const blob = new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'});
+  const blob = new Blob(['﻿'+datesFR(csv)],{type:'text/csv;charset=utf-8'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href=url; a.download=`TeMa_Inventaire_${today()}.csv`; a.click();
@@ -19750,7 +19750,7 @@ function exportInventairePDF() {
     <div class="sub" style="margin-top:16px;text-align:center">TeMa Boutique — Document généré automatiquement</div>`;
 
   const w = window.open('', '_blank');
-  w.document.write(`<!DOCTYPE html><html><head><title>Inventaire TeMa — ${today()}</title></head><body>${html}</body></html>`);
+  w.document.write(datesFR(`<!DOCTYPE html><html><head><title>Inventaire TeMa — ${today()}</title></head><body>${html}</body></html>`));
   w.document.close();
   setTimeout(() => w.print(), 400);
   showToast('PDF inventaire généré — utilisez "Imprimer" → "Enregistrer en PDF" ✓');
@@ -21767,7 +21767,7 @@ function imprimerBonCommande(id) {
   const domicile = serviceBoutique(c) === 'domicile';
   const titre = domicile ? 'Bon de livraison' : 'Bon de retrait';
   const lignes = (c.articles || []).map(a => `<tr><td>☐</td><td>${escDep(a.nom)}</td><td>${Number(a.qte) || 0}</td><td>${f(a.total)}</td></tr>`).join('');
-  w.document.write(`<html><head><meta charset="utf-8"><title>${titre} ${escDep(c.ref || '')}</title><style>
+  w.document.write(datesFR(`<html><head><meta charset="utf-8"><title>${titre} ${escDep(c.ref || '')}</title><style>
     body{font-family:Arial,sans-serif;max-width:640px;margin:0 auto;padding:16px;font-size:14px;color:#111}
     h1{font-size:20px;margin:0 0 4px} table{width:100%;border-collapse:collapse;margin:14px 0}
     td,th{border-bottom:1px solid #ccc;padding:6px 4px;text-align:left} td:last-child,th:last-child{text-align:right}
@@ -21780,7 +21780,7 @@ function imprimerBonCommande(id) {
     <div class="total">${c.paiement?.status === 'paid' ? 'Déjà payé' : 'À encaisser'} : ${f(c.montantTotal)}</div>
     ${waveAVerifier(c) ? '<p style="border:2px solid #111;padding:8px;font-weight:bold">Paiement Wave choisi : avant d\'encaisser, vérifier dans Wave Business. Si déjà payé, ne rien réclamer.</p>' : ''}
     <div class="signe"><span>${domicile ? 'Livreur' : 'Caisse'} : ______________</span><span>Client : ______________</span></div>
-  </body></html>`);
+  </body></html>`));
   w.document.close();
   setTimeout(() => { w.print(); }, 400);
 }
@@ -22548,5 +22548,43 @@ document.addEventListener('DOMContentLoaded', () => {
   .modal-header h3 { font-family: var(--pr-titre); font-size: 19px; font-weight: 600; }
 }
 </style>
+<script>
+/* Dates affichées au format ivoirien JJ/MM/AAAA. Affichage seulement : les données,
+   les calculs et les champs de saisie ne changent pas. */
+(function () {
+  const JOUR = /(^|[^\w\-./])(20\d\d)-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(?![\w\-])/g;
+  const MOIS = /(^|[^\w\-./])(20\d\d)-(0[1-9]|1[0-2])(?![\w\-/]|\.\d)/g;
+  const IGNORER = 'script,style,textarea,option:not([value]),input,code,[contenteditable]';
+  window.datesFR = t => String(t)
+    .replace(JOUR, (m, av, an, mois, jour) => `${av}${jour}/${mois}/${an}`)
+    .replace(MOIS, (m, av, an, mois) => `${av}${mois}/${an}`);
+
+  function texte(n) {
+    const v = n.nodeValue;
+    if (!/20\d\d-\d\d/.test(v) || !n.parentElement || n.parentElement.closest(IGNORER)) return;
+    const r = datesFR(v);
+    if (r !== v) n.nodeValue = r;
+  }
+  function parcourir(noeud) {
+    if (noeud.nodeType === 3) return texte(noeud);
+    if (noeud.nodeType !== 1) return;
+    const marche = document.createTreeWalker(noeud, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = marche.nextNode())) texte(n);
+  }
+  const traiter = liste => liste.forEach(m => m.type === 'characterData' ? texte(m.target) : m.addedNodes.forEach(parcourir));
+  const veille = new MutationObserver(traiter);
+  parcourir(document.body);
+  veille.observe(document.body, { subtree: true, childList: true, characterData: true });
+
+  // Impression immédiate et messages de confirmation : convertis eux aussi
+  const imprimer = window.print.bind(window);
+  window.print = () => { traiter(veille.takeRecords()); imprimer(); };
+  const confirmer = window.confirm.bind(window);
+  window.confirm = message => confirmer(datesFR(message));
+  const alerter = window.alert.bind(window);
+  window.alert = message => alerter(datesFR(message));
+})();
+</script>
 </body>
 </html>
